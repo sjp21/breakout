@@ -52,7 +52,7 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: mkdir reports && node --test test/page/${{ matrix.part }}.test.mjs 2>&1 | tee reports/${{ matrix.part }}.SPOILERS.txt | grep -E "$VERDICTS"
+      - run: mkdir reports && node --test --test-reporter=spec test/page/${{ matrix.part }}.test.mjs 2>&1 | tee reports/${{ matrix.part }}.SPOILERS.txt | grep -E "$VERDICTS"
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: "${{ matrix.part }}-output-SPOILERS", path: reports, if-no-files-found: ignore }
