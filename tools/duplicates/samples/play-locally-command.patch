@@ -1,0 +1,76 @@
+diff --git a/README.md b/README.md
+index 63ec5a0..6683742 100644
+--- a/README.md
++++ b/README.md
+@@ -4,7 +4,7 @@ A single-player 3D escape puzzle in the browser. A space traveler is sealed insi
+ 
+ Run it (it needs a local server because it uses JavaScript modules):
+ 
+-    python3 -m http.server 8123
++    npm start
+ 
+ Then open http://127.0.0.1:8123. The game has no build step. The checks need Node 22 and `npm ci`:
+ 
+@@ -29,6 +29,7 @@ All but the last run on every pull request. After changing a caption or hint on
+ | `test/` | Tests of the rules. `*.SPOILERS.*` files **contain solutions.** |
+ | `test/page/` | Tests of the real page, with its clock and dice under control |
+ | `tools/look.mjs` | Takes a picture after some moves, or in the middle of one |
++| `tools/serve.mjs` | Serves the game on this computer for `npm start` |
+ | `playtest-1/` | The two-player paper test, its referee rules and its log. **Contains solutions.** |
+ | `vendor/` | Three.js 0.170.0 (MIT) |
+ 
+diff --git a/package.json b/package.json
+index dc56ff2..6325596 100644
+--- a/package.json
++++ b/package.json
+@@ -2,6 +2,7 @@
+   "name": "breakout",
+   "private": true,
+   "scripts": {
++    "start": "node tools/serve.mjs",
+     "test": "node --test --test-reporter=spec test/*.test.mjs",
+     "test:page": "node --test --test-reporter=spec test/page/*.test.mjs",
+     "compare": "node tools/compare.mjs",
+diff --git a/tools/serve.mjs b/tools/serve.mjs
+new file mode 100644
+index 0000000..8539da5
+--- /dev/null
++++ b/tools/serve.mjs
+@@ -0,0 +1,37 @@
++// Serves the game on this computer, so you can play the files as they are right now.
++// usage: npm start [-- <port>]
++import { createReadStream, statSync } from 'node:fs';
++import http from 'node:http';
++import path from 'node:path';
++
++const folder = path.resolve(import.meta.dirname, '..'), port = Number(process.argv[2] ?? 8123);
++
++/** @param {string} file */
++function contentType(file) {
++  switch (path.extname(file)) {
++    case '.html': return 'text/html; charset=utf-8';
++    case '.css': return 'text/css; charset=utf-8';
++    case '.js': case '.mjs': return 'text/javascript; charset=utf-8';
++    default: return 'application/octet-stream';
++  }
++}
++
++/** @type {http.RequestListener} */
++function respond(request, response) {
++  const [asked] = (request.url ?? '/').split('?'), file = path.join(folder, asked.endsWith('/') ? asked + 'index.html' : asked);
++  if (!file.startsWith(folder + path.sep) || !statSync(file, { throwIfNoEntry: false })?.isFile()) {
++    response.statusCode = 404;
++    response.end('Not found');
++    return;
++  }
++  response.setHeader('content-type', contentType(file));
++  response.setHeader('cache-control', 'no-store'); // a refresh always shows the latest edit
++  createReadStream(file).pipe(response);
++}
++
++const site = http.createServer(respond);
++site.on('error', (/** @type {NodeJS.ErrnoException} */ e) => {
++  console.error(e.code === 'EADDRINUSE' ? `Port ${port} is taken. Try: npm start -- ${port + 1}` : e.message);
++  process.exitCode = 1;
++});
++site.listen(port, '127.0.0.1', () => console.log(`Play at http://127.0.0.1:${port}  (Ctrl+C stops it)`));

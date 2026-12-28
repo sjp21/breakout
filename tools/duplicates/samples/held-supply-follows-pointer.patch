@@ -1,0 +1,69 @@
+diff --git a/game.css b/game.css
+index 1e9cc97..82f80a1 100644
+--- a/game.css
++++ b/game.css
+@@ -19,5 +19,6 @@ header{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;justify-cont
+ #ship{position:absolute;top:72px;left:16px;width:min(360px,calc(100% - 32px));max-height:calc(100% - 200px);background:var(--panel);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}.tabs{display:flex;gap:4px;padding:8px}.tabs button{background:none;padding:6px 10px;font-size:15px}.tabs button[aria-pressed=true]{background:#1f5259}#close{margin-left:auto;color:var(--soft)}
+ #body{overflow-y:auto;padding:4px 12px 14px;display:grid;gap:10px;align-content:start}#body p{margin:0}.file{background:var(--label);color:var(--li);border-radius:4px;padding:12px 14px}.file h3{font-size:17px;margin-bottom:4px}.try{border-bottom:1px solid var(--line);padding-bottom:10px}.try h3{font:600 16px "Familjen Grotesk",sans-serif;color:#ffd9bd;margin-bottom:2px}.mut{color:var(--soft)}.say{background:#123a40;padding:10px 12px;border-radius:8px}
+ #card,#fail{position:fixed;left:max(5vw,16px);bottom:max(7vh,24px);width:min(560px,calc(100% - 32px));background:#071d22d9;border-radius:14px;padding:24px 26px}#card h1,#fail h1{font-size:clamp(32px,5vw,48px);margin-bottom:12px}#card p{margin:0 0 12px;font-size:17px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
++#held{position:absolute;left:0;top:0;width:46px;height:46px;pointer-events:none;filter:drop-shadow(0 3px 8px #000)}@media(hover:none),(prefers-reduced-motion:reduce){#held{display:none}}
+ @media(max-width:860px){#hud{flex-direction:column;align-items:center;gap:6px}#cap{flex:none;width:min(560px,100%);min-height:64px;align-content:center}}
+ @media(max-width:640px){header{padding:8px 10px}header h2{font-size:20px}.tools button{padding:6px 9px}#mute{display:none}#hud{padding:0 8px 8px}.slot{flex-basis:74px}.armed .sp:not(.quiet) span{opacity:0}.sp:focus-visible span{opacity:1}#tray{align-self:stretch}#ship{top:58px;left:8px;width:calc(100% - 16px)}}
+diff --git a/index.html b/index.html
+index c0a4342..40dc347 100644
+--- a/index.html
++++ b/index.html
+@@ -9,6 +9,7 @@
+ <canvas id="view" aria-label="The prison, seen from behind the traveler"></canvas>
+ <div id="ui" hidden>
+   <div id="spots"></div>
++  <img id="held" alt="" hidden>
+   <header><h2 id="title"></h2><div class="tools" id="tools"><button class="q" id="mute">Sound on</button><button class="q" id="undo" disabled>Undo</button><button class="q" id="again">Restart</button><button class="go" id="open" aria-expanded="false">Ship’s computer<b id="dot"></b></button></div></header>
+   <aside id="ship" hidden aria-label="Ship’s computer"><div class="tabs"><button id="tab-files">Files</button><button id="tab-log">What you tried</button><button id="tab-hint">Hints</button><button id="close" aria-label="Close">Close</button></div><div id="body"></div></aside>
+   <div id="hud"><div id="info" role="region" aria-label="What this does" hidden></div><div id="cap" role="status" aria-live="polite"><strong id="tried"></strong><span id="effect"></span><em id="spent"></em></div><div id="tray"></div></div>
+diff --git a/js/main.js b/js/main.js
+index 2c408ad..a7fdda7 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -34,6 +34,7 @@ function draw() {
+   const tray = $('tray'); tray.replaceChildren();
+   for (const [k, name] of /** @type {[Item, string][]} */ (Object.entries(ITEMS[g.ch]))) { const n = count(g.s, k), b = el('button', 'it'); b.id = 'it-' + k; b.disabled = !n; b.setAttribute('aria-pressed', String(sel === k)); const i = el('img'); i.src = stage.thumbs[k]; i.alt = ''; b.append(i, el('span', 'nm', name), el('span', 'ct', n === Infinity || k === 'thread' ? '' : k === 'sack' ? (n ? '' : 'In use') : n ? n + ' left' : 'None left')); b.onclick = () => { if (busy) return; sel = sel === k ? null : k; draw(); }; const q = el('button', 'inf', 'i'); q.id = 'inf-' + k; q.setAttribute('aria-label', `What ${name.toLowerCase()} does`); q.setAttribute('aria-expanded', String(shown === k)); q.onclick = () => info(shown === k ? null : k); const cell = el('div', 'slot'); cell.append(b, q); tray.append(cell); }
+   /** @type {HTMLButtonElement} */ ($('undo')).disabled = busy || !g.past.length;
++  carry(busy ? null : sel);
+   const box = $('spots'); box.replaceChildren(); box.classList.toggle('armed', !!sel);
+   if (!busy) for (const k of spots(g.s)) { const b = el('button', 'sp' + (ROOTS.includes(k) ? ' quiet' : '')); b.id = 'sp-' + k; b.dataset.k = k; const nm = spotName(k).replace(/^the /, ''); b.append(el('i'), el('span', '', nm[0].toUpperCase() + nm.slice(1))); const back = !sel && takeBack(g.s, k); if (back) { b.classList.add('back'); b.lastChild.textContent = 'Take back'; } b.setAttribute('aria-label', sel ? `Use ${nameOf(sel)} on ${spotName(k)}` : back ? `Take back what you put on ${spotName(k)}` : `Look at ${spotName(k)}`); b.onclick = () => sel ? move(sel, k) : back ? move(back.item, k, back) : say({ tried: `You look at ${spotName(k)}`, effect: look(g.s, k), spent: null }); box.append(b); }
+   panel();
+@@ -85,9 +86,32 @@ $('undo').onclick = undo; $('again').onclick = () => { if (!busy) { $('again').c
+ addEventListener('keydown', e => { if (e.key === 'Escape') { if (shown) info(null); else if (!$('ship').hidden) open(false); else if (sel && !busy) { sel = null; draw(); } } });
+ addEventListener('pointerdown', () => audio(!mute), { once: true });
+ 
++// The picked supply hangs next to the pointer and lags behind a little, as if it had weight.
++const PULL = 190, BRAKE = 19, BESIDE = [20, 14];
++const goal = [0, 0], place = [0, 0], speed = [0, 0];
++addEventListener('pointermove', e => { goal[0] = e.clientX + BESIDE[0]; goal[1] = e.clientY + BESIDE[1]; });
++/** @param {Item | null} k */
++function carry(k) {
++  const picture = /** @type {HTMLImageElement} */ ($('held'));
++  if (k && picture.hidden) for (const side of [0, 1]) { place[side] = goal[side]; speed[side] = 0; }
++  if (k) picture.src = stage.thumbs[k];
++  picture.hidden = !k;
++}
++/** @param {number} seconds */
++function trail(seconds) {
++  const picture = $('held'), slice = Math.min(seconds, .05) / 3;
++  if (picture.hidden) return;
++  for (let left = 3; left > 0; left--) for (const side of [0, 1]) {
++    const push = PULL * (goal[side] - place[side]) - BRAKE * speed[side];
++    speed[side] += push * slice;
++    place[side] += speed[side] * slice;
++  }
++  picture.style.transform = `translate(${place[0].toFixed(1)}px,${place[1].toFixed(1)}px)`;
++}
++
+ let last = performance.now();
+ /** @param {number} now */
+-function loop(now) { const dt = (now - last) / 1000; last = now; stage.frame(dt); if (!$('ui').hidden) for (const b of /** @type {Iterable<HTMLElement>} */ ($('spots').children)) { const [x, y] = stage.screen(/** @type {Spot} */ (b.dataset.k)); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } requestAnimationFrame(loop); }
++function loop(now) { const dt = (now - last) / 1000; last = now; stage.frame(dt); trail(dt); if (!$('ui').hidden) for (const b of /** @type {Iterable<HTMLElement>} */ ($('spots').children)) { const [x, y] = stage.screen(/** @type {Spot} */ (b.dataset.k)); b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; } requestAnimationFrame(loop); }
+ 
+ /** @param {Game} [d] */
+ function boot(d) {

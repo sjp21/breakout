@@ -1,0 +1,63 @@
+diff --git a/js/main.js b/js/main.js
+index 2c408ad..0633f4c 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -1,4 +1,4 @@
+-import { ITEMS, ROOTS, INFO, FILES, look, takeBack, newState, act, spots, spotName, count, hint, solve } from './rules.js';
++import { ITEMS, ROOTS, INFO, FILES, look, takeBack, newState, act, spots, spotName, count, hint, itemsIn, solve } from './rules.js';
+ import { Stage } from './stage.js';
+ import { audio } from './sound.js';
+ /** @import { Game, Item, RoomName, Said, Spot, TakenBack } from './types.ts' */
+@@ -30,9 +30,17 @@ function begin(ch, saved) { g = /** @type {Game} */ (saved) || fresh(ch); g.past
+ /** @param {Said} r */
+ function say(r) { $('tried').textContent = r.tried; $('effect').textContent = r.effect; $('spent').hidden = !r.spent; $('spent').textContent = r.spent ? 'Used up: ' + r.spent : ''; }
+ 
++// Takes a supply in hand, or puts it back if it already is.
++/** @param {Item} k */
++function pick(k) {
++  if (busy) return;
++  sel = sel === k ? null : k;
++  draw();
++}
++
+ function draw() {
+   const tray = $('tray'); tray.replaceChildren();
+-  for (const [k, name] of /** @type {[Item, string][]} */ (Object.entries(ITEMS[g.ch]))) { const n = count(g.s, k), b = el('button', 'it'); b.id = 'it-' + k; b.disabled = !n; b.setAttribute('aria-pressed', String(sel === k)); const i = el('img'); i.src = stage.thumbs[k]; i.alt = ''; b.append(i, el('span', 'nm', name), el('span', 'ct', n === Infinity || k === 'thread' ? '' : k === 'sack' ? (n ? '' : 'In use') : n ? n + ' left' : 'None left')); b.onclick = () => { if (busy) return; sel = sel === k ? null : k; draw(); }; const q = el('button', 'inf', 'i'); q.id = 'inf-' + k; q.setAttribute('aria-label', `What ${name.toLowerCase()} does`); q.setAttribute('aria-expanded', String(shown === k)); q.onclick = () => info(shown === k ? null : k); const cell = el('div', 'slot'); cell.append(b, q); tray.append(cell); }
++  for (const [k, name] of /** @type {[Item, string][]} */ (Object.entries(ITEMS[g.ch]))) { const n = count(g.s, k), b = el('button', 'it'); b.id = 'it-' + k; b.disabled = !n; b.setAttribute('aria-pressed', String(sel === k)); const i = el('img'); i.src = stage.thumbs[k]; i.alt = ''; b.append(i, el('span', 'nm', name), el('span', 'ct', n === Infinity || k === 'thread' ? '' : k === 'sack' ? (n ? '' : 'In use') : n ? n + ' left' : 'None left')); b.onclick = () => pick(k); const q = el('button', 'inf', 'i'); q.id = 'inf-' + k; q.setAttribute('aria-label', `What ${name.toLowerCase()} does`); q.setAttribute('aria-expanded', String(shown === k)); q.onclick = () => info(shown === k ? null : k); const cell = el('div', 'slot'); cell.append(b, q); tray.append(cell); }
+   /** @type {HTMLButtonElement} */ ($('undo')).disabled = busy || !g.past.length;
+   const box = $('spots'); box.replaceChildren(); box.classList.toggle('armed', !!sel);
+   if (!busy) for (const k of spots(g.s)) { const b = el('button', 'sp' + (ROOTS.includes(k) ? ' quiet' : '')); b.id = 'sp-' + k; b.dataset.k = k; const nm = spotName(k).replace(/^the /, ''); b.append(el('i'), el('span', '', nm[0].toUpperCase() + nm.slice(1))); const back = !sel && takeBack(g.s, k); if (back) { b.classList.add('back'); b.lastChild.textContent = 'Take back'; } b.setAttribute('aria-label', sel ? `Use ${nameOf(sel)} on ${spotName(k)}` : back ? `Take back what you put on ${spotName(k)}` : `Look at ${spotName(k)}`); b.onclick = () => sel ? move(sel, k) : back ? move(back.item, k, back) : say({ tried: `You look at ${spotName(k)}`, effect: look(g.s, k), spent: null }); box.append(b); }
+@@ -83,6 +91,13 @@ const open = v => { $('ship').hidden = !v; $('open').setAttribute('aria-expanded
+ $('open').onclick = () => open(!!$('ship').hidden); $('close').onclick = () => { open(false); $('open').focus(); }; for (const t of ['files', 'log', 'hint']) $('tab-' + t).onclick = () => { tab = t; panel(); };
+ $('undo').onclick = undo; $('again').onclick = () => { if (!busy) { $('again').classList.remove('call'); begin(g.ch); } }; $('mute').onclick = () => { mute = !mute; audio(!mute); $('mute').textContent = mute ? 'Sound off' : 'Sound on'; };
+ addEventListener('keydown', e => { if (e.key === 'Escape') { if (shown) info(null); else if (!$('ship').hidden) open(false); else if (sel && !busy) { sel = null; draw(); } } });
++// 1 to 9 pick from the tray, in the order it shows. U takes back the last move.
++addEventListener('keydown', e => {
++  if ($('ui').hidden || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
++  if (e.key.toLowerCase() === 'u') { undo(); return; }
++  const k = /** @type {Item | undefined} */ (itemsIn(g.ch)[Number(e.key) - 1]);
++  if (k && count(g.s, k)) pick(k);
++});
+ addEventListener('pointerdown', () => audio(!mute), { once: true });
+ 
+ let last = performance.now();
+diff --git a/test/page/interface.test.mjs b/test/page/interface.test.mjs
+index 24b1e30..6ef03d2 100644
+--- a/test/page/interface.test.mjs
++++ b/test/page/interface.test.mjs
+@@ -97,6 +97,15 @@ describe('the page', () => {
+     }
+   });
+ 
++  test('number keys pick from the tray, and U takes back a move', async () => {
++    const held = () => page.locator('.it[aria-pressed=true]').evaluateAll(all => all.map(b => b.id));
++    for (const [i, { item }] of supplies(cell).entries()) { await page.keyboard.press(String(i + 1)); assert.deepEqual(await held(), ['it-' + item]); }
++    await page.keyboard.press(String(supplies(cell).length)); assert.deepEqual(await held(), [], 'the same key does not put it back');
++    await page.keyboard.press('9'); assert.deepEqual(await held(), []);
++    await use('paste', 'chip'); await page.keyboard.press('u'); assert.deepEqual(await situation(), cell);
++    await begin({ ...cell, paste: 0 }); await page.keyboard.press(String(supplies(cell).findIndex(s => s.item === 'paste') + 1)); assert.deepEqual(await held(), []);
++  });
++
+   test('Escape closes one thing at a time', async () => {
+     await press('it-paste'); await press('open'); await press('inf-paste');
+     for (const [id, what] of [['info', 'the info box'], ['ship', 'the computer']]) { await page.keyboard.press('Escape'); assert(await page.locator('#' + id).isHidden(), what + ' is still open'); }

@@ -1,0 +1,80 @@
+diff --git a/game.css b/game.css
+index 1e9cc97..93edaf0 100644
+--- a/game.css
++++ b/game.css
+@@ -19,5 +19,6 @@ header{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;justify-cont
+ #ship{position:absolute;top:72px;left:16px;width:min(360px,calc(100% - 32px));max-height:calc(100% - 200px);background:var(--panel);border-radius:12px;display:flex;flex-direction:column;overflow:hidden}.tabs{display:flex;gap:4px;padding:8px}.tabs button{background:none;padding:6px 10px;font-size:15px}.tabs button[aria-pressed=true]{background:#1f5259}#close{margin-left:auto;color:var(--soft)}
+ #body{overflow-y:auto;padding:4px 12px 14px;display:grid;gap:10px;align-content:start}#body p{margin:0}.file{background:var(--label);color:var(--li);border-radius:4px;padding:12px 14px}.file h3{font-size:17px;margin-bottom:4px}.try{border-bottom:1px solid var(--line);padding-bottom:10px}.try h3{font:600 16px "Familjen Grotesk",sans-serif;color:#ffd9bd;margin-bottom:2px}.mut{color:var(--soft)}.say{background:#123a40;padding:10px 12px;border-radius:8px}
+ #card,#fail{position:fixed;left:max(5vw,16px);bottom:max(7vh,24px);width:min(560px,calc(100% - 32px));background:#071d22d9;border-radius:14px;padding:24px 26px}#card h1,#fail h1{font-size:clamp(32px,5vw,48px);margin-bottom:12px}#card p{margin:0 0 12px;font-size:17px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
++.stock{margin:6px 0 0;font-size:14px;font-weight:600}
+ @media(max-width:860px){#hud{flex-direction:column;align-items:center;gap:6px}#cap{flex:none;width:min(560px,100%);min-height:64px;align-content:center}}
+ @media(max-width:640px){header{padding:8px 10px}header h2{font-size:20px}.tools button{padding:6px 9px}#mute{display:none}#hud{padding:0 8px 8px}.slot{flex-basis:74px}.armed .sp:not(.quiet) span{opacity:0}.sp:focus-visible span{opacity:1}#tray{align-self:stretch}#ship{top:58px;left:8px;width:calc(100% - 16px)}}
+diff --git a/js/main.js b/js/main.js
+index 2c408ad..943ee24 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -39,6 +39,22 @@ function draw() {
+   panel();
+ }
+ 
++// How much there is of a supply, in words. Tools never run out, so there is nothing to say about them.
++/** @param {Item} k */
++function stock(k) {
++  const amount = count(g.s, k);
++  switch (k) {
++    case 'torch': case 'wrench': case 'thread': return '';
++    case 'sack': return amount > 0 ? '' : 'In use';
++    default: return amount > 0 ? `${amount} left` : 'None left';
++  }
++}
++/** @param {HTMLElement} box @param {Item} k */
++function addStock(box, k) {
++  const words = stock(k);
++  if (words) box.append(el('p', 'stock', words));
++}
++
+ // The properties of one supply, opened from its info icon.
+ /** @type {Item} */
+ let shown = null;
+@@ -46,12 +62,12 @@ let shown = null;
+ function info(k) {
+   shown = k; const p = $('info'); p.hidden = !k; for (const b of document.querySelectorAll('.inf')) b.setAttribute('aria-expanded', String(b.id === 'inf-' + k)); if (!k) return;
+   const i = el('img'), ul = el('ul'), x = el('button', 'q', 'Close'); i.src = stage.thumbs[k]; i.alt = ''; x.id = 'info-close'; x.onclick = () => { info(null); $('inf-' + k).focus(); }; for (const line of /** @type {Partial<Record<Item, string[]>>} */ (INFO[g.ch])[k]) ul.append(el('li', '', line));
+-  const d = el('div'); d.append(el('h3', '', nameOf(k)), ul); p.replaceChildren(i, d, x);
++  const d = el('div'); d.append(el('h3', '', nameOf(k)), ul); addStock(d, k); p.replaceChildren(i, d, x);
+ }
+ 
+ function undo() {
+   if (busy || !g.past.length) return; const r = g.log.pop(); g.s = g.past.pop(); stage.sync(g.s, true); $('again').classList.remove('call'); g.base = ''; g.level = -1;
+-  say({ tried: 'Undone: ' + r.tried, effect: 'Everything is back to how it was before that move.', spent: null }); draw(); save();
++  say({ tried: 'Undone: ' + r.tried, effect: 'Everything is back to how it was before that move.', spent: null }); draw(); if (shown) info(shown); save();
+ }
+ 
+ /** @param {Item} it @param {Spot} k @param {TakenBack} [back] */
+@@ -74,7 +90,7 @@ function finish() {
+ function panel() {
+   const p = $('body'); p.replaceChildren(); for (const t of ['files', 'log', 'hint']) $('tab-' + t).setAttribute('aria-pressed', String(tab === t));
+   if (tab === 'files') for (const [h, x] of FILES[g.ch]) { const d = el('article', 'file'); d.append(el('h3', '', h)); d.append(el('p', '', x)); p.append(d); }
+-  if (tab === 'files') for (const [k, lines] of /** @type {[Item, string[]][]} */ (Object.entries(INFO[g.ch]))) { const d = el('article', 'file'), ul = el('ul'); for (const x of lines) ul.append(el('li', '', x)); d.append(el('h3', '', nameOf(k)), ul); p.append(d); }
++  if (tab === 'files') for (const [k, lines] of /** @type {[Item, string[]][]} */ (Object.entries(INFO[g.ch]))) { const d = el('article', 'file'), ul = el('ul'); for (const x of lines) ul.append(el('li', '', x)); d.append(el('h3', '', nameOf(k)), ul); addStock(d, k); p.append(d); }
+   if (tab === 'log') { if (!g.log.length) p.append(el('p', 'mut', 'Everything you try will be listed here.')); [...g.log].reverse().forEach(r => { const d = el('article', 'try'); d.append(el('h3', '', r.tried), el('p', '', r.effect)); if (r.spent) d.append(el('p', 'lost', 'Used up: ' + r.spent)); p.append(d); }); }
+   if (tab === 'hint') { if (g.level < 0) p.append(el('p', 'mut', 'I can point you in the right direction. Each hint says a little more than the last.')); for (let i = 0; i <= g.level; i++) p.append(el('p', 'say', hint(g.s, i))); if (g.level < 2) { const b = el('button', 'go', g.level < 0 ? 'Give me a hint' : 'Tell me more'); b.id = 'hint-more'; b.onclick = () => { g.level++; g.hints++; g.base = hint(g.s, 0); panel(); save(); }; p.append(b); } }
+ }
+diff --git a/test/page/interface.test.mjs b/test/page/interface.test.mjs
+index 24b1e30..24c87ae 100644
+--- a/test/page/interface.test.mjs
++++ b/test/page/interface.test.mjs
+@@ -97,6 +97,13 @@ describe('the page', () => {
+     }
+   });
+ 
++  test('the info box follows the supply when a move is undone', async () => {
++    await begin({ ...cell, paste: 1 }); await use('paste', cell.root);
++    await press('inf-paste'); assert.equal(await page.locator('#info .stock').innerText(), 'None left');
++    await press('undo'); assert.equal(await page.locator('#info .stock').innerText(), '1 left');
++    await press('inf-torch'); assert.equal(await page.locator('#info .stock').count(), 0);
++  });
++
+   test('Escape closes one thing at a time', async () => {
+     await press('it-paste'); await press('open'); await press('inf-paste');
+     for (const [id, what] of [['info', 'the info box'], ['ship', 'the computer']]) { await page.keyboard.press('Escape'); assert(await page.locator('#' + id).isHidden(), what + ' is still open'); }

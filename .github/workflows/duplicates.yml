@@ -1,0 +1,63 @@
+# Claude reads every pull request against the whole codebase, and a merge needs its status `no-duplicates`.
+# `workflow_run` takes this file, the prompt and the scripts from main, so a pull request can't change its own reviewer.
+name: Duplicates
+on:
+  workflow_run:
+    workflows: [Check]
+    types: [requested]
+  workflow_dispatch:
+    inputs:
+      pull_request: { description: Pull request number, type: number, required: true }
+      accept: { description: 'To accept it as it is: its latest commit', type: string, default: '' }
+permissions: {}
+env:
+  PULL: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pull_request }}
+  HEAD: ${{ github.event.workflow_run.head_sha }}
+concurrency:
+  group: duplicates-${{ github.event.workflow_run.pull_requests[0].number || inputs.pull_request || github.run_id }}
+  cancel-in-progress: true
+jobs:
+  # Holds the Claude token, and can write nothing. The environment gives the token only to workflows from main.
+  review:
+    if: ${{ !inputs.accept && (github.event.workflow_run.pull_requests[0] || inputs.pull_request) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    environment: { name: duplicates, deployment: false }
+    outputs:
+      verdict: ${{ steps.review.outputs.verdict }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v7
+        with: { node-version: 22 }
+      - run: npm ci --prefix tools/duplicates
+      - run: git fetch origin "${HEAD:-refs/pull/$PULL/head}"
+      - id: review
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: echo "verdict=$(node tools/duplicates/review.mjs origin/main FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+  # Waits until the owner approves in GitHub. An agent can start this, but its token can't approve it.
+  accept:
+    if: ${{ inputs.accept }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: {}
+    environment: owner-accepts
+    steps:
+      - run: echo approved
+  # Can write to the pull request, and never sees the token or the code of the change.
+  report:
+    needs: [review, accept]
+    if: ${{ !cancelled() && (!inputs.accept || needs.accept.result == 'success') && (github.event.workflow_run.pull_requests[0] || inputs.pull_request) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: write, pull-requests: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - run: node tools/duplicates/post.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERDICT: ${{ needs.review.outputs.verdict }}
+          ACCEPT: ${{ inputs.accept }}

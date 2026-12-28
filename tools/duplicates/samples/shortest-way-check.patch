@@ -1,0 +1,35 @@
+diff --git a/test/solver.test.mjs b/test/solver.test.mjs
+index 2b3ce12..601cdbf 100644
+--- a/test/solver.test.mjs
++++ b/test/solver.test.mjs
+@@ -17,6 +17,30 @@ test('every layout can be won, in more than one way, and the solver sees when it
+   assert.equal(solve({ ...layouts.clot[0], lump: 0, moss: 0 }).wins.length, 0);
+ });
+ 
++// Works from the list of all moves and not from the solver's own search, so the two can't share a mistake.
++/** @param {State} start */
++function fewestMoves(start) {
++  const steps = new Map([[JSON.stringify(start), 0]]), ends = new Set();
++  for (let improved = true; improved;) {
++    improved = false;
++    for (const { before, state } of everyMove(start)) {
++      const to = JSON.stringify(state), n = (steps.get(JSON.stringify(before)) ?? Infinity) + 1;
++      if (state.done) ends.add(to);
++      if (n < (steps.get(to) ?? Infinity)) { steps.set(to, n); improved = true; }
++    }
++  }
++  return Math.min(...[...ends].map(end => steps.get(end) ?? Infinity));
++}
++
++test('the solver never takes a detour, and lists the shortest ways first', () => {
++  for (const start of someLayouts) {
++    const { wins, best } = solve(start), lengths = wins.map(w => w.length);
++    assert(best.length === fewestMoves(start), 'there is a shorter way than the one the solver found');
++    assert.deepEqual(lengths, lengths.toSorted((a, b) => a - b));
++    assert.deepEqual(solve(start, true).best, best, 'stopping at the first way out gives a different one');
++  }
++});
++
+ if (!process.env.QUICK) test('the solver tells apart any two situations that differ in more than a test piece', () => {
+   const onlyForShow = ['chip', 'scrap', 'cracked'];
+   for (const start of [layouts.cell[0], layouts.clot[0]]) {
