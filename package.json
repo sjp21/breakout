@@ -3,6 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test test/*.test.mjs",
+    "test:page": "node --test test/page/*.test.mjs",
+    "compare": "node tools/compare.mjs",
     "words": "UPDATE_WORDS=1 node --test test/facts.test.mjs",
     "mutate": "node tools/mutate.mjs"
   },

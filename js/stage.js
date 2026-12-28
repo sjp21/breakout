@@ -16,6 +16,9 @@ const HOOK = V(2.95, 1.75, 1.5), CLEAT = V(3.0, -2.2, 1.9), BENCH = V(-1.55, -1.
 const ANG = { top: 112, ur: 34, lr: -22, bot: -98, left: 196 };
 const PASTEL = { cell: { fog: '#0a262b', wall: '#2b5f63', glow: '#38f0d0', key: '#ffd2a0' }, clot: { fog: '#1a1230', wall: '#4b3f78', glow: '#b06bff', key: '#ffc890' } };
 
+// Takes something out of the scene and frees what it holds on the graphics card.
+const discard = o => { o.removeFromParent(); o.traverse(q => { q.geometry?.dispose(); if (q.isLight || q.isInstancedMesh) q.dispose(); }); };
+
 export class Stage {
   constructor(canvas) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: 'high-performance' });
@@ -42,7 +45,7 @@ export class Stage {
 
   // ---------- building ----------
   build(s) {
-    if (this.world) { this.sc.remove(this.world); this.world.traverse(o => { o.geometry?.dispose(); }); }
+    if (this.world) discard(this.world);
     this.st = s; this.pal = PASTEL[s.ch]; this.tweens.forEach(t => t.done()); this.tweens = []; this.S = {}; this.dolly = 0; this.grade.uniforms.dark.value = 0;
     const w = this.world = new THREE.Group(), c = this.pal; this.sc.add(w); this.sc.fog = new THREE.FogExp2(c.fog, .042); this.sc.background = new THREE.Color(c.fog);
     this.glowMat = new THREE.MeshStandardMaterial({ color: '#0b2a2a', emissive: c.glow, emissiveIntensity: 1.5, roughness: .4 }); this.placed = {}; this.thread = null;
@@ -120,7 +123,7 @@ export class Stage {
     this.vein = {}; for (const v of VEINS) { const c = new THREE.CatmullRomCurve3(paths[v].map(q => V(...q))), m = tissue({ color: VEIN, rim: '#ff6fe0', core: '#4a0d1a', rimAmt: .5, roughness: .35, ...relief(6, 1) }), o = mesh(new THREE.TubeGeometry(c, 90, .2, 20), m); w.add(o); const u = v === 'vc' ? .66 : .77; this.vein[v] = { o, m, c, u, at: c.getPointAt(u), flat: 0 }; this.spring('flat' + v, 0, 20, 8); this.spring('fr' + v, 0, 14, 7); }
     this.spring('frost', 0, 10, 6); this.spring('size', 1, 26, 8); this.spring('beat', 1, 10, 6); this.spring('ripple', 0, 40, 5);
     this.plinth(); const b = this.scrap = new THREE.Group(); b.position.copy(BENCH); w.add(b); this.scrapMat = tissue({ color: '#e0567f', rim: '#ff4fd8', core: '#7a2408', rimAmt: .55, roughness: .28, clearcoat: 1 }); this.scrapMesh = mesh(rough(new THREE.SphereGeometry(.36, 40, 28), .35, 2.4, 5), this.scrapMat); this.scrapMesh.scale.y = .75; b.add(this.scrapMesh); this.spring('scrapFrost', 0, 12, 6); this.spring('scrapSize', 1, 40, 6);
-    this.crack = new THREE.Group(); const cm = new THREE.MeshBasicMaterial({ color: '#eafaff' }); for (let i = 0; i < 6; i++) { let a = i * 1.05 + .3, x = -.15, y = .2; const pts = []; for (let k = 0; k < 6; k++) { const r2 = (x / 2.05) ** 2 + (y / 1.92) ** 2; pts.push(V(x, y, Math.sqrt(Math.max(.02, 1 - r2)) * 1.62)); a += noise(i * 2, k, 7) * 1.4; x += Math.cos(a) * .24; y += Math.sin(a) * .24; } this.crack.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .014, 5), cm)); } this.clot.add(this.crack);
+    this.crack = new THREE.Group(); const cm = new THREE.MeshBasicMaterial({ color: '#eafaff' }); for (let i = 0; i < 6; i++) { let a = i * 1.05 + .3, x = -.15, y = .2; const pts = []; for (let k = 0; k < 6; k++) { const r2 = (x / 2.05) ** 2 + (y / 1.92) ** 2; pts.push(V(x, y, Math.sqrt(Math.max(.02, 1 - r2)) * 1.62)); a += noise(i * 2, k, 7) * 1.4; x += Math.cos(a) * .24; y += Math.sin(a) * .24; } this.crack.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 24, .014, 5), cm)); } this.clot.add(this.crack); this.scrapCrack = this.crack.clone(); this.scrapCrack.scale.set(.17, .14, .22); this.scrap.add(this.scrapCrack);
   }
 
   // ---------- state to picture ----------
@@ -133,11 +136,11 @@ export class Stage {
     } else {
       set('frost', s.frozen ? 1 : 0); set('beat', s.starved || s.frozen ? 0 : 1); this.crack.visible = !!s.cracked;
       for (const v of VEINS) { set('flat' + v, s.on[v] === 'moss' && s.starved ? 1 : 0); set('fr' + v, s.frozenVein === v ? 1 : 0); }
-      for (const k of ['clot', ...VEINS]) this.place(k, s.on[k], now); this.place('scrap', { lump: 'lump', clay: 'clay', drunk: 'moss' }[s.scrap], now); set('scrapFrost', s.scrap === 'frozen' || s.scrap === 'cracked' ? 1 : 0); set('scrapSize', s.scrap === 'drunk' ? .45 : 1);
+      for (const k of ['clot', ...VEINS]) this.place(k, s.on[k], now); this.place('scrap', { lump: 'lump', clay: 'clay', drunk: 'moss' }[s.scrap], now); this.scrapCrack.visible = s.scrap === 'cracked'; set('scrapFrost', s.scrap === 'frozen' || s.scrap === 'cracked' ? 1 : 0); set('scrapSize', s.scrap === 'drunk' ? .45 : 1);
     }
   }
   place(k, what, now) {
-    const cur = this.placed[k]; if ((cur && cur.what) === what) return; if (cur) { this.world.remove(cur.o); delete this.placed[k]; } if (!what) return;
+    const cur = this.placed[k]; if ((cur && cur.what) === what) return; if (cur) { discard(cur.o); delete this.placed[k]; } if (!what) return;
     const o = item(what), small = k === 'scrap'; o.position.copy(this.at(k)); if (small) o.position.y += .12; o.userData.k = small ? .5 : 1.15; this.world.add(o); this.placed[k] = { what, o, grow: now && what === 'moss' ? 1 : 0, pop: now ? 1 : 0 };
   }
   at(k) { // where a spot is in the world
@@ -213,23 +216,24 @@ export class Stage {
     // cell tests
     else if (fx === 'chipPut') { sound('squish'); gone(); this.sync(next); puff(to, 4); await this.wait(.4); }
     else if (fx === 'chipHeal' || fx === 'chipCutOpen') { await torchAt(.9, t => { this.chipOpen = t; this.chipGlow = 1; }); if (fx === 'chipHeal') { this.sync({ ...next, chip: '' }); this.chipOpen = 1; const b = leave(); await this.wait(.5); sound('heal'); await this.tween(1.4, t => { this.chipOpen = 1 - ease(t); this.chipGlow = 1 - t; }); await b; } else { const b = leave(); await this.tween(1.4, t => { this.chipGlow = 1 - t; }); await b; } this.sync(next); }
-    else if (fx === 'chipCrush') { if (it === 'water') await pour(); else await torchAt(.9, t => this.chipLoop.scale.set(1 - t * .35, .8 - t * .25, 1)); sound('snap'); bang(.12); puff(to, 18); gone(); this.sync(next); await this.wait(.7); this.chipLoop.scale.set(1, .8, 1); }
+    else if (fx === 'chipCrush') { if (it === 'water') await pour(); else await torchAt(.9, t => this.chipLoop.scale.set(1 - t * .35, .85 - t * .25, 1)); sound('snap'); bang(.12); puff(to, 18); gone(); this.sync(next); await this.wait(.7); this.chipLoop.scale.set(1, .85, 1); }
     else if (fx === 'chipSplash') { await pour(); this.sync(next); await leave(); }
     // clot
     else if (fx === 'put' || fx === 'scrapPut') { sound('squish'); gone(); this.sync(next); if (it === 'lump') puff(to, 8, [.8, .95, 1], .6); await this.wait(.45); }
     else if (fx.startsWith('freeze') || fx === 'scrapFreeze') {
       flame(true); await this.wait(.5); flame(false); const b = leave(), k = small ? 'scrapFrost' : spot === 'clot' ? 'frost' : 'fr' + spot; await cold(this.at(spot), 1.7, t => { S[k].t = 1; if (t > .3) S[k].x = Math.max(S[k].x, (t - .3) / .7); }); await b; const thaw = fx === 'freezeThaw' || fx === 'freezeVein' || fx === 'freezeDry'; if (thaw) { await this.wait(.5); if (fx !== 'freezeDry') sound('heal'); } if (fx === 'freezeSupply') await flow(spot, false, 1); if (fx === 'freezeVein') await flow(spot, true, .7); if (thaw) S[k].stiff = 5; this.sync(next); if (!thaw) sound('ice'); if (fx === 'freezeVein') await flow(spot, true, 1.2); else await this.wait(thaw ? 1.3 : .6); S[k].stiff = 12; }
-    else if (fx.startsWith('drink') || fx === 'scrapDrink') { sound('drink'); gone(); if (fx === 'drinkClot') { this.place('clot', 'moss'); S.size.t = .84; await this.wait(1.4); S.size.t = 1; sound('heal'); await this.wait(1); this.placed.clot && this.world.remove(this.placed.clot.o); delete this.placed.clot; this.sync(next); } else if (small) { this.sync(next); await this.wait(1.6); } else { this.sync(next); const q = S['flat' + spot]; q.t = 1; await this.wait(1.3); if (fx === 'drinkVein') { sound('heal'); await flow(spot, true, .7); q.t = 0; await flow(spot, true, 1); } else if (fx === 'drinkSupply') await flow(spot, false, 1.2); else await this.wait(.4); this.sync(next); } }
+    else if (fx.startsWith('drink') || fx === 'scrapDrink') { sound('drink'); gone(); if (fx === 'drinkClot') { this.place('clot', 'moss'); S.size.t = .84; await this.wait(1.4); S.size.t = 1; sound('heal'); await this.wait(1); this.placed.clot && discard(this.placed.clot.o); delete this.placed.clot; this.sync(next); } else if (small) { this.sync(next); await this.wait(1.6); } else { this.sync(next); const q = S['flat' + spot]; q.t = 1; await this.wait(1.3); if (fx === 'drinkVein') { sound('heal'); await flow(spot, true, .7); q.t = 0; await flow(spot, true, 1); } else if (fx === 'drinkSupply') await flow(spot, false, 1.2); else await this.wait(.4); this.sync(next); } }
     else if (fx === 'shrivel') { sound('drink'); gone(); this.place('clot', 'moss'); this.placed.clot.big = 1.4; await this.tween(2.2, t => { S.size.t = 1 - ease(t) * .72; }); sound('wind'); this.wind = 1; await this.wait(.5); await this.walkOut(); }
-    else if (fx === 'shatter' || fx === 'boom' || fx === 'scrapPop') { await this.knock(o, dest); const b = leave(); await this.tween(1.5, t => { const c = this.placed[spot]; if (c) c.o.position.x = this.at(spot).x + Math.sin(t * 90) * .05 * t; }); await b; const c = this.placed[spot]; if (c) { this.world.remove(c.o); delete this.placed[spot]; } bang(small ? .15 : .45); this.fire.burst(small ? 14 : 50, to, r => ({ v: [r() * 4, r() * 4, 2 + r() * 2], life: .5, s0: .16, s1: .02, c: [1, .55, .25] })); puff(to, 20, [.8, .45, .35], 2.4); if (fx === 'shatter') await this.shatter(); else { if (spot === 'clot') { S.ripple.x = .16; S.size.v += 2; } else if (small) S.scrapSize.v -= 9; this.sync(next); await this.wait(1); } }
+    else if (fx === 'shatter' || fx === 'boom' || fx === 'scrapPop') { await this.knock(o, dest); const b = leave(); await this.tween(1.5, t => { const c = this.placed[spot]; if (c) c.o.position.x = this.at(spot).x + Math.sin(t * 90) * .05 * t; }); await b; const c = this.placed[spot]; if (c) { discard(c.o); delete this.placed[spot]; } bang(small ? .15 : .45); this.fire.burst(small ? 14 : 50, to, r => ({ v: [r() * 4, r() * 4, 2 + r() * 2], life: .5, s0: .16, s1: .02, c: [1, .55, .25] })); puff(to, 20, [.8, .45, .35], 2.4); if (fx === 'shatter') await this.shatter(); else { if (spot === 'clot') { S.ripple.x = .16; S.size.v += 2; } else if (small) S.scrapSize.v -= 9; this.sync(next); await this.wait(1); } }
     else if (fx === 'crack' || fx === 'scrapCrack') { await this.knock(o, dest); sound('ice'); this.dust.burst(24, to, r => ({ v: [r() * 2, r() * 2, 1.5], g: 6, life: .8, s0: .07, s1: .04, c: [.85, .97, 1], a: .9 })); this.sync(next); await leave(); }
     else if (fx === 'take') { o.visible = false; sound('tie'); this.sync(next); o.visible = true; await leave(); }
     else if (fx === 'thaw' || fx === 'thawVein') { sound('steam'); await torchAt(1.3, () => { if (Math.random() < .6) puff(to, 1, [.85, .95, 1], .8); if (fx === 'thaw' || !next.frozen) S.frost.t = 0; if (vein) S['fr' + spot].t = 0; }); this.sync(next); await leave(); }
     // small, honest reactions to everything else
     else if (['scrape', 'hit', 'thud', 'chipHit', 'scrapHit'].includes(fx)) { await this.knock(o, dest); if (fx === 'thud') S.ripple.x = .05; if (fx === 'scrapHit') S.scrapSize.v -= 4; if (fx === 'scrape') this.fire.burst(16, to, r => ({ v: [r() * 2, r() * 2, 1.4], life: .3, s0: .05, s1: .01, c: [1, .8, .5] })); this.sync(next); await leave(); }
     else if (['scorch', 'scorchClot', 'scrapScorch'].includes(fx)) { await torchAt(.8); if (fx !== 'scorch') { sound('steam'); puff(to, 8, [.9, .7, .75], .8); if (S.ripple) S.ripple.x = .03; } this.sync(next); await leave(); }
-    else { await this.wait(.3); await leave(); this.sync(next); }
-    this.hand.clear(); this.held = null; this.focusT = 0; this.reachT = 0; this.lookTo = null;
+    else if (fx === 'touch') { await this.wait(.3); await leave(); this.sync(next); }
+    else throw Error('no animation for ' + fx);
+    discard(o); this.held = null; this.focusT = 0; this.reachT = 0; this.lookTo = null;
   }
   // Bits of stone that crack off and drop: small, dark and quick, so they never read as bubbles.
   grit(p, push = .2) { const k = .5 + Math.random() * .4; this.dust.emit({ p: [p.x, p.y, p.z], v: [(Math.random() - .5) * push, -.2 - Math.random() * push, Math.random() * push], g: 6, drag: .1, life: .7 + Math.random() * .5, s0: .03 + Math.random() * .025, s1: .025, a: .9, c: [.62 * k, .56 * k, .46 * k] }); }
