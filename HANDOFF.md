@@ -40,6 +40,11 @@ The new checks were tried against seven deliberately broken copies. Six were cau
 
 The owner doesn't want the game to say outright that the prison is healing or alive. The files and captions touched here avoid it, but the title and opening still say it. The new opening comes from the lore work.
 
+After replaying it, the owner asked for three more changes, all done:
+- **Room in view:** the caption and supplies share one slim strip, and the camera fits the whole room between it and the top buttons. "Nothing used up" is no longer shown, only what was used. `tools/ui-check.js` fails if a clickable spot is covered or off screen at three window sizes.
+- **Helmet lamp:** less than half as bright, with a fainter beam.
+- **No bubbles from the seams:** stone cracking now drops small dark grit.
+
 Open question for the owner: does unlimited undo make it too easy?
 
 ## After that
