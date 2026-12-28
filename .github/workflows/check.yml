@@ -17,7 +17,7 @@ env:
 jobs:
   rules:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -26,21 +26,41 @@ jobs:
       - run: npm run types
       - run: npm run lint
       - run: mkdir reports && npm test 2>&1 | tee reports/rules.SPOILERS.txt | grep -E "$VERDICTS"
-      - name: Break the rules on purpose, and see whether the tests notice
-        run: npm run mutate
       - uses: actions/upload-artifact@v7
         if: failure()
-        with: { name: rules-output-SPOILERS, path: reports }
-  page:
+        with: { name: rules-output-SPOILERS, path: reports, if-no-files-found: ignore }
+  # Breaks the rules on purpose, to see whether the tests notice.
+  mutate:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - run: npm run mutate
+  page:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [interface, meaning, rooms, speed]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npx playwright install --with-deps --only-shell chromium
-      - run: mkdir reports && node --test --test-concurrency=1 test/page/*.test.mjs 2>&1 | tee reports/page.SPOILERS.txt | grep -E "$VERDICTS"
+      - run: mkdir reports && node --test test/page/${{ matrix.part }}.test.mjs 2>&1 | tee reports/${{ matrix.part }}.SPOILERS.txt | grep -E "$VERDICTS"
       - uses: actions/upload-artifact@v7
         if: failure()
-        with: { name: page-output-SPOILERS, path: reports }
+        with: { name: "${{ matrix.part }}-output-SPOILERS", path: reports, if-no-files-found: ignore }
+  # The one check to require before a merge. It passes only if every other one did.
+  all-checks:
+    needs: [rules, mutate, page]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - run: test "${{ join(needs.*.result, ' ') }}" = "success success success"
