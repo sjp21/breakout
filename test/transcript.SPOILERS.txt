@@ -1,0 +1,801 @@
+## cell: start
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring
+Pale thread on the door handle. The thread is tied to the handle.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>ring
+Pale thread on the door handle. You untie the thread from the handle.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>hook
+Pale thread on the ceiling hook. The thread now runs over the hook.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>hook thread>hook
+Pale thread on the ceiling hook. You take the thread off the hook.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>cleat
+Pale thread on the floor cleat. The end is tied off at the cleat.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>cleat thread>cleat
+Pale thread on the floor cleat. You untie the thread from the cleat.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>HOLDING
+Pale thread on the lower right root. There’s nothing here to tie it to. It’s grown tight against the slab.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>cleat thread>thread
+Pale thread on the thread. You retie the knot. Nothing changes.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>hook sack>end thread>hook
+Pale thread on the ceiling hook. You take the thread and the sack down.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end thread>cleat
+Pale thread on the floor cleat. The end is tied off at the cleat.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>hook sack>end water>sack thread>hook
+Pale thread on the ceiling hook. There’s far too much weight on it to unhook.
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: You have all the pull you need. One root is still holding on.
+  hint 2: With that weight on the line, a cut doesn’t have to stay open for long.
+  hint 3: Look for the root that’s stretched tight, then cut it with the torch.
+## cell: thread>ring thread>hook sack>end water>sack thread>cleat
+Pale thread on the floor cleat. The end is tied to the sack, and you can’t lift the sack.
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: You have all the pull you need. One root is still holding on.
+  hint 2: With that weight on the line, a cut doesn’t have to stay open for long.
+  hint 3: Look for the root that’s stretched tight, then cut it with the torch.
+## cell: thread>ring thread>hook sack>end water>sack thread>ring
+Pale thread on the door handle. You untie the handle, and the sack drags the thread down with it. It hits the floor hard.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end thread>ring
+Pale thread on the door handle. You untie the thread from the handle.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end
+Chalky pebbles on the loose end. The sack hangs from the thread. It’s so light that the line stays slack.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>thread
+Chalky pebbles on the thread. The sack hangs from the thread. It’s so light that the line stays slack.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>cleat sack>thread
+Chalky pebbles on the thread. You hold the sack against it. It weighs next to nothing, so nothing happens.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>hook thread>cleat sack>thread
+Chalky pebbles on the thread. You hold the sack against it. It weighs next to nothing, so nothing happens.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>hook sack>hook
+Chalky pebbles on the ceiling hook. You hold the sack against it. It weighs next to nothing, so nothing happens.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end water>sack
+Water on the sack. The pebbles drink and turn enormously heavy. The door lurches forward, then the lower right root snaps straight and holds it. [1 pour of water, 1 left]
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: You have all the pull you need. One root is still holding on.
+  hint 2: With that weight on the line, a cut doesn’t have to stay open for long.
+  hint 3: Look for the root that’s stretched tight, then cut it with the torch.
+## cell: thread>ring thread>hook sack>end water>sack water>sack
+Water on the sack. The pebbles are already full. The water runs off onto the floor. [1 pour of water, 0 left]
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: You have all the pull you need. One root is still holding on.
+  hint 2: With that weight on the line, a cut doesn’t have to stay open for long.
+  hint 3: Look for the root that’s stretched tight, then cut it with the torch.
+## cell: water>ring
+Water on the door handle. The water runs down and pools on the floor. [1 pour of water, 1 left]
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>hook sack>end water>sack
+Water on the sack. The pebbles drink and turn enormously heavy. With nothing holding the other end, the sack drags the thread down. [1 pour of water, 1 left]
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end thread>ring water>sack torch>sack
+Blowtorch on the sack. Steam pours off the pebbles. They’re dry, pale and weightless again.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>HOLDING
+Grey paste on the lower right root. That root goes still and dull. The paste has set for good. [1 dab of paste, 1 left]
+  look lr: Coated in paste. The stone underneath has stopped growing.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>HOLDING paste>HOLDING
+Grey paste on the lower right root. That root is already coated.
+  look lr: Coated in paste. The stone underneath has stopped growing.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>ring
+Grey paste on the door handle. It wouldn’t do much here, so you scrape it back into the tin.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: torch>HOLDING
+Blowtorch on the lower right root. The door shudders as you cut. But the two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: torch>OTHER
+Blowtorch on the top root. You cut right through, and the door doesn’t move. The two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: torch>ring
+Blowtorch on the door handle. It glows for a moment, then cools. No harm done.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>HOLDING torch>HOLDING
+Blowtorch on the lower right root. You cut right through, and the ends can’t grow back. The door drops a little in its frame. It’s loose, but very heavy.
+  look lr: Cut through, with paste on both ends. It can’t grow back.
+  hint 1: The door is loose. Now it’s a weight problem.
+  hint 2: Two of your supplies can pull far harder than you can. Check their info icons.
+  hint 3: Tie the thread to the handle and the cleat, then heat it. Or hang the sack from the hook and soak it.
+## cell: paste>OTHER torch>OTHER
+Blowtorch on the top root. You cut right through, and the ends can’t grow back. The door doesn’t move. This root wasn’t holding it.
+  look top: Cut through, with paste on both ends. It can’t grow back.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>cleat torch>thread
+Blowtorch on the thread. The thread shrinks and hauls on the door. The lower right root snaps straight and holds it. The thread is still tight, but it’s cooling.
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>cleat torch>thread wrench>hook
+Wrench on the ceiling hook. A dull clang. Nothing changes.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>hook torch>thread
+Blowtorch on the thread. The thread shrinks fast. The loose end whips up, with nothing to pull against.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end water>sack torch>thread
+Blowtorch on the thread. The thread shrinks and hauls on the door. The lower right root snaps straight and holds it. The thread is still tight, but it’s cooling.
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: You have all the pull you need. One root is still holding on.
+  hint 2: With that weight on the line, a cut doesn’t have to stay open for long.
+  hint 3: Look for the root that’s stretched tight, then cut it with the torch.
+## cell: thread>ring thread>hook sack>end water>sack torch>sack
+Blowtorch on the sack. Steam pours off the pebbles. They’re dry, pale and weightless again.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>hook sack>end torch>sack
+Blowtorch on the sack. It glows for a moment, then cools. No harm done.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: wrench>ring
+Wrench on the door handle. You heave on the handle. The door shifts a finger’s width, then the lower right root goes tight and stops it. The other four stay slack.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: wrench>HOLDING
+Wrench on the lower right root. The wrench skids off and leaves a scratch. The scratch fades.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: wrench>hook
+Wrench on the ceiling hook. A dull clang. Nothing changes.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>cleat wrench>thread
+Wrench on the thread. You lever the thread tighter. The door shifts, then the lower right root goes tight and stops it.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>hook wrench>thread
+Wrench on the thread. There’s no tension in it to work with.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>HOLDING torch>HOLDING wrench>ring
+Wrench on the door handle. The loose door slides a finger’s width, then slumps back. It’s too heavy to move by hand.
+  look lr: Cut through, with paste on both ends. It can’t grow back.
+  hint 1: The door is loose. Now it’s a weight problem.
+  hint 2: Two of your supplies can pull far harder than you can. Check their info icons.
+  hint 3: Tie the thread to the handle and the cleat, then heat it. Or hang the sack from the hook and soak it.
+## cell: paste>HOLDING torch>HOLDING thread>ring thread>cleat wrench>thread
+Wrench on the thread. You lever the thread tighter. The door slides a little, then slumps back.
+  look lr: Cut through, with paste on both ends. It can’t grow back.
+  hint 1: The door is loose. Now it’s a weight problem.
+  hint 2: Two of your supplies can pull far harder than you can. Check their info icons.
+  hint 3: Tie the thread to the handle and the cleat, then heat it. Or hang the sack from the hook and soak it.
+## cell: thread>ring thread>hook sack>end water>sack torch>HOLDING
+Blowtorch on the lower right root. The pull yanks the cut ends apart before they can grow back together. Nothing else holds the door, and it tears free.
+## cell: thread>ring thread>hook sack>end water>sack torch>OTHER
+Blowtorch on the top root. You cut right through, and the door doesn’t move. The two ends still touch, and three seconds later they’ve grown back together.
+  look top: Slack. It isn’t holding anything.
+  look ur: Slack. It isn’t holding anything.
+  look lr: Stretched tight and shedding dust. This one is holding the door.
+  look bot: Slack. It isn’t holding anything.
+  look left: Slack. It isn’t holding anything.
+  hint 1: You have all the pull you need. One root is still holding on.
+  hint 2: With that weight on the line, a cut doesn’t have to stay open for long.
+  hint 3: Look for the root that’s stretched tight, then cut it with the torch.
+## cell: thread>ring thread>hook sack>end torch>HOLDING
+Blowtorch on the lower right root. The door shudders as you cut. But the two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>ring thread>cleat torch>thread torch>HOLDING
+Blowtorch on the lower right root. The pull yanks the cut ends apart before they can grow back together. Nothing else holds the door, and it tears free.
+## cell: thread>ring thread>cleat torch>thread torch>OTHER
+Blowtorch on the top root. You cut right through, and the door doesn’t move. The two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>cleat torch>HOLDING
+Blowtorch on the lower right root. The door shudders as you cut. But the two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>cleat torch>thread wrench>hook torch>HOLDING
+Blowtorch on the lower right root. The door shudders as you cut. But the two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: The thread is ready to pull. Its info icon says what sets it off.
+  hint 2: After heating, the thread stays tight for one more move.
+  hint 3: Heat the thread, then cut the root that goes tight straight away.
+## cell: thread>ring thread>cleat torch>thread thread>cleat torch>HOLDING
+Blowtorch on the lower right root. The door shudders as you cut. But the two ends still touch, and three seconds later they’ve grown back together.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>HOLDING torch>HOLDING thread>ring thread>hook sack>end water>sack
+Water on the sack. The sack plunges. No root is holding the door now, so it tears free. [1 pour of water, 1 left]
+## cell: paste>HOLDING torch>HOLDING thread>ring thread>cleat torch>thread
+Blowtorch on the thread. The thread shrinks and hauls the loose door right out of the wall.
+## cell: torch>chip
+Blowtorch on the loose piece of root. The flame cuts straight through. Three seconds later, the cut has closed.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip
+Grey paste on the loose piece of root. A smear of paste goes on. The stone under it stops moving.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>chip
+Pale thread on the loose piece of root. You wrap a short strand around it. It hangs loose.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: sack>chip
+Chalky pebbles on the loose piece of root. You set one pebble on top. It weighs nothing.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: water>chip
+Water on the loose piece of root. The water runs off. Nothing else happens.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: wrench>chip
+Wrench on the loose piece of root. You leave a dent. It fills itself in.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip torch>chip
+Blowtorch on the grey paste, on the loose piece of root. The paste ignores the flame. The stone under it splits, and this time the cut stays open.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip torch>chip torch>chip
+Blowtorch on the cut piece of root. The cut is already open. It stays that way.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip torch>chip wrench>chip
+Wrench on the cut piece of root. You pick up a fresh piece. You leave a dent. It fills itself in.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip water>chip
+Water on the grey paste, on the loose piece of root. The water runs off. Nothing else happens.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip wrench>chip
+Wrench on the grey paste, on the loose piece of root. You leave a dent in the paste. It holds.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>chip torch>chip
+Blowtorch on the thread, on the loose piece of root. The thread shrinks hard in the heat and snaps the piece in two.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>chip torch>chip torch>chip
+Blowtorch on the loose piece of root. You pick up a fresh piece. The flame cuts straight through. Three seconds later, the cut has closed.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>chip torch>chip paste>chip
+Grey paste on the loose piece of root. You pick up a fresh piece. A smear of paste goes on. The stone under it stops moving.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>chip wrench>chip
+Wrench on the thread, on the loose piece of root. You knock it. Nothing happens.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: sack>chip water>chip
+Water on the pebble, on the loose piece of root. The pebble drinks a single drop, turns dark, and crushes the piece under its new weight.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: sack>chip water>chip water>chip
+Water on the loose piece of root. You pick up a fresh piece. The water runs off. Nothing else happens.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: sack>chip torch>chip
+Blowtorch on the pebble, on the loose piece of root. The flame cuts straight through. Three seconds later, the cut has closed.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: thread>chip sack>chip
+Chalky pebbles on the loose piece of root. You clear the thread off first. You set one pebble on top. It weighs nothing.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip torch>chip water>chip
+Water on the cut piece of root. You pick up a fresh piece. The water runs off. Nothing else happens.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## cell: paste>chip torch>chip thread>chip
+Pale thread on the loose piece of root. You pick up a fresh piece. You wrap a short strand around it. It hangs loose.
+  hint 1: Only one of the five roots is holding the door. They look the same until something pulls on it.
+  hint 2: Cuts close in three seconds. Either stop them closing, or have something pulling when you cut.
+  hint 3: Tie the thread to the handle, then run it to the hook or the cleat. The info icons say what makes it pull.
+## clot: start
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY
+Black lumps on the left vein. The lump sticks. Frost creeps out a little way around it. [1 black lump, 1 left]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY lump>SUPPLY
+Black lumps on the black lump, on the left vein. There’s no room. The black lump is already there.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY lump>SUPPLY
+Black lumps on the frozen left vein. It’s already frozen solid, so you keep the lump.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: lump>SUPPLY torch>SUPPLY
+Blowtorch on the black lump, on the left vein. The lump burns cold and blue, and the vein freezes solid. Nothing warm comes back out of the clot to thaw it. The clot stops pulsing. [The black lump burned away]
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: lump>DRAIN torch>DRAIN
+Blowtorch on the black lump, on the ceiling vein. The vein frosts over. Then warm fluid runs back out of the clot and thaws it. [The black lump burned away]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>FLUTTER torch>FLUTTER
+Blowtorch on the black lump, on the right vein. The vein frosts over. Then warm fluid runs back out of the clot and thaws it. [The black lump burned away]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY lump>DRAIN torch>DRAIN
+Blowtorch on the black lump, on the ceiling vein. The vein frosts over, then slowly thaws in the warm air. It wasn’t feeding the clot, so nothing else changes. [The black lump burned away]
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put the moss on the clot.
+## clot: lump>clot torch>clot
+Blowtorch on the black lump, on the clot. The lump burns cold and blue. The clot turns to glass, then something warm flows in and softens it again. [The black lump burned away]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot
+Blowtorch on the black lump, on the clot. The lump burns cold and blue. The clot turns to glass from edge to edge, and stays frozen. [The black lump burned away]
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: moss>SUPPLY lump>clot torch>clot
+Blowtorch on the black lump, on the clot. The lump burns cold and blue. The clot turns to glass from edge to edge, and stays frozen. [The black lump burned away]
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: The moss is full and the vein is flat. Nothing refills it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: moss>SUPPLY lump>clot torch>clot lump>clot
+Black lumps on the frozen clot. It’s already frozen solid, so you keep the lump.
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: The moss is full and the vein is flat. Nothing refills it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: moss>SUPPLY
+Dry moss on the left vein. The moss swells fat and the vein goes flat. Nothing comes back out of the clot to refill it. The clot stops pulsing. [Your dry moss, none left]
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: The moss is full and the vein is flat. Nothing refills it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: moss>DRAIN
+Dry moss on the ceiling vein. The moss swells fat and the vein goes flat. Then fluid runs back out of the clot and fills it again. [Your dry moss, none left]
+  look vc: The moss is full. The clot keeps this vein filled.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: moss>FLUTTER
+Dry moss on the right vein. The moss swells fat and the vein goes flat. Then fluid runs back out of the clot and fills it again. [Your dry moss, none left]
+  look vr: The moss is full. The clot keeps this vein filled.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: moss>clot
+Dry moss on the clot. The moss drinks until it’s full. The clot dips, then fills itself back up. [Your dry moss, none left]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY moss>SUPPLY
+Dry moss on the frozen left vein. The vein is frozen solid. There’s nothing for the moss to drink, so you take it back.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: lump>SUPPLY torch>SUPPLY moss>DRAIN
+Dry moss on the ceiling vein. The moss swells fat and the vein goes flat. It wasn’t feeding the clot, so nothing else changes. [Your dry moss, none left]
+  look vc: The moss is full. The clot keeps this vein filled.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot moss>clot
+Dry moss on the frozen clot. The clot is hard as glass. There’s nothing for the moss to drink, so you take it back.
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: moss>SUPPLY lump>SUPPLY
+Black lumps on the moss, on the left vein. There’s no room. The moss is already there.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: The moss is full and the vein is flat. Nothing refills it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: clay>DRAIN
+Red clay on the ceiling vein. The clay sticks. It trembles for a moment, then goes still. [Your red clay, none left]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>DRAIN lump>DRAIN
+Black lumps on the red clay, on the ceiling vein. There’s no room. The red clay is already there.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>DRAIN moss>DRAIN
+Dry moss on the red clay, on the ceiling vein. There’s no room. The red clay is already there.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>DRAIN torch>DRAIN
+Blowtorch on the red clay, on the ceiling vein. The clay dries a little. It’s still trembling.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>DRAIN wrench>DRAIN
+Wrench on the red clay, on the ceiling vein. The clay gives back a far bigger knock. The vein splits, then closes up again. [Your red clay]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>clot wrench>clot
+Wrench on the red clay, on the clot. The clay gives back a far bigger knock. The clot ripples all over and swallows it. [Your red clay]
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY clay>SUPPLY wrench>SUPPLY
+Wrench on the red clay, on the left vein. The clay gives back a far bigger knock. Ice chips fly off, but the vein stays frozen. [Your red clay]
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: torch>clot
+Blowtorch on the clot. It sizzles and shrinks back, then closes over.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: torch>SUPPLY
+Blowtorch on the left vein. It sizzles and shrinks back, then closes over.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY torch>SUPPLY
+Blowtorch on the frozen left vein. The ice melts and the vein fills again. The clot starts pulsing.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot torch>clot
+Blowtorch on the frozen clot. The ice melts under the flame. The clot is soft again.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put the moss on the clot.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot torch>SUPPLY
+Blowtorch on the frozen left vein. The ice melts and the vein fills again. Warm fluid pours into the clot, and it thaws too.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot wrench>clot
+Wrench on the frozen clot. A crack runs across the frozen clot. You’d need a much harder hit to break it.
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot wrench>clot torch>clot
+Blowtorch on the frozen clot. The ice melts under the flame. The clot is soft again.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put the moss on the clot.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot wrench>clot torch>SUPPLY
+Blowtorch on the frozen left vein. The ice melts and the vein fills again. Warm fluid pours into the clot, and it thaws too.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot torch>DRAIN
+Blowtorch on the ceiling vein. It sizzles and shrinks back, then closes over.
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot wrench>DRAIN
+Wrench on the ceiling vein. The wrench bounces off. It’s like hitting a pillow.
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: wrench>clot
+Wrench on the clot. The wrench bounces off. It’s like hitting a pillow.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: wrench>DRAIN
+Wrench on the ceiling vein. The wrench bounces off. It’s like hitting a pillow.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY wrench>SUPPLY
+Wrench on the frozen left vein. It rings like stone. The vein stays frozen.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put a black lump on the clot and light it.
+## clot: lump>DRAIN wrench>DRAIN
+Wrench on the black lump, on the ceiling vein. The wrench bounces off. It’s like hitting a pillow.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>SUPPLY torch>SUPPLY moss>clot
+Dry moss on the clot. The moss drinks and drinks. With nothing to refill it, the clot shrivels to a skin. [Your dry moss, none left]
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot clay>clot wrench>clot
+Wrench on the red clay, on the clot. The clay swallows the knock, waits, and gives back a far bigger one. The clot shatters. [Your red clay]
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot clay>clot torch>clot wrench>clot
+Wrench on the red clay, on the clot. The clay gives back a far bigger knock. The clot ripples all over and swallows it. [Your red clay]
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: Nothing is refilling the clot now.
+  hint 2: It can’t recover from being frozen, or from being drunk dry.
+  hint 3: Put the moss on the clot.
+## clot: lump>SUPPLY torch>SUPPLY lump>clot torch>clot clay>DRAIN wrench>DRAIN
+Wrench on the red clay, on the ceiling vein. The clay gives back a far bigger knock. The vein splits, then closes up again. [Your red clay]
+  look clot: Frozen hard, like glass.
+  look vc: It hangs still. No more fluid comes out of the clot.
+  look vl: Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.
+  look vr: It hangs still. No more fluid comes out of the clot.
+  hint 1: It’s brittle now, but the wrench alone isn’t enough.
+  hint 2: One of your supplies gives back more than it gets.
+  hint 3: Press the clay onto the clot, then hit it with the wrench.
+## clot: lump>scrap
+Black lumps on the scrap of clot. You set a crumb of the black stuff on the scrap. It’s cold to hold.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap
+Blowtorch on the black lump, on the scrap of clot. The lump burns with a cold blue flame. The scrap turns to glass and stays that way.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap wrench>scrap
+Wrench on the frozen scrap of clot. It chips and cracks, but it doesn’t break.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap wrench>scrap wrench>scrap
+Wrench on the cracked scrap of clot. It chips and cracks, but it doesn’t break.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap wrench>scrap torch>scrap
+Blowtorch on the cracked scrap of clot. It sizzles, shrinks back and goes soft again.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap wrench>scrap clay>scrap
+Red clay on the scrap of clot. You tear off a fresh scrap. You press a pinch of clay on. It trembles.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap torch>scrap
+Blowtorch on the frozen scrap of clot. It sizzles, shrinks back and goes soft again.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap torch>scrap clay>scrap
+Red clay on the scrap of clot. You tear off a fresh scrap. You press a pinch of clay on. It trembles.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap wrench>scrap
+Wrench on the black lump, on the scrap of clot. The wrench bounces off the lump. The scrap wobbles.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: lump>scrap clay>scrap
+Red clay on the scrap of clot. You clear the black lump off first. You press a pinch of clay on. It trembles.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>scrap
+Red clay on the scrap of clot. You press a pinch of clay on. It trembles.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>scrap wrench>scrap
+Wrench on the red clay, on the scrap of clot. The clay swallows the knock. A moment later, it gives back a much bigger one.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>scrap torch>scrap
+Blowtorch on the red clay, on the scrap of clot. The clay dries a little. It’s still trembling.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: clay>scrap moss>scrap
+Dry moss on the scrap of clot. You clear the red clay off first. A tuft of moss swells up fat. The scrap shrivels to a skin.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: moss>scrap
+Dry moss on the scrap of clot. A tuft of moss swells up fat. The scrap shrivels to a skin.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: moss>scrap torch>scrap
+Blowtorch on the moss, on the scrap of clot. The full moss hisses and steams. The scrap under it stays shriveled.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: moss>scrap wrench>scrap
+Wrench on the moss, on the scrap of clot. A dull squelch. The moss stays full.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: moss>scrap lump>scrap
+Black lumps on the scrap of clot. You tear off a fresh scrap. You set a crumb of the black stuff on the scrap. It’s cold to hold.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: torch>scrap
+Blowtorch on the scrap of clot. It sizzles, shrinks back and goes soft again.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.
+## clot: wrench>scrap
+Wrench on the scrap of clot. The wrench bounces. The scrap wobbles.
+  hint 1: Watch the clot and the veins together. They don’t all swell at the same moment.
+  hint 2: Only one vein feeds the clot. It gets thinner while the clot swells.
+  hint 3: Stop the flow in the left vein. Cold would do it. So would something thirsty.

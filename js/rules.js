@@ -12,6 +12,7 @@ const SPOT_NAMES = { ring:'the door handle', hook:'the ceiling hook', cleat:'the
   clot:'the clot', vc:'the ceiling vein', vl:'the left vein', vr:'the right vein', scrap:'the scrap of clot' };
 export const spotName = s => SPOT_NAMES[s];
 
+const copy = s => { const c = { ...s }; for (const k in c) if (typeof c[k] === 'object') c[k] = { ...c[k] }; return c; };
 const cap = t => t[0].toUpperCase() + t.slice(1);
 const shuffle = (a, rand) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -90,7 +91,7 @@ export function look(s, spot) {
 
 // Taking back something you placed, with nothing in your hand. Returns null if there is nothing to take.
 export function takeBack(prev, spot) {
-  const s = structuredClone(prev);
+  const s = copy(prev);
   if (s.ch === 'cell') {
     if (['ring','hook','cleat'].includes(spot) && s[spot]) return { ...act(prev, 'thread', spot), item: 'thread' };
     if (spot === 'sack' && s.sack === 'hung' && !s.wet) { s.sack = 'tray'; s.hot = 0; return { state: s, item: 'sack', fx: 'take', tried: 'You take back the chalky pebbles', effect: 'The sack is off the thread again.', spent: '' }; }
@@ -102,7 +103,7 @@ export function takeBack(prev, spot) {
 }
 
 export function act(prev, item, spot) {
-  const s = structuredClone(prev), name = ITEMS[s.ch][item];
+  const s = copy(prev), name = ITEMS[s.ch][item];
   const wasHot = s.hot; if (s.ch === 'cell') s.hot = 0;
   const out = (fx, effect, spent = '') => ({ state: s, fx, tried: `${name} on ${target(prev, item, spot)}`, effect, spent });
   if (!count(s, item)) return { ...out('none', 'You have none left.'), state: prev };
@@ -280,9 +281,9 @@ function clot(s, item, spot, out) {
   return out('thud', 'The wrench bounces off. It’s like hitting a pillow.');
 }
 
-// Exhaustive search. Tests never matter to the outcome, so they are left out.
+// Exhaustive search. What sits on a test piece, and a crack in the ice, never decide the outcome, so they are left out.
 export function solve(start, firstOnly = false) {
-  const key = s => JSON.stringify([s.ring,s.hook,s.cleat,s.sack,s.wet,s.hot,s.paste,s.water,Object.entries(s.sp||{}).sort(),s.loose,s.lump,s.clay,s.moss,Object.entries(s.on||{}).sort(),s.starved,s.frozenVein,s.frozen,s.done]);
+  const key = ({ chip, scrap, cracked, ...real }) => JSON.stringify(Object.keys(real).sort().map(k => typeof real[k] === 'object' ? Object.entries(real[k]).sort() : [k, real[k]]));
   const seen = new Set([key(start)]); let layer = [[start, []]], wins = [];
   while (layer.length) {
     const next = [];
