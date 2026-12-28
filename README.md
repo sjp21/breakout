@@ -14,7 +14,7 @@ Then open http://127.0.0.1:8123. The game has no build step. The checks need Nod
 | `npm test` | The rules: every move in every situation, and every caption and hint | 10 s |
 | `npm run test:page` | The real page: picture against rules, buttons, saving, layout, look, drawing cost | 90 s |
 | `npm run mutate` | Breaks the rules in about 540 ways. At least 95% must be noticed. | 1 min |
-| `npm run compare -- main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
+| `npm run compare -- origin/main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
 
 All but the last run on every pull request. After changing a caption or hint on purpose, run `npm run words` and review the diff.
 

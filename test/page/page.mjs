@@ -21,6 +21,16 @@ async function serve(root) {
   return { server, sent, url: `http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}/index.html` };
 }
 
+// The game's own fonts from disk. Without them every machine would lay out the page in a different font.
+const FONTS = { 'Familjen Grotesk': [400, 600, 700], 'Chakra Petch': [600, 700] };
+async function fonts() {
+  const faces = Object.entries(FONTS).flatMap(([family, weights]) => weights.map(async weight => {
+    const name = family.toLowerCase().replace(' ', '-'), file = await readFile(join(here, `node_modules/@fontsource/${name}/files/${name}-latin-${weight}-normal.woff2`));
+    return `@font-face{font-family:"${family}";font-weight:${weight};src:url(data:font/woff2;base64,${file.toString('base64')}) format("woff2")}`;
+  }));
+  return (await Promise.all(faces)).join('\n');
+}
+
 function control() {
   let clock = 0, seed = 1;
   /** @type {FrameRequestCallback[]} */ let waiting = [];
@@ -43,9 +53,12 @@ export async function open({ root = here, viewport = { width: 900, height: 640 }
   page.on('pageerror', e => errors.push(e.message));
   page.on('console', m => m.type() === 'error' && !/ERR_|Failed to load resource/.test(m.text()) && errors.push(m.text()));
   await page.route(u => u.hostname !== '127.0.0.1', r => r.abort());
+  await page.route('https://fonts.googleapis.com/**', async r => r.fulfill({ contentType: 'text/css', body: await fonts() }));
   await page.addInitScript(control);
   await page.goto(url);
   await page.waitForFunction(() => window.game);
+  const missing = await page.evaluate(async all => { await Promise.all(all.map(f => document.fonts.load(f))); return all.filter(f => !document.fonts.check(f)); }, Object.entries(FONTS).flatMap(([family, weights]) => weights.map(w => `${w} 16px "${family}"`)));
+  if (missing.length) throw Error('missing fonts: ' + missing);
   await page.evaluate(() => { game.stage.skip = true; });
   return { page, errors, sent, close: async () => { await browser.close(); server.close(); } };
 }
