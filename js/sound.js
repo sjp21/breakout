@@ -17,3 +17,4 @@ const S = {
 };
 /** @param {keyof typeof S | 'torch' | 'torchOff'} k */
 export function sound(k) { if (!on || !ctx) return; try { if (k === 'torch') { hiss?.s.stop(); hiss = n('bandpass', 1500, 1900, .3, .26, .7, true); } else if (k === 'torchOff') { hiss?.s.stop(); hiss = null; } else S[k]?.(); } catch {} }
+// TODO: throwaway line, to see whether a failing check blocks a merge
