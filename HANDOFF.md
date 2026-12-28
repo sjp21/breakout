@@ -25,10 +25,20 @@ The aliens (working name: Menders) believe the universe is solid rock and that e
 - **Not tested:** frame rate on a real graphics card, sound, Safari and Firefox. The game lowers its own resolution if it runs slowly.
 - The layout is shuffled each time: spirals and root in the cell, vein roles in the clot.
 
-## Next steps
-1. Get the owner's reaction: is it fun, can they follow what is happening, does it run smoothly?
-2. Tune feel, clarity and difficulty from that.
-3. Then the hangar (power up a ship, first sight of the sky), and maybe a daily puzzle.
+## Playtest 2: owner feedback to do next (nothing here is started)
+Overall: "definitely really cool". The owner chose to improve these two chambers before building the hangar.
+1. **Water misses its target.** The stream falls to the right of the object. Likely cause: `pour` in `js/stage.js` tips the flask around its middle, so the mouth swings about 0.33 to the right of the spot. Move the flask so the mouth ends up above the target.
+2. **Redesign the cell door.** A pale dome with a ring in the middle looks like a pierced breast. Change the shape, color and ring together, so nothing reads as anatomy.
+3. **The spirals are confusing.** Neither the differences between them nor the survey drawing is clear. Replace them with a clearer way to find the weak point.
+4. **The cell solution isn't physically obvious.** The owner thought it came down to burning a spiral without sealant. Show what holds the door, why the pull matters, and why it gives way.
+5. **Info icon on every material.** Clicking it shows that material's properties, so nobody has to match files to items.
+6. **Rewrite the ship's computer text.** It is too cryptic. Say things plainly.
+7. **Scrap captions must name what is on the scrap**, for example "Blowtorch on the red clay, on the scrap of clot". Applies to both chambers.
+8. **Easy undo.** Anything placed must be quick to take back, such as a black lump on a vein.
+9. **Moss and lumps seem to work on veins only sometimes.** The owner suspects a state bug. By the rules, only the supply vein stays frozen or drained; the other two recover, and the supply moves on every restart. Check for a real bug first (rules against picture, and after restart). Either way, the reason must be visible.
+
+## After that
+The hangar (power up a ship, first sight of the sky), and maybe a daily puzzle.
 
 ## Tools
 All need the local server (`python3 -m http.server 8123` in the repo root) and Playwright.
