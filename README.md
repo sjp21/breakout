@@ -17,6 +17,8 @@ Then open http://127.0.0.1:8123. Check the rules with `node verify.mjs cell` and
 | `js/sound.js` | Synthesized sound effects |
 | `verify.mjs` | Plays every possible move in 25 random layouts per chamber |
 | `tools/look.js` | Plays scripted moves with Playwright and takes a screenshot |
+| `tools/playthrough.js` | Plays the real page at high speed and reports errors |
+| `tools/ui-check.js` | Checks hints, history, saving and restart |
 | `playtest-1/` | The two-player paper test, its referee rules and its log. **Contains solutions.** |
 | `vendor/` | Three.js 0.170.0 (MIT) |
 

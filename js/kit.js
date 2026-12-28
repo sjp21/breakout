@@ -33,9 +33,9 @@ export function tissue({ color, rim, core = '#000000', rimPow = 2.4, rimAmt = .5
     Object.assign(s.uniforms, u);
     s.vertexShader = 'uniform float uSwell,uTime,uWave;varying vec3 vObj;\n' + s.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvObj=position;transformed+=normal*(uSwell+uWave*sin(position.x*7.+position.y*7.-uTime*16.));');
     s.fragmentShader = 'uniform vec3 uRim,uCore;uniform float uPow,uAmt,uFrost;varying vec3 vObj;float hsh(vec3 p){return fract(sin(dot(p,vec3(12.99,78.23,37.72)))*43758.5);}float cell(vec3 p){vec3 i=floor(p),f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){vec3 o=vec3(x,y,z),c=o+vec3(hsh(i+o),hsh(i+o+3.1),hsh(i+o+7.7))-f;float d=dot(c,c);if(d<a){b=a;a=d;}else if(d<b)b=d;}return sqrt(b)-sqrt(a);}\n' +
-      s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat crk=uFrost>.01?1.-smoothstep(0.,.07,cell(vObj*2.6)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.34,.62,.82),vec3(.93,.98,1.),crk),uFrost);')
+      s.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\nfloat crk=uFrost>.01?1.-smoothstep(0.,.07,cell(vObj*2.6)):0.;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.13,.36,.6),vec3(.8,.94,1.),crk),uFrost);')
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12+crk*.6,uFrost);')
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=1.-abs(dot(normalize(vViewPosition),normal));totalEmissiveRadiance+=mix(uRim*pow(fr,uPow)*uAmt+uCore*pow(1.-fr,2.),vec3(.12,.32,.5)*pow(fr,1.6),uFrost);');
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nfloat fr=clamp(1.-abs(dot(normalize(vViewPosition),normal)),.0001,.9999);totalEmissiveRadiance+=mix(uRim*pow(fr,uPow)*uAmt+uCore*pow(1.-fr,2.),vec3(.12,.32,.5)*pow(fr,1.6),uFrost);');
   };
   return m;
 }

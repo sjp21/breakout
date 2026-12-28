@@ -10,7 +10,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(g)); } catch
 
 try { stage = new Stage($('view')); } catch (e) { $('card').hidden = true; $('fail').hidden = false; throw e; }
 
-const size = () => { const w = innerWidth, h = innerHeight; stage.resize(w, h, Math.min(h * .4, $('hud').offsetHeight + 8)); };
+const size = () => { const w = innerWidth, h = innerHeight; const hud = $('hud').offsetHeight; document.documentElement.style.setProperty('--hud', hud + 'px'); stage.resize(w, h, Math.min(h * .4, hud + 8)); };
 addEventListener('resize', size);
 
 function begin(ch, saved) { g = saved || fresh(ch); sel = null; busy = false; stage.reset(g.s); $('card').hidden = true; $('ui').hidden = false; $('title').textContent = NAME[g.ch]; say(g.log.at(-1) || { tried: g.ch === 'cell' ? 'Pick something, then click where to use it' : 'Something alive fills the tunnel', effect: g.ch === 'cell' ? 'The doorway has healed over. One root is holding the plug in place.' : 'It swells and sinks. Three veins run into it. Watch them for a moment.', spent: null }); draw(); size(); save(); $('dot').hidden = false; }
