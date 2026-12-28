@@ -9,9 +9,9 @@
 <canvas id="view" aria-label="The prison, seen from behind the traveler"></canvas>
 <div id="ui" hidden>
   <div id="spots"></div>
-  <header><h2 id="title"></h2><div class="tools"><button class="q" id="mute">Sound on</button><button class="q" id="again">Restart</button><button class="go" id="open" aria-expanded="false">Ship’s computer<b id="dot"></b></button></div></header>
+  <header><h2 id="title"></h2><div class="tools" id="tools"><button class="q" id="mute">Sound on</button><button class="q" id="undo" disabled>Undo</button><button class="q" id="again">Restart</button><button class="go" id="open" aria-expanded="false">Ship’s computer<b id="dot"></b></button></div></header>
   <aside id="ship" hidden aria-label="Ship’s computer"><div class="tabs"><button id="tab-files">Files</button><button id="tab-log">What you tried</button><button id="tab-hint">Hints</button><button id="close" aria-label="Close">Close</button></div><div id="body"></div></aside>
-  <div id="hud"><div id="cap" role="status" aria-live="polite"><strong id="tried"></strong><span id="effect"></span><em id="spent"></em></div><div id="tray"></div></div>
+  <div id="hud"><div id="info" role="region" aria-label="What this does" hidden></div><div id="cap" role="status" aria-live="polite"><strong id="tried"></strong><span id="effect"></span><em id="spent"></em></div><div id="tray"></div></div>
 </div>
 <section id="card"><h1>Break out of the healing prison</h1><p>Growing the walls…</p></section>
 <section id="fail" hidden><h1>This needs 3D graphics</h1><p>Your browser couldn’t start WebGL. Try a current version of Chrome, Safari, Edge or Firefox with hardware acceleration on.</p></section>
