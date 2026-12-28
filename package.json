@@ -1,0 +1,26 @@
+{
+  "name": "breakout",
+  "private": true,
+  "scripts": {
+    "test": "node --test --test-reporter=spec test/*.test.mjs",
+    "test:page": "node --test --test-reporter=spec test/page/*.test.mjs",
+    "compare": "node tools/compare.mjs",
+    "types": "tsc -p . && tsc -p tsconfig.graphics.json",
+    "lint": "eslint --max-warnings 0 .",
+    "words": "UPDATE_WORDS=1 node --test --test-reporter=spec test/facts.test.mjs",
+    "mutate": "node tools/mutate.mjs"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@fontsource/chakra-petch": "^6.0.1",
+    "@fontsource/familjen-grotesk": "^6.0.1",
+    "@types/node": "^26.6.12",
+    "@types/three": "^0.170.0",
+    "acorn": "^8.19.2",
+    "acorn-walk": "^8.3.5",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
+    "playwright": "^1.63.0",
+    "typescript": "^7.1.2"
+  }
+}
