@@ -44,7 +44,7 @@ export class Stage {
     this.grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, t: { value: 0 }, dark: { value: 0 } }, vertexShader: 'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec2 u;uniform sampler2D tDiffuse;uniform float t,dark;void main(){vec3 c=texture2D(tDiffuse,u).rgb;float l=dot(c,vec3(.3,.59,.11));c=mix(c+vec3(-.006,.008,.018)*(1.-l),c*vec3(1.05,1.,.93),smoothstep(.2,.9,l));c=mix(vec3(l),c,1.12);float d=length((u-.5)*vec2(1.05,.95));c*=1.-smoothstep(.36,.86,d)*.6;c+=(fract(sin(dot(u+t,vec2(12.9,78.2)))*43758.5)-.5)*.022;gl_FragColor=vec4(c*(1.-dark),1.);}' });
     this.comp.addPass(this.grade);
-    this.fire = new Particles(900, true); this.dust = new Particles(700, false); this.time = 0; this.shake = 0; this.focus = V(0, 0, 0); this.focusAmt = 0; this.focusT = 0; this.dolly = 0; this.ratio = Math.min(devicePixelRatio, 1.75); this.slow = 0; this.frames = 0; this.pad = 0; this.tkey = ''; this.freeze = false; this.skip = false;
+    this.fire = new Particles(900, true); this.dust = new Particles(700, false); this.time = 0; this.shake = 0; this.focus = V(0, 0, 0); this.focusAmt = 0; this.focusT = 0; this.dolly = 0; this.ratio = Math.min(devicePixelRatio, 1.75); this.slow = 0; this.frames = 0; this.pad = 0; this.tkey = ''; this.skip = false;
     /** @type {{ t: number, sec: number, f: (t: number) => void, done: (nothing: void) => void }[]} */
     this.tweens = [];
     /** @type {Record<string, Spring>} */
@@ -307,9 +307,9 @@ export class Stage {
   screen(k) { const v = this.at(k).project(this.cam); return [(v.x + 1) / 2 * this.w, (1 - v.y) / 2 * this.h]; }
   /** @param {number} raw */
   frame(raw) {
-    const dt = this.freeze ? 0 : Math.min(raw, .05); this.time += dt; // freeze and skip are for tools/look.js
+    const dt = Math.min(raw, .05); this.time += dt;
     const T = this.time, S = this.S, s = this.st; if (!s) return;
-    this.frames++; if (raw < .2 && !this.freeze) this.slow += raw > .026 ? 1 : 0; if (this.frames >= 90) { if (this.slow > 60 && this.ratio > .7) { this.ratio = Math.max(.7, this.ratio * .78); if (this.ratio < .95) this.key.shadow.radius = 2; this.resize(this.w, this.h, this.pad, this.top); } this.frames = this.slow = 0; }
+    this.frames++; if (raw < .2) this.slow += raw > .026 ? 1 : 0; if (this.frames >= 90) { if (this.slow > 60 && this.ratio > .7) { this.ratio = Math.max(.7, this.ratio * .78); if (this.ratio < .95) this.key.shadow.radius = 2; this.resize(this.w, this.h, this.pad, this.top); } this.frames = this.slow = 0; }
     for (const q of Object.values(S)) { const n = 2; for (let i = 0; i < n; i++) { q.v += (q.stiff * (q.t - q.x) - q.damp * q.v) * dt / n; q.x += q.v * dt / n; } }
     for (const t of [...this.tweens]) { t.t += dt; const k = Math.min(1, t.t / t.sec); t.f(k); if (k >= 1) { this.tweens.splice(this.tweens.indexOf(t), 1); t.done(); } }
     const br = Math.sin(T * 1.25); this.glowMat.emissiveIntensity = .8 + br * .25;

@@ -21,9 +21,9 @@ describe('the room shows the situation', { concurrency: true }, () => {
     const { page, errors, close } = await open();
     try {
       const wrong = await page.evaluate(async ({ cases, UNSEEN }) => {
-        const { picture, differences, same, describe, settle } = await import('/test/page/picture.js'), { stage } = game, wrong = [], seen = new Map(), loaded = new Map();
+        const { picture, differences, same, describe, settle, show: visit } = await import('/test/page/picture.js'), { stage } = game, wrong = [], seen = new Map(), loaded = new Map();
         /** @param {State} s */
-        const show = async s => { game.begin(s.ch, { ch: s.ch, s: structuredClone(s), log: [], hints: 0, level: -1, base: '', secs: 0 }); await settle(); return picture(stage); };
+        const show = async s => { await visit(s); return picture(stage); };
         /** @param {State | State & { hot: number }} s */
         const visible = s => JSON.stringify(Object.entries(s).filter(([k]) => !UNSEEN.includes(k)).sort());
         for (const { kind, before, item, spot } of cases) {

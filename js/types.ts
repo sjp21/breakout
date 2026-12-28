@@ -1,5 +1,5 @@
 // Types only, for the type check. The browser never loads this file. The names give away parts of the puzzles.
-import type { Group, Mesh, Object3D, Points, SpotLight, Vector3, WebGLRenderer } from 'three';
+import type { Group, Mesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, Points, SpotLight, Vector3, WebGLRenderer } from 'three';
 
 export type RoomName = 'cell' | 'clot';
 export type Root = 'top' | 'ur' | 'lr' | 'bot' | 'left';
@@ -55,7 +55,8 @@ export type LiveParticle = Required<Particle> & { t: number };
 export type Spring = { x: number; v: number; t: number; stiff: number; damp: number };
 /** The part of the stage that the page tests and tools use. main.js is checked to provide it. */
 export type Shown = {
-  r: WebGLRenderer; world: Group; S: Record<string, Spring>; time: number; skip?: boolean; freeze?: boolean; comp: { render(seconds?: number): void }; guy: Group; key: SpotLight; cone: Mesh; sack: Group;
+  r: WebGLRenderer; world: Group; S: Record<string, Spring>; time: number; skip?: boolean; comp: { render(seconds?: number): void }; guy: Group; key: SpotLight; cone: Mesh; sack: Group; thread: Group; clot: Group;
+  sp: Partial<Record<Spot, { m: MeshStandardMaterial; halves: Mesh[] }>>; vein: Partial<Record<Spot, { m: MeshPhysicalMaterial }>>;
   fire: { obj: Points }; dust: { obj: Points; emit(o: Particle): void }; frame(seconds: number): void; at(spot: Spot): Vector3;
 };
 export type Page = { readonly g: Game; readonly busy: boolean; stage: Shown; move(item: Item, spot: Spot): Promise<void>; begin(ch: RoomName, saved?: Omit<Game, 'past'> & { past?: State[] }): void };
@@ -64,8 +65,6 @@ declare global {
   var game: Page;
   /** Put into the page by test/page/page.mjs. `tap` clicks the element with this id. */
   var run: (seconds: number, ms?: number) => Promise<void>, finish: () => Promise<void>, still: () => Promise<unknown>, evenDice: () => void, tap: (id: string) => void;
-  /** Pictures drawn since tools/look.js started counting. */
-  var shots: number;
   /** Present when the page is shown inside Claude, which can hand the game over to a newer version of the page. */
   var claude: { hot?: { data?: Game; ready?(boot: (saved?: Game) => void): void; snapshot(save: () => Game | null): void } } | undefined;
 }

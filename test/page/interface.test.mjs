@@ -28,6 +28,16 @@ async function use(item, spot) {
 const [cell] = layouts.cell, [clot] = layouts.clot;
 /** @param {State} s */
 const supplies = s => { const /** @type {Record<string, string[]>} */ info = INFO[s.ch]; return Object.entries(ITEMS[s.ch]).map(([item, name]) => ({ item, name, lines: info[item] })); };
+// How light the picture is on average, from 0 to 255, without the buttons on top of it.
+async function brightness() {
+  await page.evaluate(async () => { await run(1); window.game.stage.skip = false; await still(); window.game.stage.skip = true; });
+  const png = (await page.screenshot({ clip: { x: 200, y: 120, width: 500, height: 300 } })).toString('base64');
+  return page.evaluate(async png => {
+    const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()), canvas = new OffscreenCanvas(image.width, image.height).getContext('2d'); if (!canvas) throw Error('no canvas');
+    canvas.drawImage(image, 0, 0); const { data } = canvas.getImageData(0, 0, image.width, image.height);
+    let sum = 0; for (let i = 0; i < data.length; i += 4) sum += (data[i] + data[i + 1] + data[i + 2]) / 3; return sum / (data.length / 4);
+  }, png);
+}
 const counts = () => page.locator('.it').evaluateAll(all => Object.fromEntries(all.map(b => [b.id.slice(3), b.querySelector('.ct')?.textContent])));
 
 describe('the page', () => {
@@ -43,7 +53,7 @@ describe('the page', () => {
     await press('open'); await press('tab-log');
     const log = await page.locator('.try').allInnerTexts();
     assert.equal(log.length, 2); assert(log[0].includes(next.tried) && log[0].includes(next.effect) && log[0].includes(next.spent) && log[1].includes(told.effect));
-    await press('undo'); assert.equal((await counts()).paste, cell.paste + ' left'); assert(await page.locator('#spent').isHidden());
+    await press('undo'); assert.equal(await page.locator('.try').count(), 1, 'the undone move is still in the log'); assert.equal((await counts()).paste, cell.paste + ' left'); assert(await page.locator('#spent').isHidden());
   });
 
   test('a supply that has run out can no longer be picked', async () => {
@@ -83,6 +93,7 @@ describe('the page', () => {
       await begin(s);
       for (const { item, name, lines } of supplies(s)) { await page.click('#inf-' + item); assert.deepEqual(await page.locator('#info li').allInnerTexts(), lines); assert.equal(await page.locator('#info h3').innerText(), name); }
       await page.click('#info-close'); assert(await page.locator('#info').isHidden());
+      const first = '#inf-' + supplies(s)[0].item; await page.click(first); assert(await page.locator('#info').isVisible()); await page.click(first); assert(await page.locator('#info').isHidden(), 'a second press leaves the info box open');
     }
   });
 
@@ -102,9 +113,11 @@ describe('the page', () => {
     await begin(clot); await use('lump', 'vl'); await page.keyboard.press('Escape'); await press('sp-vl'); await finish(); assert.deepEqual(await situation(), clot);
   });
 
-  test('restart gives everything back', async () => {
-    await use('paste', cell.root); await press('again');
-    const s = await situation(); assert.deepEqual({ ...s, root: '' }, { ...cell, root: '' }); assert.equal(await page.evaluate(() => window.game.g.log.length), 0); assert(await page.locator('#undo').isDisabled());
+  test('restart gives everything back, in the same room', async () => {
+    for (const s of /** @type {State[]} */ ([cell, clot])) {
+      await begin(s); await use('torch', s.ch === 'cell' ? 'chip' : 'scrap'); await use(s.ch === 'cell' ? 'paste' : 'lump', s.ch === 'cell' ? 'top' : 'vl'); await press('again');
+      const hidden = { root: '', role: '' }; assert.deepEqual({ ...await situation(), ...hidden }, { ...s, ...hidden }); assert.equal(await page.evaluate(() => window.game.g.log.length), 0); assert(await page.locator('#undo').isDisabled());
+    }
   });
 
   test('the computer warns when there is no way out any more, and only then', async () => {
@@ -118,10 +131,11 @@ describe('the page', () => {
   test('both rooms can be played from the first screen to the last card', async () => {
     await page.reload(); await page.waitForFunction(() => window.game); await page.evaluate(() => { window.game.stage.skip = true; });
     for (const [room, start, next] of [['cell', 'go-cell', 'go-clot'], ['clot', 'go-clot', 'go-cell']]) {
-      await page.click('#' + start); assert(await page.locator('#ui').isVisible());
+      await page.click('#' + start); assert(await page.locator('#ui').isVisible()); assert.equal((await situation()).ch, room, `${start} opens the wrong room`); assert(await brightness() > 12, `the ${room} is dark`);
       const { best } = solve(await situation()); for (const m of best) await use(.../** @type {[Item, Spot]} */ (m.split('>')));
       assert(await page.locator('#card').isVisible(), 'no card at the end of the ' + room); assert.match(await text('card'), new RegExp(`${best.length} moves, 0 hints`)); assert(await page.locator('#' + next).isVisible());
       assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0, 'a finished game is still saved');
+      const again = '#go-' + room; if (room === 'clot') { await page.click(again); assert.equal((await situation()).ch, room); }
     }
   });
 
@@ -149,6 +163,28 @@ describe('while a move plays', () => {
       const off = await page.evaluate(async spot => { const { stage } = window.game, x = spot === 'sack' ? stage.sack.position.x : stage.at(spot).x, /** @type {number[]} */ drops = [], { emit } = stage.dust; stage.dust.emit = function (/** @type {Particle} */ o) { if (o.life === .26) drops.push(Math.abs(o.p[0] - x)); return emit.call(this, o); }; const move = window.game.move('water', spot); await finish(); await move; stage.dust.emit = emit; return drops.length ? Math.max(...drops) : Infinity; }, spot);
       assert(off < .15, `water on ${spot} lands ${off} away`);
     }
+  });
+});
+
+describe('the look', () => {
+  /** @param {string} css @param {string} property */
+  const styles = (css, property) => page.locator(css).evaluateAll((all, p) => all.map(e => getComputedStyle(e).getPropertyValue(p)), property);
+  test('the item in your hand stands out, and the spots then show their names', async () => {
+    for (const s of [cell, clot]) {
+      await begin(s); assert(new Set(await styles('.it', 'border-top-color')).size === 1);
+      await press('it-torch'); const [held] = await styles('#it-torch', 'border-top-color'), others = await styles('.it:not(#it-torch)', 'border-top-color');
+      assert(!others.includes(held), 'the picked item looks like the others');
+      assert((await styles('.sp:not(.quiet) span', 'opacity')).every(o => o === '1'), 'spots without a name');
+    }
+  });
+  test('on a phone, every supply can be reached by swiping the tray', async () => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    for (const s of [cell, clot]) {
+      await begin(s); const tray = await page.locator('#tray').boundingBox(); assert(tray); await page.mouse.move(tray.x + 100, tray.y + 40); await page.mouse.wheel(1000, 0);
+      const last = page.locator('.slot').last(); await page.waitForFunction(() => { const all = document.querySelectorAll('.slot'); return all[all.length - 1].getBoundingClientRect().right <= innerWidth; }, null, { timeout: 3000, polling: 50 }).catch(() => assert.fail('the last supply stays out of view'));
+      assert(await last.isVisible());
+    }
+    await page.setViewportSize({ width: 900, height: 640 });
   });
 });
 

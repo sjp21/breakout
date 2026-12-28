@@ -43,8 +43,7 @@ export default defineConfig(
   { files: ['test/**', 'tools/**', '*.mjs'], languageOptions: { globals: globals.node } },
   { files: ['js/**'], ignores: ['js/rules.js'], languageOptions: { globals: globals.browser } },
   { files: ['test/page/*.js'], languageOptions: { globals: { ...Object.fromEntries(Object.keys(globals.node).map(k => [k, 'off'])), ...PAGE } } },
-  { files: ['test/page/*.mjs', 'tools/compare.mjs', 'tools/look.js'], languageOptions: { globals: PAGE } },
-  { files: ['tools/look.js'], languageOptions: { sourceType: 'commonjs' } },
+  { files: ['test/page/*.mjs', 'tools/compare.mjs', 'tools/look.mjs'], languageOptions: { globals: PAGE } },
   // The rules know nothing about graphics, sound or the page: no globals of the browser, and none of these files.
   { files: ['js/rules.js'], rules: {
     'no-restricted-imports': ['error', { patterns: [{ regex: '(^|/)(three|stage|kit|main|sound)(\\.|/|$)', message: 'The rules stay free of graphics.' }] }],

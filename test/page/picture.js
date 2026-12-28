@@ -1,7 +1,7 @@
 // Runs in the page. Describes what can be seen as a list of things with numbers, so two situations can be compared exactly.
 // The traveler, the camera, the helmet beam and the loose particles move on their own, so they are left out.
 /** @import { BufferAttribute, BufferGeometry, Light, Mesh, MeshPhysicalMaterial, Object3D } from 'three' */
-/** @import { Shown } from '../../js/types.ts' */
+/** @import { Shown, State } from '../../js/types.ts' */
 /** @typedef {{ kind: string, box?: import('three').Box3, numbers: number[] }} Thing */
 /** @type {WeakMap<BufferGeometry, { version: number, numbers: number[] }>} */
 const shape = new WeakMap();
@@ -75,3 +75,22 @@ export const same = (a, b) => kinds(a) === kinds(b) && !differences(a, b).length
 
 // Lets everything that is still moving come to rest.
 export const settle = async () => { await run(3, 50); for (let i = 0; i < 10 && Object.values(game.stage.S).some(s => Math.abs(s.x - s.t) + Math.abs(s.v) > .004); i++) await run(1, 50); };
+
+// Opens the game in this situation, at rest.
+/** @param {State} s */
+export async function show(s) { game.begin(s.ch, { ch: s.ch, s: structuredClone(s), log: [], hints: 0, level: -1, base: '', secs: 0 }); await settle(); }
+
+// Where each visible part of something is.
+/** @param {Object3D} o */
+export function boxes(o) {
+  o.updateWorldMatrix(true, true); const /** @type {import('three').Box3[]} */ found = [];
+  o.traverseVisible(q => { if (isMesh(q)) { q.geometry.computeBoundingBox(); if (q.geometry.boundingBox) found.push(q.geometry.boundingBox.clone().applyMatrix4(q.matrixWorld)); } });
+  return found;
+}
+// How far a long thing strays from a straight line between its ends.
+/** @param {Mesh} o */
+export function bend(o) {
+  const a = o.geometry.attributes.position.array, at = (/** @type {number} */ i) => [a[i], a[i + 1], a[i + 2]], from = at(0), to = at(a.length - 3), line = to.map((n, i) => n - from[i]), length = Math.hypot(...line);
+  let most = 0; for (let i = 0; i < a.length; i += 3) { const p = at(i).map((n, k) => n - from[k]), along = p.reduce((s, n, k) => s + n * line[k], 0) / length; most = Math.max(most, Math.sqrt(Math.max(0, p.reduce((s, n) => s + n * n, 0) - along * along))); }
+  return most / length;
+}

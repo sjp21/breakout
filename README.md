@@ -6,7 +6,17 @@ Run it (it needs a local server because it uses JavaScript modules):
 
     python3 -m http.server 8123
 
-Then open http://127.0.0.1:8123. Check the rules with `node verify.mjs cell` and `node verify.mjs clot`.
+Then open http://127.0.0.1:8123. The game has no build step. The checks need Node 22 and `npm ci`:
+
+| Command | What it checks | Time |
+|---|---|---|
+| `npm run types`, `npm run lint` | Types and code rules. Comments can't switch them off. | 5 s |
+| `npm test` | The rules: every move in every situation, and every caption and hint | 10 s |
+| `npm run test:page` | The real page: picture against rules, buttons, saving, layout, look, drawing cost | 90 s |
+| `npm run mutate` | Breaks the rules in about 540 ways. At least 95% must be noticed. | 1 min |
+| `npm run compare -- main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
+
+All but the last run on every pull request. After changing a caption or hint on purpose, run `npm run words` and review the diff.
 
 | File | What it does |
 |---|---|
@@ -15,10 +25,10 @@ Then open http://127.0.0.1:8123. Check the rules with `node verify.mjs cell` and
 | `js/kit.js` | Shared models, materials, noise and particles |
 | `js/main.js` | Menus, item tray, captions, ship's computer, saving |
 | `js/sound.js` | Synthesized sound effects |
-| `verify.mjs` | Plays every possible move in 25 random layouts per chamber |
-| `tools/look.js` | Plays scripted moves with Playwright and takes a screenshot |
-| `tools/playthrough.js` | Plays the real page at high speed and reports errors |
-| `tools/ui-check.js` | Checks hints, history, saving, restart, info icons, undo and the veins |
+| `js/types.ts` | The types of a situation, a move and its result. The browser never loads it. |
+| `test/` | Tests of the rules. `*.SPOILERS.*` files **contain solutions.** |
+| `test/page/` | Tests of the real page, with its clock and dice under control |
+| `tools/look.mjs` | Takes a picture after some moves, or in the middle of one |
 | `playtest-1/` | The two-player paper test, its referee rules and its log. **Contains solutions.** |
 | `vendor/` | Three.js 0.170.0 (MIT) |
 
