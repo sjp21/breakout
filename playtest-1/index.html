@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Breakout test round</title>
+<meta name="claude:search" content="A two-player cooperative puzzle test, like Keep Talking and Nobody Explodes. One person picks the operator page and describes an alien prison wall; the other picks the ship's computer page and reads or scans cargo warnings. Two rounds, played by talking, with a referee in chat. Deep teal and lilac illustrated cave, orange accents.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Chakra+Petch:wght@600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b2b30;--deep:#071d22;--ink:#eef6f3;--soft:#a9c9c6;--scar:#d8c4e8;--hot:#ff8a4a;--label:#dff3ea;--li:#10292c}
+*{box-sizing:border-box;min-width:0}html,body{min-height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{max-width:1000px;margin:auto;padding:24px 16px 56px}
+h1,h2,h3{font-family:"Chakra Petch","Familjen Grotesk",sans-serif;line-height:1.08;margin:0 0 12px;text-wrap:balance}
+h1{font-size:clamp(32px,7vw,50px)}h2{font-size:25px;margin-top:36px}h3{font-size:19px;margin-bottom:6px}
+p{margin:0 0 12px;max-width:66ch}ul{margin:0 0 12px;padding-left:20px;max-width:66ch}li{margin-bottom:7px}
+button{font:600 17px "Familjen Grotesk",sans-serif;min-height:48px;padding:10px 18px;border:0;border-radius:8px;background:var(--hot);color:#2a1004;cursor:pointer}
+button.q{background:#1b484d;color:var(--ink)}button:disabled{background:#143a3f;color:#8fb0ae;cursor:default}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:12px;margin:18px 0}.pic{display:block;width:100%;border-radius:10px;background:var(--deep)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
+.lab{background:var(--label);color:var(--li);padding:16px 18px;border-radius:4px}.lab p:last-child{margin:0}.lab svg{width:150px;height:150px;display:block;margin:4px auto}
+dl{margin:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px 28px}dt{font-weight:700;color:var(--scar)}dd{margin:0}
+.big{font:700 30px "Chakra Petch",sans-serif}footer{margin-top:44px;color:var(--soft);font-size:15px}
+</style></head><body><main id="app"></main>
+<script>{
+const app=document.getElementById('app'),KEY='breakout-test-1';
+let s={role:'',round:1,scans:[],pulse:''},arm=false;
+const mark=(dir,dot,bar,rot=0)=>{let d='';for(let i=0;i<=90;i++){const a=i/90*Math.PI*4,r=5+i/90*31;d+=(i?'L':'M')+(r*Math.cos(a*dir)).toFixed(1)+' '+(r*Math.sin(a*dir)).toFixed(1)}
+ return `<g transform="rotate(${rot})" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"><path d="${d}"/>${dot?'<circle r="2.6" fill="currentColor"/>':''}${bar?'<path d="M36 -11V11"/>':''}</g>`};
+const cave=inner=>`<svg class="pic" viewBox="0 0 900 520" role="img" aria-label="What the operator sees"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#e9daf3"/><stop offset="1" stop-color="#9a7fb8"/></linearGradient><linearGradient id="f" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#164a50"/><stop offset="1" stop-color="#0a2a30"/></linearGradient><radialGradient id="a"><stop stop-color="#ffb27a"/><stop offset="1" stop-color="#b0528f"/></radialGradient></defs><rect width="900" height="520" fill="url(#f)"/><path d="M0 0H900V70Q760 120 640 60T400 74T170 62T0 120Z" fill="#071d22"/><path d="M0 520V452Q190 420 380 448T900 436V520Z" fill="#071d22"/><path d="M0 60Q110 200 60 330T0 480ZM900 60Q800 190 842 330T900 480Z" fill="#0a3439"/>${inner}</svg>`;
+const P=[[450,108,1,1,0],[590,190,-1,0,0],[566,360,1,1,1],[334,360,-1,1,0],[310,190,-1,1,1]];
+const pic1=cave(`<path d="M450 56C600 58 662 160 650 270S590 446 450 448S262 390 250 270S300 54 450 56Z" fill="url(#g)"/><path d="M450 448C590 446 638 380 650 270C616 380 540 414 420 410S290 372 262 316C284 408 340 450 450 448Z" fill="#7d639c"/><circle cx="450" cy="254" r="40" fill="none" stroke="#5a4378" stroke-width="15"/><circle cx="447" cy="250" r="40" fill="none" stroke="#c9b3dd" stroke-width="5"/><g color="#3d2958">${P.map(p=>`<g transform="translate(${p[0]} ${p[1]})">${mark(p[2],p[3],p[4])}</g>`).join('')}</g>
+<path d="M740 84V124q0 26 24 26t24-24" fill="none" stroke="#8fb0ae" stroke-width="9" stroke-linecap="round"/><text x="764" y="184" class="t">Ceiling hook</text><path d="M716 470h84M734 470v-22M782 470v-22M722 446h72" stroke="#8fb0ae" stroke-width="9" stroke-linecap="round"/><text x="758" y="506" class="t">Floor cleat</text>`);
+const pic2=cave(`<path d="M452 0C440 40 470 60 452 116" stroke="#d58ac0" stroke-width="26" fill="none"/><path d="M0 412C90 396 180 440 296 392" stroke="#d58ac0" stroke-width="13" fill="none"/><path d="M900 210C800 190 740 240 616 214" stroke="#d58ac0" stroke-width="20" fill="none" stroke-dasharray="26 7"/><path d="M450 96C580 92 650 180 642 280S580 446 450 446S262 380 262 276S330 98 450 96Z" fill="url(#a)"/><path d="M642 280C634 380 580 446 450 446S270 390 263 300C300 380 380 410 470 402S610 350 642 280Z" fill="#7d3a72"/><path d="M340 180q40-50 100-50" stroke="#ffe3cb" stroke-width="10" fill="none" stroke-linecap="round"/><text x="560" y="40" class="t">Ceiling vein</text><text x="132" y="376" class="t">Left vein, by your ankle</text><text x="764" y="168" class="t">Right vein, shoulder height</text>`);
+const style='<style>.t{font:600 21px "Familjen Grotesk",sans-serif;fill:#eef6f3;text-anchor:middle}#home .t{display:none}</style>';
+const dl=a=>`<dl>${a.map(x=>`<div><dt>${x[0]}</dt><dd>${x[1]}</dd></div>`).join('')}</dl>`;
+const lab=(t,b)=>`<div class="lab"><h3>${t}</h3>${b}</div>`;
+const tools=[['Blowtorch','A steady flame, hot enough to cut. Never runs out.'],['Wrench','As long as your forearm. Heavy at one end.']];
+const op={1:()=>`<h1>The cell</h1><p>The doorway has healed over. A plug of pale, warm stone fills it, and it grows back wherever you scratch it. There is a stone ring in the middle and five carved marks around the edge.</p>${pic1}
+<h2>What you have</h2>${dl([['Pale thread','One coil, long enough to cross the cell twice. Limp, and very hard to cut.'],['Chalky pebbles','One sack, full of tiny holes. You can lift it with one finger.'],['Grey paste','Two dabs. Cold and dull, with no smell.'],['Water','Two pours in a flask.'],...tools])}
+<h2>How to play</h2><ul><li>Describe what you see. Your partner has the ship's files but can't see the room.</li><li>Type what you do into the chat: which item, where, and with what. Claude tells you what happens.</li><li>You can try things on a harmless scrap three times this round.</li><li>Anything goes. If an idea makes sense, try it.</li></ul>`,
+2:()=>`<h1>The clot</h1><p>Deep in the tunnels, something warm and rubbery fills the passage. It swells and sinks about every four seconds. Three veins run into it.</p>${pic2}
+<h2>What the veins do</h2>${dl([['Ceiling vein','Bulges at the same moment the clot swells.'],['Left vein, by your ankle','Goes thin as the clot swells, then fattens again.'],['Right vein, shoulder height','Flutters quickly and ignores the clot.']])}
+<h2>What you have</h2>${dl([['Black lumps','Two. Light, sooty, with a little frost on them.'],['Red clay','One fistful. It trembles slightly after you squeeze it.'],['Dry moss','One clump. Brittle and thirsty-looking.'],...tools])}
+<h2>How to play</h2><ul><li>Your partner can now scan things and send one pulse through the rock, but has limited power. Decide together.</li><li>If they give you a pulse code, type it into the chat.</li><li>You can try things on a harmless scrap twice this round.</li></ul>`};
+const S=[['Black lumps','Solid fuel, class uncertain','In case of fire: evacuate the hold, and dress warmly.'],['Red clay','Shock-sensitive, eventually','If dropped, note the time and leave. One knock in, one larger knock out.'],['Dry moss','Do not stow beside liquids','Moss will be full on arrival. Liquids will not.'],['The clot','Gel, self-replenishing','Shock-proof in shipping condition. Shipping condition: warm and fed.'],['The three veins','One supply line, two drains','A supply line empties as its load fills.'],['Air past the clot','Breathable','Cold, and moving away from you. No further obstructions for 40 metres.']];
+const T=[['Thump the clot','TH-7304'],['Thump the ceiling vein','TH-2951'],['Thump the left vein','TH-6183'],['Thump the right vein','TH-4426'],['Thump the tunnel roof','TH-9057']];
+const pc={1:()=>`<h1>Ship's files: the cell</h1><p>You are a secondhand freight computer. You know everything as cargo. You can't see the room, and you can't touch anything. Read, interpret and tell your partner what might help.</p><div class="grid">
+${lab('Fibre, coiled','<p>Measure at loading temperature only.</p><p>Never use as a tie-down near heat. Previous claims: crushed crates (4).</p>')}${lab('Mineral, porous','<p>Keep dry.</p><p>Declared weight is valid on dry days only. A wet consignment has gone through the deck.</p>')}${lab('Sealant, dull','<p>Do not store with seedlings, cultures or anything you would like to see grow.</p><p>Effect is local and permanent. Unaffected by flame.</p>')}
+${lab('Wall survey','<p>Living mineral. Repairs cuts in about three seconds.</p><p>The plug hangs from a single root. Cutting anywhere else is cosmetic. Loose weight: about three crew.</p>')}${lab('Mark above the root',`<svg viewBox="-50 -50 100 100" role="img" aria-label="A spiral mark">${mark(-1,1,0,115)}</svg><p>Survey rotation unknown. The mark may be turned on the real wall.</p>`)}</div>
+<h2>How to play</h2><ul><li>Your labels don't say what things look like. Ask your partner.</li><li>Don't show each other your screens.</li></ul>`,
+2:()=>`<h1>Ship's computer: the clot</h1><p>The link is stronger. You can scan three of the six things below, and send one pulse through the rock. Ask your partner what matters before you spend anything.</p>
+<h2>Scans left: ${3-s.scans.length}</h2><div class="grid">${S.map((x,i)=>s.scans.includes(i)?lab(x[1],`<p><b>${x[0]}.</b> ${x[2]}</p>`):`<button class="q" id="sc${i}" data-scan="${i}" ${s.scans.length>2?'disabled':''}>Scan: ${x[0].toLowerCase()}</button>`).join('')}</div>
+<h2>${s.pulse===''?'One pulse ready':'Pulse spent'}</h2>${s.pulse===''?`<p>Listen to learn where the clot's supply comes from, or thump one spot, hard. You only get one.</p><div class="grid"><button class="q" id="pu0" data-pulse="L">Listen</button>${T.map((x,i)=>`<button class="q" id="pu${i+1}" data-pulse="${i}">${x[0]}</button>`).join('')}</div>`:s.pulse==='L'?lab('Listening result','<p>Flow into the clot comes from one line only. It enters below knee height.</p>'):lab(T[s.pulse][0],`<p class="big">${T[s.pulse][1]}</p><p>Your partner types this code into the chat when they want it to hit. Nothing happens until then.</p>`)}`};
+const end=`<h2>When the round ends</h2><p>Before you discuss it, each of you answers these. Then type both sets of answers into the chat.</p><ul><li>How fun was it, from 1 to 5?</li><li>How often were you just waiting: never, sometimes or a lot?</li><li>Did a failed try give you a new idea?</li><li>Do you want another round?</li></ul>`;
+const next=()=>s.round===1?`<h2>Ready for round 2?</h2><p>Keep your roles or swap them. To swap, each of you first teaches the other one thing about your job.</p><div class="row"><button id="keep" data-go="keep">Round 2, same role</button><button class="q" id="swap" data-go="swap">Round 2, swap roles</button></div>`:'';
+function draw(){app.innerHTML=style+(!s.role?`<div id="home"><h1>Break out of the healing prison</h1><p>One of you is in the cell. The other is the ship's computer. Open this page on two devices, choose one role each, and keep your screens to yourselves.</p>${pic1.replace(/<g color.*?<\/g><\/g>\n|<g color[\s\S]*?(?=\n<path)/,'')}<div class="row"><button id="ro" data-role="op">I'm the operator</button><button id="rc" data-role="pc">I'm the ship's computer</button></div><p>The operator also needs the chat with Claude open, because Claude runs the game. Sit where you can talk but can't see each other's screens.</p></div>`:(s.role==='op'?op:pc)[s.round]()+end+next()+`<footer><p>Round ${s.round} of 2. You are the ${s.role==='op'?'operator':"ship's computer"}.</p><button class="q" id="reset" data-go="reset">${arm?'Tap again to start over':'Start over'}</button></footer>`)}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}}
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;let top=true;
+ if(d.role)s.role=d.role;
+ if(d.scan&&s.scans.length<3){s.scans.push(+d.scan);top=false}
+ if(d.pulse){s.pulse=d.pulse==='L'?'L':+d.pulse;top=false}
+ if(d.go==='keep')s.round=2;
+ if(d.go==='swap'){s.round=2;s.role=s.role==='op'?'pc':'op'}
+ if(d.go==='reset'){top=arm;if(arm)s={role:'',round:1,scans:[],pulse:''};arm=!arm}else arm=false;
+ save();draw();if(top)scrollTo(0,0)});
+window.claude?.hot?.snapshot(()=>s);
+const start=d=>{try{const v=d?.round?d:JSON.parse(localStorage.getItem(KEY));if(v?.round)s={...s,...v}}catch{}draw()};
+const hot=window.claude?.hot;hot?.ready?hot.ready(start):start(hot?.data);
+}</script></body></html>

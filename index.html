@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Healing prison breakout</title>
+<meta name="claude:search" content="A single-player 3D escape puzzle in the browser. A traveler in an orange suit is sealed inside an alien prison whose walls heal. The player picks an item, clicks a spot, and watches the result play out, with a ship's computer that holds files, history and hints. Glowing teal and violet caves; an escape room or point-and-click physics puzzle.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Familjen+Grotesk:wght@400;600;700&family=Chakra+Petch:wght@600;700&display=swap">
+<link rel="stylesheet" href="game.css">
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head><body>
+<canvas id="view" aria-label="The prison, seen from behind the traveler"></canvas>
+<div id="ui" hidden>
+  <div id="spots"></div>
+  <header><h2 id="title"></h2><div class="tools"><button class="q" id="mute">Sound on</button><button class="q" id="again">Restart</button><button class="go" id="open" aria-expanded="false">Ship’s computer<b id="dot"></b></button></div></header>
+  <aside id="ship" hidden aria-label="Ship’s computer"><div class="tabs"><button id="tab-files">Files</button><button id="tab-log">What you tried</button><button id="tab-hint">Hints</button><button id="close" aria-label="Close">Close</button></div><div id="body"></div></aside>
+  <div id="hud"><div id="cap" role="status" aria-live="polite"><strong id="tried"></strong><span id="effect"></span><em id="spent"></em></div><div id="tray"></div></div>
+</div>
+<section id="card"><h1>Break out of the healing prison</h1><p>Growing the walls…</p></section>
+<section id="fail" hidden><h1>This needs 3D graphics</h1><p>Your browser couldn’t start WebGL. Try a current version of Chrome, Safari, Edge or Firefox with hardware acceleration on.</p></section>
+<script type="module" src="js/main.js"></script>
+</body></html>

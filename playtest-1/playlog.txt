@@ -1,0 +1,7 @@
+round 1 start 2026-12-28T19:18:56Z
+round 1 solved 2026-12-28T19:32:51Z
+- 13 operator moves plus 1 hint; 2 of 3 scrap tests used
+- Unplanned solution: constant sack weight + torch at root inside the 3 s healing window, no paste on root
+- Paste went on two wrong spirals; root found by cutting all remaining spirals, not by matching the computer's drawing
+- Design issue: unlimited torch makes the spiral choice brute-forceable once a constant pull is rigged; verify.py did not model this
+- Wording issue: "survey rotation unknown" may have prompted trying to rotate a mark
