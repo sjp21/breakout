@@ -3,6 +3,7 @@
 const HANG = 'thread>ring thread>hook sack>end', PULL = `${HANG} water>sack`, TIED = 'thread>ring thread>cleat', LOOSE = 'paste>HOLDING torch>HOLDING';
 const COLD = 'lump>SUPPLY torch>SUPPLY', ICE = `${COLD} lump>clot torch>clot`;
 
+/** @type {Record<import('../js/types.ts').RoomName, [moves: string, facts: import('../js/types.ts').Fields][]>} */
 export const scenarios = {
   cell: [
     // thread

@@ -1,18 +1,26 @@
 // Shared building blocks: noise, textures, materials, particles and the item models.
 import * as THREE from 'three';
+/** @import { Item, LiveParticle, Particle, Triple } from './types.ts' */
 
 const P = new Uint8Array(512); { let s = 7; const a = [...Array(256).keys()]; for (let i = 255; i; i--) { s = (s * 16807) % 2147483647; const j = s % (i + 1); [a[i], a[j]] = [a[j], a[i]]; } for (let i = 0; i < 512; i++) P[i] = a[i & 255]; }
-const fade = t => t * t * (3 - 2 * t), mix = (a, b, t) => a + (b - a) * t;
+/** @param {number} t */
+const fade = t => t * t * (3 - 2 * t);
+/** @param {number} a @param {number} b @param {number} t */
+const mix = (a, b, t) => a + (b - a) * t;
+/** @param {number} x @param {number} y @param {number} z */
 export function noise(x, y, z) {
   const X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), u = fade(x - X), v = fade(y - Y), w = fade(z - Z);
+  /** @param {number} i @param {number} j @param {number} k */
   const h = (i, j, k) => P[P[P[(X + i) & 255] + ((Y + j) & 255)] + ((Z + k) & 255)] / 127.5 - 1;
   return mix(mix(mix(h(0,0,0), h(1,0,0), u), mix(h(0,1,0), h(1,1,0), u), v), mix(mix(h(0,0,1), h(1,0,1), u), mix(h(0,1,1), h(1,1,1), u), v), w);
 }
+/** @param {number} x @param {number} y @param {number} z */
 export const fbm = (x, y, z, o = 4) => { let a = .5, s = 0; for (let i = 0; i < o; i++) { s += a * noise(x, y, z); x *= 2.03; y *= 2.03; z *= 2.03; a *= .5; } return s; };
 
 // Fine relief and shine, generated from noise.
 function reliefTextures() {
   const n = 256, H = new Float32Array(n * n), nd = new Uint8Array(n * n * 4), rd = new Uint8Array(n * n * 4);
+  /** @param {number} x @param {number} y */
   const tile = (x, y) => { const a = x / n * 6.2832, b = y / n * 6.2832; return fbm(Math.cos(a) * 2.2 + 9, Math.sin(a) * 2.2 + Math.cos(b) * 2.2, Math.sin(b) * 2.2, 5); };
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) H[y * n + x] = tile(x, y);
   for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
@@ -23,9 +31,11 @@ function reliefTextures() {
   return [nd, rd].map(d => { const t = new THREE.DataTexture(new Uint8Array(d), n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t; });
 }
 const [reliefN, reliefR] = reliefTextures();
-export const relief = (rx, ry) => { const f = t => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; }; return { normalMap: f(reliefN), roughnessMap: f(reliefR) }; };
+/** @param {number} rx @param {number} ry */
+export const relief = (rx, ry) => { const f = (/** @type {THREE.Texture} */ t) => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; }; return { normalMap: f(reliefN), roughnessMap: f(reliefR) }; };
 
 // Living tissue: light seems to glow through thin edges (a cheap subsurface-scattering look).
+/** @param {{ color: string, rim: string, core?: string, rimPow?: number, rimAmt?: number } & THREE.MeshPhysicalMaterialParameters} look */
 export function tissue({ color, rim, core = '#000000', rimPow = 2.4, rimAmt = .5, ...rest }) {
   const m = new THREE.MeshPhysicalMaterial({ color, roughness: .6, clearcoat: .35, clearcoatRoughness: .4, ...rest });
   const u = m.userData.u = { uRim: { value: new THREE.Color(rim) }, uCore: { value: new THREE.Color(core) }, uPow: { value: rimPow }, uAmt: { value: rimAmt }, uFrost: { value: 0 }, uSwell: { value: 0 }, uTime: { value: 0 }, uWave: { value: 0 } };
@@ -42,8 +52,10 @@ export function tissue({ color, rim, core = '#000000', rimPow = 2.4, rimAmt = .5
 
 // Particles: one pool for sparks and glows, one for dust, water and steam.
 export class Particles {
+  /** @param {number} n @param {boolean} additive */
   constructor(n, additive) {
-    this.n = n; this.i = 0; this.live = []; for (let k = 0; k < n; k++) this.live.push({ t: 1, life: 0 });
+    this.n = n; this.i = 0;
+    /** @type {LiveParticle[]} */ this.live = []; for (let k = 0; k < n; k++) this.live.push(/** @type {LiveParticle} */ ({ t: 1, life: 0 }));
     const g = this.g = new THREE.BufferGeometry(); this.p = new Float32Array(n * 3); this.c = new Float32Array(n * 4); this.s = new Float32Array(n);
     g.setAttribute('position', new THREE.BufferAttribute(this.p, 3)); g.setAttribute('col', new THREE.BufferAttribute(this.c, 4)); g.setAttribute('size', new THREE.BufferAttribute(this.s, 1));
     this.mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending, uniforms: { k: { value: 600 } },
@@ -51,8 +63,11 @@ export class Particles {
       fragmentShader: 'varying vec4 v;void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,0.,d);gl_FragColor=vec4(v.rgb,v.a*a*a);}' });
     this.obj = new THREE.Points(g, this.mat); this.obj.frustumCulled = false;
   }
+  /** @param {Particle} o */
   emit(o) { const q = this.live[this.i]; this.i = (this.i + 1) % this.n; Object.assign(q, { t: 0, life: 1, g: 0, drag: .5, s0: .06, s1: .02, a: 1, c: [1, 1, 1], v: [0, 0, 0] }, o); q.p = [...o.p]; q.v = [...(o.v || [0, 0, 0])]; }
+  /** @param {number} n @param {THREE.Vector3} p @param {(r: () => number, i: number) => Omit<Particle, 'p'>} f */
   burst(n, p, f) { for (let i = 0; i < n; i++) { const r = () => Math.random() * 2 - 1; this.emit({ p: [p.x + r() * .08, p.y + r() * .08, p.z + r() * .08], ...f(r, i) }); } }
+  /** @param {number} dt */
   update(dt) {
     for (let i = 0; i < this.n; i++) { const q = this.live[i];
       if (q.t >= q.life) { this.s[i] = 0; continue; }
@@ -64,8 +79,11 @@ export class Particles {
   }
 }
 
+/** @param {THREE.MeshStandardMaterialParameters} o */
 const std = o => new THREE.MeshStandardMaterial(o);
+/** @template {THREE.BufferGeometry} G @template {THREE.Material} M @param {G} g @param {M} m */
 export const mesh = (g, m, sh = true) => { const o = new THREE.Mesh(g, m); o.castShadow = sh; o.receiveShadow = sh; return o; };
+/** @template {THREE.BufferGeometry} G @param {G} geo @param {number} amt @param {number} f @returns {G} */
 export function rough(geo, amt, f, seed = 0) { const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), k = 1 + fbm(x * f + seed, y * f, z * f, 3) * amt; p.setXYZ(i, x * k, y * k, z * k); } geo.computeVertexNormals(); return geo; }
 const steel = std({ color: '#aeb9bd', metalness: .9, roughness: .32 }), orange = std({ color: '#ff6a1f', metalness: .1, roughness: .45 }), black = std({ color: '#1a1e22', roughness: .7 });
 export const threadMat = std({ color: '#f3e3c2', roughness: .5, emissive: '#5a4326', emissiveIntensity: .35 });
@@ -84,6 +102,7 @@ export function moss() {
   for (let i = 0; i < n; i++) { const y = 1 - 2 * (i + .5) / n, a = i * 2.39996, r = Math.sqrt(1 - y * y); d.set(Math.cos(a) * r, y, Math.sin(a) * r); o.position.copy(d).multiplyScalar(.17 + .05 * noise(d.x * 3, d.y * 3, d.z * 3)); d.x += Math.sin(i) * .4; d.y += Math.cos(i * 1.7) * .4; o.quaternion.setFromUnitVectors(up, d.normalize()); o.scale.setScalar(.7 + (i * 13 % 10) / 12); o.updateMatrix(); im.setMatrixAt(i, o.matrix); }
   im.castShadow = true; g.add(im, mesh(new THREE.SphereGeometry(.2, 16, 12), m)); g.userData.mat = m; return g;
 }
+/** @param {Item} name */
 export function item(name) {
   const g = new THREE.Group(); let o;
   if (name === 'torch') {
@@ -114,14 +133,15 @@ export function item(name) {
 }
 
 // The tray pictures are photographs of the real models.
+/** @param {THREE.WebGLRenderer} renderer @param {THREE.Texture} env @param {Item[]} names */
 export function thumbnails(renderer, env, names) {
-  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 20), out = {}, px = 176; sc.environment = env; sc.environmentIntensity = .9;
+  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 20), out = /** @type {Record<Item, string>} */ ({}), px = 176; sc.environment = env; sc.environmentIntensity = .9;
   const k = new THREE.DirectionalLight('#fff1dd', 3.2); k.position.set(-2, 3, 4); const r = new THREE.DirectionalLight('#8fd8ff', 2.4); r.position.set(3, 1, -3); sc.add(k, r); cam.position.set(0, 0, 5);
   renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.setClearColor(0, 0);
   for (const n of names) {
     const o = item(n); o.rotation.set(n === 'thread' ? -.7 : .28, n === 'torch' ? -.9 : -.45, n === 'wrench' ? -.6 : 0); sc.add(o);
     const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); o.position.sub(c); cam.position.z = Math.max(z.x, z.y) * 2.25; cam.updateProjectionMatrix();
-    renderer.render(sc, cam); const cv = document.createElement('canvas'); cv.width = cv.height = px; cv.getContext('2d').drawImage(renderer.domElement, 0, 0); out[n] = cv.toDataURL(); sc.remove(o);
+    renderer.render(sc, cam); const cv = document.createElement('canvas'); cv.width = cv.height = px; /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d')).drawImage(renderer.domElement, 0, 0); out[n] = cv.toDataURL(); sc.remove(o);
   }
   return out;
 }

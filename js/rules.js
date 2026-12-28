@@ -1,53 +1,77 @@
 // The whole game as pure logic: no graphics, no clock, no randomness except newState(rand).
 // act(state, item, spot) never changes its input; it returns {state, fx, tried, effect, spent}.
+/** @import { CellFx, CellItem, CellSpot, CellState, ClotFx, ClotItem, ClotPlace, ClotSpot, ClotState, Fields, Fx, Item, Names, Out, Result, Role, RoomName, Root, Spot, State, Supply, TakenBack, Vein } from './types.ts' */
 
+/** @type {{ cell: Record<CellItem, string>, clot: Record<ClotItem, string> }} */
 export const ITEMS = {
   cell: { thread:'Pale thread', sack:'Chalky pebbles', paste:'Grey paste', water:'Water', torch:'Blowtorch', wrench:'Wrench' },
   clot: { lump:'Black lumps', clay:'Red clay', moss:'Dry moss', torch:'Blowtorch', wrench:'Wrench' },
 };
-export const ROOTS = ['top','ur','lr','bot','left'];
-export const VEINS = ['vc','vl','vr'];
+export const ROOTS = /** @type {Names<Root>} */ (['top','ur','lr','bot','left']);
+export const VEINS = /** @type {Names<Vein>} */ (['vc','vl','vr']);
+const PLACES = /** @type {Names<ClotPlace>} */ (['clot', ...VEINS]);
+/** @param {RoomName} ch */
+export const itemsIn = ch => /** @type {Item[]} */ (Object.keys(ITEMS[ch]));
+/** @type {Record<Spot, string>} */
 const SPOT_NAMES = { ring:'the door handle', hook:'the ceiling hook', cleat:'the floor cleat', chip:'the loose piece of root', end:'the loose end', thread:'the thread', sack:'the sack',
   top:'the top root', ur:'the upper right root', lr:'the lower right root', bot:'the bottom root', left:'the left root',
   clot:'the clot', vc:'the ceiling vein', vl:'the left vein', vr:'the right vein', scrap:'the scrap of clot' };
+/** @param {Spot} s */
 export const spotName = s => SPOT_NAMES[s];
 
+/** @template {State} S @param {S} s */
 const copy = s => { const c = { ...s }; for (const k in c) if (typeof c[k] === 'object') c[k] = { ...c[k] }; return c; };
+/** @param {string} t */
 const cap = t => t[0].toUpperCase() + t.slice(1);
+/** @template T @param {T[]} a @param {() => number} rand */
 const shuffle = (a, rand) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rand() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
+/**
+ * @overload @param {'cell'} ch @param {() => number} [rand] @returns {CellState}
+ * @overload @param {'clot'} ch @param {() => number} [rand] @returns {ClotState}
+ * @overload @param {RoomName} ch @param {() => number} [rand] @returns {State}
+ * @param {RoomName} ch
+ * @returns {State}
+ */
 export function newState(ch, rand = Math.random) {
   if (ch === 'cell') {
     return { ch, root: ROOTS[Math.floor(rand() * 5)],
       ring:0, hook:0, cleat:0, sack:'tray', wet:0, hot:0, paste:2, water:2, sp:{}, loose:0, chip:'', done:'' };
   }
-  const roles = shuffle(['supply','drain','flutter'], rand), role = {}; VEINS.forEach((v, i) => role[v] = roles[i]);
+  const roles = shuffle(/** @type {Role[]} */ (['supply','drain','flutter']), rand), role = /** @type {Record<Vein, Role>} */ ({}); VEINS.forEach((v, i) => role[v] = roles[i]);
   return { ch, role, lump:2, clay:1, moss:1, on:{}, starved:0, frozen:0, cracked:0, scrap:'', done:'' };
 }
 
+/** @param {State} s @param {Item} item */
 export function count(s, item) {
   if (item === 'torch' || item === 'wrench') return Infinity;
   if (item === 'thread') return 1;
-  if (item === 'sack') return s.sack === 'tray' ? 1 : 0;
-  return s[item];
+  if (item === 'sack') return s.ch === 'cell' && s.sack === 'tray' ? 1 : 0;
+  /** @type {Partial<Record<Supply, number>>} */ const left = s;
+  return left[item] ?? 0;
 }
 
 // Where you can point right now.
+/** @param {State} s @returns {Spot[]} */
 export function spots(s) {
   if (s.done) return [];
-  if (s.ch === 'clot') return ['clot', ...VEINS, 'scrap'];
-  const a = ['ring', ...ROOTS, 'hook', 'cleat', 'chip'];
+  if (s.ch === 'clot') return [...PLACES, 'scrap'];
+  /** @type {Spot[]} */ const a = ['ring', ...ROOTS, 'hook', 'cleat', 'chip'];
   if (s.sack !== 'tray') a.push('sack'); else if (s.hook && !s.cleat) a.push('end');
   if (s.ring && (s.hook || s.cleat)) a.push('thread');
   return a;
 }
 
 // Steady pull on the door, with nobody touching anything.
+/** @param {CellState} s */
 export const pulling = s => !!(s.ring && s.hook && s.sack === 'hung' && s.wet);
 // The root that holds the door stretches tight whenever something pulls. The other four stay slack.
+/** @param {CellState} s */
 export const taut = s => !s.loose && !!(s.hot || pulling(s));
+/** @param {CellState} s */
 const anchored = s => !!(s.ring && (s.cleat || pulling(s)));
 
+/** @type {Record<string, string>} */
 export const LOOK = {
   ring:'An iron bar, bolted to the slab. You could pull on it.', hook:'A hook in the ceiling, worn smooth. It would take a lot of weight.', cleat:'A cleat fixed to the floor. It doesn’t budge.',
   chip:'A broken-off piece of one of the roots. Try things here first: tests never use up supplies.', end:'The free end of the thread, hanging from the hook.', thread:'Your thread. It hums a little when you touch it.', sack:'Your sack of pebbles.',
@@ -55,12 +79,14 @@ export const LOOK = {
   vc:'Watch it against the clot. When does it swell?', scrap:'A torn-off scrap, connected to nothing. Try things here first: tests never use up supplies.' };
 for (const k of ROOTS) LOOK[k] = LOOK.top; for (const k of VEINS) LOOK[k] = LOOK.vc;
 
+/** @type {Record<string, string>} */
 const THINGS = { lump:'the black lump', clay:'the red clay', moss:'the moss', paste:'the grey paste', thread:'the thread', pebble:'the pebble' };
 // What an item really touches: whatever already sits on the spot, then the spot itself.
+/** @param {State} s @param {Item} item @param {Spot} spot */
 function target(s, item, spot) {
   const place = spotName(spot);
   if (spot === 'chip' || spot === 'scrap') {
-    const on = spot === 'chip' ? s.chip : s.scrap;
+    const on = s.ch === 'cell' ? s.chip : s.scrap;
     if (!['torch','wrench','water'].includes(item)) return place; // a new test clears the old one off first
     if (on === 'drunk') return `${THINGS.moss}, on ${place}`;
     if (on === 'frozen' || on === 'cracked') return `the ${on} scrap of clot`;
@@ -68,21 +94,22 @@ function target(s, item, spot) {
     if (on === 'crushed') return place;
     return on ? `${THINGS[on]}, on ${place}` : place;
   }
-  if (s.ch === 'clot') return s.on[spot] ? `${THINGS[s.on[spot]]}, on ${place}` : s.frozenVein === spot || spot === 'clot' && s.frozen ? place.replace('the ', 'the frozen ') : place;
+  if (s.ch === 'clot' && PLACES.includes(spot)) return s.on[spot] ? `${THINGS[s.on[spot]]}, on ${place}` : s.frozenVein === spot || spot === 'clot' && s.frozen ? place.replace('the ', 'the frozen ') : place;
   return place;
 }
 
 // What you see when you look at a spot with nothing in your hand.
+/** @param {State} s @param {Spot} spot */
 export function look(s, spot) {
-  if (ROOTS.includes(spot)) {
+  if (s.ch === 'cell' && ROOTS.includes(spot)) {
     if (s.sp[spot] === 'cut') return 'Cut through, with paste on both ends. It can’t grow back.';
     if (taut(s)) return spot === s.root ? 'Stretched tight and shedding dust. This one is holding the door.' : 'Slack. It isn’t holding anything.';
     if (s.sp[spot]) return 'Coated in paste. The stone underneath has stopped growing.';
   }
-  if (s.ch === 'clot' && spot !== 'scrap') {
+  if (s.ch === 'clot' && PLACES.includes(spot)) {
     const on = s.on[spot];
     if (s.frozenVein === spot) return 'Frozen solid. Nothing gets through to the clot, and nothing warm comes back to thaw it.';
-    if (on === 'moss') return s.role[spot] === 'supply' ? 'The moss is full and the vein is flat. Nothing refills it.' : 'The moss is full. The clot keeps this vein filled.';
+    if (on === 'moss') return s.role[/** @type {Vein} */ (spot)] === 'supply' ? 'The moss is full and the vein is flat. Nothing refills it.' : 'The moss is full. The clot keeps this vein filled.';
     if (spot === 'clot' && s.frozen) return 'Frozen hard, like glass.';
     if (spot !== 'clot' && s.starved) return s.role[spot] === 'supply' ? LOOK.vc : 'It hangs still. No more fluid comes out of the clot.';
   }
@@ -90,27 +117,35 @@ export function look(s, spot) {
 }
 
 // Taking back something you placed, with nothing in your hand. Returns null if there is nothing to take.
+/** @param {State} prev @param {Spot} spot @returns {TakenBack | null} */
 export function takeBack(prev, spot) {
   const s = copy(prev);
   if (s.ch === 'cell') {
-    if (['ring','hook','cleat'].includes(spot) && s[spot]) return { ...act(prev, 'thread', spot), item: 'thread' };
+    if ((spot === 'ring' || spot === 'hook' || spot === 'cleat') && s[spot]) return { ...act(prev, 'thread', spot), item: 'thread' };
     if (spot === 'sack' && s.sack === 'hung' && !s.wet) { s.sack = 'tray'; s.hot = 0; return { state: s, item: 'sack', fx: 'take', tried: 'You take back the chalky pebbles', effect: 'The sack is off the thread again.', spent: '' }; }
     return null;
   }
+  if (!PLACES.includes(spot)) return null;
   const on = s.on[spot]; if (on !== 'lump' && on !== 'clay') return null;
   delete s.on[spot]; s[on]++;
   return { state: s, item: on, fx: 'take', tried: `You take ${THINGS[on]} off ${spotName(spot)}`, effect: 'You have it back, as good as new.', spent: '' };
 }
 
+/** @template {State} S @param {S} prev @param {Item} item @param {Spot} spot @returns {Result<S>} */
 export function act(prev, item, spot) {
-  const s = copy(prev), name = ITEMS[s.ch][item];
-  const wasHot = s.hot; if (s.ch === 'cell') s.hot = 0;
-  const out = (fx, effect, spent = '') => ({ state: s, fx, tried: `${name} on ${target(prev, item, spot)}`, effect, spent });
+  /** @type {Partial<Record<Item, string>>} */ const names = ITEMS[prev.ch];
+  const s = copy(prev), name = names[item], wasHot = s.ch === 'cell' ? s.hot : 0; if (s.ch === 'cell') s.hot = 0;
+  /** @param {Fx} fx @param {string} effect */
+  const out = (fx, effect, spent = '') => ({ state: /** @type {State} */ (s), fx, tried: `${name} on ${target(prev, item, spot)}`, effect, spent });
   if (!count(s, item)) return { ...out('none', 'You have none left.'), state: prev };
-  return (s.ch === 'cell' ? cell : clot)(s, item, spot, out, wasHot);
+  // A player can only pick and point at what is in the room, so the names fit the state.
+  return /** @type {Result<S>} */ (s.ch === 'cell' ? cell(s, /** @type {CellItem} */ (item), /** @type {CellSpot} */ (spot), out, wasHot)
+    : clot(s, /** @type {ClotItem} */ (item), /** @type {ClotSpot} */ (spot), out));
 }
 
+/** @param {CellState} s @param {CellItem} item @param {CellSpot} spot @param {Out<CellFx>} out @param {0 | 1} wasHot */
 function cell(s, item, spot, out, wasHot) {
+  /** @param {string} effect */
   const win = effect => { s.done = 'plug'; return out('win', effect); };
   const isRoot = ROOTS.includes(spot);
   const drop = () => { if (s.sack === 'hung' && s.wet && !(s.ring && s.hook)) { s.sack = 'floor'; s.hook = 0; return true; } return false; };
@@ -129,7 +164,7 @@ function cell(s, item, spot, out, wasHot) {
     }
     if (item === 'wrench') return out('chipHit', note + (had === 'paste' ? 'You leave a dent in the paste. It holds.' : had ? 'You knock it. Nothing happens.' : 'You leave a dent. It fills itself in.'));
     if (had) note = `You clear ${THINGS[had]} off first. `;
-    s.chip = { paste:'paste', thread:'thread', sack:'pebble' }[item];
+    s.chip = /** @type {const} */ ({ paste:'paste', thread:'thread', sack:'pebble' })[item];
     return out('chipPut', note + { paste:'A smear of paste goes on. The stone under it stops moving.', thread:'You wrap a short strand around it. It hangs loose.', sack:'You set one pebble on top. It weighs nothing.' }[item]);
   }
 
@@ -207,12 +242,14 @@ function cell(s, item, spot, out, wasHot) {
   return out('hit', 'A dull clang. Nothing changes.');
 }
 
+/** @param {ClotState} s @param {ClotItem} item @param {ClotSpot} spot @param {Out<ClotFx>} out */
 function clot(s, item, spot, out) {
-  const vein = VEINS.includes(spot), supply = vein && s.role[spot] === 'supply', here = s.on[spot];
+  const vein = VEINS.includes(spot), supply = vein && s.role[spot] === 'supply', here = spot === 'scrap' ? undefined : s.on[spot];
+  /** @param {'shrivel' | 'shatter'} kind @param {string} effect @param {string} spent */
   const win = (kind, effect, spent) => { s.done = kind; return out(kind, effect, spent); };
 
   if (spot === 'scrap') {
-    const had = s.scrap; let note = ''; const fresh = had === 'frozen' || had === 'cracked' || had === 'drunk';
+    const had = s.scrap, fresh = had === 'frozen' || had === 'cracked' || had === 'drunk';
     if (item === 'torch') {
       if (had === 'clay') return out('scrapScorch', 'The clay dries a little. It’s still trembling.');
       if (had === 'drunk') return out('scrapScorch', 'The full moss hisses and steams. The scrap under it stays shriveled.');
@@ -224,12 +261,12 @@ function clot(s, item, spot, out) {
       if (had === 'frozen' || had === 'cracked') { s.scrap = 'cracked'; return out('scrapCrack', 'It chips and cracks, but it doesn’t break.'); }
       return out('scrapHit', had === 'lump' ? 'The wrench bounces off the lump. The scrap wobbles.' : had === 'drunk' ? 'A dull squelch. The moss stays full.' : 'The wrench bounces. The scrap wobbles.');
     }
-    note = fresh ? 'You tear off a fresh scrap. ' : had ? `You clear ${THINGS[had]} off first. ` : '';
+    const note = fresh ? 'You tear off a fresh scrap. ' : had ? `You clear ${THINGS[had]} off first. ` : '';
     if (item === 'moss') { s.scrap = 'drunk'; return out('scrapDrink', note + 'A tuft of moss swells up fat. The scrap shrivels to a skin.'); }
     s.scrap = item; return out('scrapPut', note + (item === 'lump' ? 'You set a crumb of the black stuff on the scrap. It’s cold to hold.' : 'You press a pinch of clay on. It trembles.'));
   }
 
-  const full = () => out('touch', `There’s no room. ${cap(THINGS[here])} is already there.`);
+  const full = () => out('touch', `There’s no room. ${cap(THINGS[here ?? ''])} is already there.`);
   const icy = s.frozenVein === spot || spot === 'clot' && s.frozen;
   if (item === 'lump' || item === 'clay') {
     if (here) return full();
@@ -282,14 +319,18 @@ function clot(s, item, spot, out) {
 }
 
 // Exhaustive search. What sits on a test piece, and a crack in the ice, never decide the outcome, so they are left out.
+/** @param {State} start */
 export function solve(start, firstOnly = false) {
+  /** @param {Fields} state */
   const key = ({ chip, scrap, cracked, ...real }) => JSON.stringify(Object.keys(real).sort().map(k => typeof real[k] === 'object' ? Object.entries(real[k]).sort() : [k, real[k]]));
-  const seen = new Set([key(start)]); let layer = [[start, []]], wins = [];
+  const seen = new Set([key(start)]);
+  /** @type {string[][]} */ const wins = [];
+  /** @type {[State, string[]][]} */ let layer = [[start, []]];
   while (layer.length) {
-    const next = [];
+    /** @type {typeof layer} */ const next = [];
     for (const [s, path] of layer) {
       if (s.done) { wins.push(path); if (firstOnly) return { wins, states: seen.size, best: path }; continue; }
-      for (const item of Object.keys(ITEMS[s.ch])) for (const spot of spots(s)) {
+      for (const item of itemsIn(s.ch)) for (const spot of spots(s)) {
         if (spot === 'chip' || spot === 'scrap' || !count(s, item)) continue;
         const n = act(s, item, spot).state, k = key(n);
         if (!seen.has(k)) { seen.add(k); next.push([n, [...path, item + '>' + spot]]); }
@@ -301,6 +342,7 @@ export function solve(start, firstOnly = false) {
 }
 
 // Three levels: something you have seen, then which thing matters, then the step.
+/** @param {State} s @param {number} level */
 export function hint(s, level) {
   let h;
   if (s.ch === 'cell') {
@@ -311,7 +353,7 @@ export function hint(s, level) {
   } else {
     if (s.frozen) h = ['It’s brittle now, but the wrench alone isn’t enough.', 'One of your supplies gives back more than it gets.', 'Press the clay onto the clot, then hit it with the wrench.'];
     else if (s.starved) h = ['Nothing is refilling the clot now.', 'It can’t recover from being frozen, or from being drunk dry.', s.lump || s.on.clot === 'lump' ? 'Put a black lump on the clot and light it.' : 'Put the moss on the clot.'];
-    else h = ['Watch the clot and the veins together. They don’t all swell at the same moment.', 'Only one vein feeds the clot. It gets thinner while the clot swells.', `Stop the flow in ${spotName(VEINS.find(v => s.role[v] === 'supply'))}. Cold would do it. So would something thirsty.`];
+    else h = ['Watch the clot and the veins together. They don’t all swell at the same moment.', 'Only one vein feeds the clot. It gets thinner while the clot swells.', `Stop the flow in ${spotName(/** @type {Vein} */ (VEINS.find(v => s.role[v] === 'supply')))}. Cold would do it. So would something thirsty.`];
   }
   return h[Math.min(level, 2)];
 }
