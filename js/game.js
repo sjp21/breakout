@@ -22,6 +22,8 @@ export class Game {
 	#turns = [];
 	#hintsAsked = 0;
 	#hintsShown = 0;
+	/** @type {WeakMap<K['now'], boolean>} */
+	#lost = new WeakMap();
 
 	/** @param {Playable<K>} room @param {K['now']} start */
 	constructor(room, start) {
@@ -110,7 +112,11 @@ export class Game {
 		this.#hintsShown++;
 	}
 
-	get isWinnable() {
-		return winnable(this.#room, this.now);
+	/** Whether there is no way out from here. */
+	get isLost() {
+		const { now } = this;
+		const isLost = this.#lost.get(now) ?? !winnable(this.#room, now);
+		this.#lost.set(now, isLost);
+		return isLost;
 	}
 }

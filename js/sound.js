@@ -16,7 +16,7 @@ function openSpeaker() {
 	}
 }
 
-/** Browsers allow sound only after the player's first click or key. */
+/** Browsers allow sound only after a click or a key, and not every key counts. */
 export function wakeSound() {
 	if (muted) return;
 	speaker ??= openSpeaker();

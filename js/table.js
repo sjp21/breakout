@@ -62,15 +62,11 @@ export class Table {
 		return this.#busy;
 	}
 
-	get #isDeadEnd() {
-		return !this.#game.isOver && !this.#game.isWinnable;
-	}
-
 	draw() {
 		this.#drawTray();
 		this.#drawSpots();
 		/** @type {HTMLButtonElement} */ ($('undo')).disabled = this.#busy || !this.#game.log.length;
-		$('again').classList.toggle('call', this.#isDeadEnd);
+		$('again').classList.toggle('call', this.#game.isLost);
 		this.#learn();
 	}
 
@@ -233,9 +229,9 @@ export class Table {
 		this.#onChange();
 	}
 
-	/** Tells what happened, with a warning for as long as there is no way out. @param {Said} said */
+	/** Tells what a move, an undo or a reload led to, and warns if there is no way out from there. @param {Said} said */
 	#tell(said) {
-		this.#computer.say(this.#isDeadEnd ? { ...said, effect: `${said.effect} ${NO_WAY_OUT}` } : said);
+		this.#computer.say(this.#game.isLost ? { ...said, effect: `${said.effect} ${NO_WAY_OUT}` } : said);
 	}
 
 	undo() {

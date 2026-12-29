@@ -129,30 +129,35 @@ export function* playEveryMove(game, start) {
 	}
 }
 
-/** @typedef {WeakMap<object, WeakMap<object, unknown>>} Answers by game, then by start */
-
-/** @template T @param {Answers} answers @param {object} game @param {object} start @param {() => T} workOut */
-function once(answers, game, start, workOut) {
-	const ofGame = answers.get(game) ?? new WeakMap();
-	answers.set(game, ofGame);
-	if (!ofGame.has(start)) ofGame.set(start, workOut());
-	return /** @type {T} */ (ofGame.get(start));
+/**
+ * @template {object} G @template {object} S @template {readonly unknown[]} T
+ * @param {(game: G, start: S) => T} workOut @returns {(game: G, start: S) => T}
+ */
+function remembered(workOut) {
+	/** @type {WeakMap<G, WeakMap<S, T>>} */
+	const answers = new WeakMap();
+	return (game, start) => {
+		const ofGame = answers.get(game) ?? new WeakMap();
+		answers.set(game, ofGame);
+		const answer = ofGame.get(start) ?? workOut(game, start);
+		ofGame.set(start, answer);
+		return answer;
+	};
 }
 
-/** @type {Answers} */
-const waysOut = new WeakMap();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Move<K>[]} */
-export const shortestWayOut = (game, start) =>
-	once(waysOut, game, start, () => {
+export const shortestWayOut = remembered(
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {readonly Move<K>[]} */
+	(game, start) => {
 		const { best } = solve(game, start);
 		assert(best, 'there is no way out');
 		return best;
-	});
+	},
+);
 
-/** @type {Answers} */
-const moves = new WeakMap();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Played<K>[]} */
-export const everyMove = (game, start) => once(moves, game, start, () => [...playEveryMove(game, start)]);
+export const everyMove = remembered(
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {readonly Played<K>[]} */
+	(game, start) => [...playEveryMove(game, start)],
+);
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export function earlyAndLateMoves(game, start) {
