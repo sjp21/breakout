@@ -1,0 +1,302 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { fileURLToPath } from 'node:url';
+import { ESLint } from 'eslint';
+import { copiesIn } from '../tools/copies.mjs';
+
+const original = `
+export function shelve(books, room) {
+  const shelves = [];
+  for (const book of books) {
+    const shelf = shelves.find((s) => s.free >= book.width);
+    if (shelf) shelf.free -= book.width;
+    else shelves.push({ free: room - book.width, label: 'new' });
+  }
+  return shelves.filter((s) => s.free > 2).length;
+}`;
+const renamed = `
+export function pack(crates, hold) {
+  const decks = [];
+  for (const crate of crates) {
+    const deck = decks.find((d) => d.left >= crate.weight);
+    if (deck) deck.left -= crate.weight;
+    else decks.push({ left: hold - crate.weight, name: 'empty' });
+  }
+  return decks.filter((d) => d.left > 7).length;
+}`;
+const similar = `
+export function lend(books, reader) {
+  const lent = [];
+  for (const book of books) {
+    if (book.lentTo === null && reader.mayBorrow(book)) lent.push(book);
+  }
+  for (const book of lent) book.lentTo = reader;
+  return lent.length;
+}`;
+/** @param {string} b */
+const copies = (b, a = original) =>
+	copiesIn({ 'a.js': a, 'b.js': b }).map(({ how, parts }) => [how, ...parts.map((part) => part.from)]);
+
+test('an exact copy is found, however it is laid out', () => {
+	assert.deepEqual(copies(`const other = 1;\n${original}`), [['exact', 2, 3]]);
+	assert.deepEqual(copies(original.replaceAll('\n', ' /* moved */ ')), [['exact', 2, 1]]);
+});
+
+test('a copy with other names, numbers and strings is found', () => {
+	assert.deepEqual(copies(renamed), [['renamed', 2, 2]]);
+});
+
+test('a copy is found in the middle of other code, and twice in one file', () => {
+	const body = renamed.split('\n').slice(3, 8).join('\n');
+	assert.deepEqual(
+		copies(
+			`class Hold {\n  load(crates, decks, hold) {\n    this.busy = true;\n${body}\n    this.busy = false;\n  }\n}`,
+		),
+		[['renamed', 4, 4]],
+	);
+	assert.deepEqual(copiesIn({ 'a.js': original + renamed }).length, 1);
+});
+
+test('code that is only similar is not a copy', () => {
+	assert.deepEqual(copies(similar), []);
+});
+
+test('two lists of facts in the same form are not copies', () => {
+	const facts = (/** @type {string} */ word) =>
+		`export const ${word} = { ${[...'abcdefghij'].map((c, i) => `${c}: { name: '${word} ${c}', at: [${i}, ${word.length}] }`)} };`;
+	assert.deepEqual(copies(facts('lamps'), facts('stones')), []);
+});
+
+const eslint = new ESLint({ cwd: fileURLToPath(new URL('..', import.meta.url)) });
+/** @param {string} filePath @param {string} code */
+async function complaints(filePath, code) {
+	const [{ messages }] = await eslint.lintText(code, { filePath });
+	return messages.filter(({ ruleId }) => ruleId !== 'no-unused-vars').map(({ message }) => message);
+}
+
+/** @type {{ what: string, file: string, code: string, says: RegExp }[]} */
+const CROSSINGS = [
+	{
+		what: 'shared rules use graphics',
+		file: 'js/turn.js',
+		code: `import { vec } from './shape.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'shared rules use sound',
+		file: 'js/game.js',
+		code: `import { sound } from './sound.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the rules of a room use three',
+		file: 'js/rooms.SPOILERS/cell/rules.js',
+		code: `import * as THREE from 'three';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the rules of a room use its scene',
+		file: 'js/rooms.SPOILERS/clot/rules.js',
+		code: `import { build } from './scene.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the words of a room use the page',
+		file: 'js/rooms.SPOILERS/clot/words.js',
+		code: `import { el } from '../../page.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the rules name a type of the graphics',
+		file: 'js/solver.js',
+		code: `/** @import { Stage } from './stage.js' */`,
+		says: /Rules know nothing/,
+	},
+	{ what: 'the rules use the browser', file: 'js/game.js', code: `document.title = '';`, says: /not defined/ },
+	{
+		what: 'the rules of a room use the browser',
+		file: 'js/rooms.SPOILERS/cell/rules.js',
+		code: `window.close();`,
+		says: /not defined/,
+	},
+	{
+		what: 'the rules find the browser another way',
+		file: 'js/lists.js',
+		code: `globalThis.close();`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'a room uses another room',
+		file: 'js/rooms.SPOILERS/cell/scene.js',
+		code: `import { Body } from '../clot/body.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a new room uses another room',
+		file: 'js/rooms.SPOILERS/new/scene.js',
+		code: `import { cell } from '../cell/room.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a room names a type of another room',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `/** @import { Clot } from '../clot/clot.ts' */`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a room names such a type inside another type',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `/** @type {import('../clot/clot.ts').Clot[]} */ export const x = [];`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a type file names a type of another room',
+		file: 'js/rooms.SPOILERS/cell/cell.ts',
+		code: `import type { Clot } from '../clot/clot.ts';`,
+		says: /types of a room/,
+	},
+	{
+		what: 'a room uses the list of rooms',
+		file: 'js/rooms.SPOILERS/cell/scene.js',
+		code: `import { ROOMS } from '../rooms.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'the list of rooms goes around room.js',
+		file: 'js/rooms.SPOILERS/rooms.js',
+		code: `import { rules } from './cell/rules.js';`,
+		says: /only through its room\.js/,
+	},
+	{
+		what: 'the page goes into a room',
+		file: 'js/main.js',
+		code: `import { cell } from './rooms.SPOILERS/cell/room.js';`,
+		says: /only through ROOMS/,
+	},
+	{
+		what: 'shared graphics use a room',
+		file: 'js/cave.js',
+		code: `import { props } from './rooms.SPOILERS/cell/props.js';`,
+		says: /know no room/,
+	},
+	{
+		what: 'shared graphics use the list of rooms',
+		file: 'js/stage.js',
+		code: `import { ROOMS } from './rooms.SPOILERS/rooms.js';`,
+		says: /know no room/,
+	},
+	{
+		what: 'the interface names a room',
+		file: 'js/room.ts',
+		code: `import type { Cell } from './rooms.SPOILERS/cell/cell.ts';`,
+		says: /no particular room/,
+	},
+	{
+		what: 'the page goes around the stage',
+		file: 'js/table.js',
+		code: `import { Hands } from './hands.js';`,
+		says: /only through js\/stage\.js/,
+	},
+	{
+		what: 'the page uses three',
+		file: 'js/main.js',
+		code: `import * as THREE from 'three';`,
+		says: /only through js\/stage\.js/,
+	},
+	{
+		what: 'the page names a type behind the stage',
+		file: 'js/table.js',
+		code: `/** @import { Prop } from './props.js' */`,
+		says: /only through js\/stage\.js/,
+	},
+	{
+		what: 'graphics use the page',
+		file: 'js/hands.js',
+		code: `import { $ } from './page.js';`,
+		says: /know no room, rules or page/,
+	},
+	{
+		what: 'graphics use what builds on them',
+		file: 'js/shape.js',
+		code: `import { relief } from './rock.js';`,
+		says: /builds on it/,
+	},
+	{
+		what: 'files of a room import each other',
+		file: 'js/rooms.SPOILERS/cell/roots.js',
+		code: `import { Door } from './door.js';`,
+		says: /circle/,
+	},
+	{
+		what: 'a passed on export crosses',
+		file: 'js/rooms.SPOILERS/cell/props.js',
+		code: `export * from '../clot/props.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'an import while running crosses',
+		file: 'js/rooms.SPOILERS/cell/props.js',
+		code: `export const x = () => import('../clot/props.js');`,
+		says: /only its own files/,
+	},
+	{
+		what: 'an import hides its path',
+		file: 'js/rooms.SPOILERS/cell/props.js',
+		code: `export const x = (y) => import(y);`,
+		says: /plain string/,
+	},
+	{ what: 'a type file is loaded', file: 'js/turn.js', code: `import { Kind } from './room.ts';`, says: /@import/ },
+	{
+		what: 'the game uses a test',
+		file: 'js/stage.js',
+		code: `import { open } from '../test/page/page.mjs';`,
+		says: /may not import/,
+	},
+	{ what: 'the game uses a package', file: 'js/stage.js', code: `import pad from 'left-pad';`, says: /may not import/ },
+	{
+		what: 'a test goes behind the page',
+		file: 'test/new.test.mjs',
+		code: `import { Stage } from '../js/stage.js';`,
+		says: /running page/,
+	},
+	{ what: 'a new shared file has no part', file: 'js/new.js', code: `export const x = 1;`, says: /Add it to MODULES/ },
+];
+for (const { what, file, code, says } of CROSSINGS) {
+	test(`noticed: ${what}`, async () => {
+		const found = await complaints(file, code);
+		assert.equal(found.length, 1, found.join('\n'));
+		assert.match(found[0], says);
+	});
+}
+
+test('a new room, its rules and its tests can use what they need', async () => {
+	const scene = `import * as THREE from 'three';\nimport { vec } from '../../shape.js';\nimport { rules } from './rules.js';\n/** @import { Set } from '../../stage.js' */`;
+	assert.deepEqual(await complaints('js/rooms.SPOILERS/new/scene.js', scene), []);
+	assert.deepEqual(
+		await complaints(
+			'js/rooms.SPOILERS/new/rules.js',
+			`import { pick } from '../../lists.js';\nimport { words } from './words.js';`,
+		),
+		[],
+	);
+	assert.deepEqual(
+		await complaints(
+			'test/new.test.mjs',
+			`import { rules } from '../js/rooms.SPOILERS/new/rules.js';\n/** @import { Stage } from '../js/stage.js' */`,
+		),
+		[],
+	);
+});
+
+test('the rules have no clock and no dice of their own', async () => {
+	for (const file of ['js/turn.js', 'js/rooms.SPOILERS/cell/rules.js', 'js/rooms.SPOILERS/clot/words.js']) {
+		assert.equal((await complaints(file, 'export const late = () => Date.now();')).length, 1, `${file}, clock`);
+		assert.equal((await complaints(file, 'export const luck = () => Math.random();')).length, 1, `${file}, dice`);
+	}
+	assert.deepEqual(await complaints('js/air.js', 'export const luck = () => Math.random();'), []);
+});
+
+test('a comment that excuses something is refused', async () => {
+	for (const excuse of ['a workaround until the rules are fixed', 'good enough for now', 'temporary, until round 3'])
+		assert.equal((await complaints('js/air.js', `export const x = 1; // ${excuse}`)).length, 1, excuse);
+});

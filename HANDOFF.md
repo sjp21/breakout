@@ -28,7 +28,7 @@ The aliens (working name: Menders) believe the universe is solid rock and that e
 2. **Cell door:** a flat, uneven grey slab with an off-center iron bar, held by five stone roots. The owner approved mockups of this.
 3. **Weak point:** the spirals and survey drawing are gone. The owner chose "pull to find it": all five roots look alike until something pulls on the door, then the one holding it goes straight, glows and sheds dust. It moves every game.
 4. **Visible physics:** a cut root parts into two ends that grow back together, stay apart, or get pulled apart. The captions say which happened and why.
-5. **Info icons** on every supply. The text is `INFO` in `js/rules.js`, and the ship's files show the same text.
+5. **Info icons** on every supply. The text is in the `words.js` of each room, and the ship's files show the same text.
 6. **Ship's computer** text is plain now. The old cargo-warning voice is gone from the files.
 7. **Test captions** name what is on the scrap or the loose piece of root. Tests now behave like the real thing (clay stays on when heated, for example).
 8. **Undo** steps back one move at a time, with no limit, and gives used supplies back. With nothing selected, one click takes back an unlit lump, unhit clay, the dry sack or a tied thread.

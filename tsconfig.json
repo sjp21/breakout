@@ -4,6 +4,5 @@
     "target": "es2023", "lib": ["es2024", "dom", "dom.iterable"], "module": "esnext", "moduleResolution": "bundler", "types": ["node"],
     "paths": { "/test/*": ["./test/*"] }
   },
-  "include": ["js", "test", "tools", "*.mjs"],
-  "exclude": ["js/main.js", "js/stage.js"]
+  "include": ["js", "test", "tools", "*.mjs"]
 }
