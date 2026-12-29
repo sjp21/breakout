@@ -1,12 +1,16 @@
 {
   "name": "breakout",
   "private": true,
+  "type": "module",
   "scripts": {
     "test": "node --test --test-reporter=spec test/*.test.mjs",
     "test:page": "node --test --test-reporter=spec test/page/*.test.mjs",
     "compare": "node tools/compare.mjs",
-    "types": "tsc -p . && tsc -p tsconfig.graphics.json",
+    "types": "tsc -p .",
     "lint": "eslint --max-warnings 0 .",
+    "copies": "node tools/copies.mjs",
+    "format": "prettier --write js test tools *.mjs",
+    "format:check": "prettier --check js test tools *.mjs",
     "words": "UPDATE_WORDS=1 node --test --test-reporter=spec test/facts.test.mjs",
     "mutate": "node tools/mutate.mjs"
   },
@@ -21,6 +25,7 @@
     "eslint": "^10.17.0",
     "globals": "^17.15.1",
     "playwright": "^1.63.0",
+    "prettier": "^3.10.3",
     "typescript": "^7.1.2"
   }
 }
