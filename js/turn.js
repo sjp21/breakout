@@ -18,6 +18,17 @@ export function possibleUse({ spots, stock }, now) {
 	return ({ use, on }) => there.includes(on) && isAvailable(stock(now, use));
 }
 
+/**
+ * @template {Kind} K @template {Take<K>} Back
+ * @param {Pick<Rules<K>, 'spots'> & { takeBack(now: K['now'], spot: K['spot']): Back | Use<K> | null }} rules
+ * @param {K['now']} now
+ */
+export const possibleTakes = ({ spots, takeBack }, now) =>
+	spots(now).flatMap((spot) => {
+		const back = takeBack(now, spot);
+		return back && 'take' in back ? [back] : [];
+	});
+
 /** @param {object} move */
 const impossible = (move) => Error(`impossible move: ${JSON.stringify(move)}`);
 
@@ -29,8 +40,8 @@ const impossible = (move) => Error(`impossible move: ${JSON.stringify(move)}`);
  */
 export const referee = (rules, does) => (now, move) => {
 	if ('take' in move) {
-		const back = rules.takeBack(now, move.from);
-		if (!back || !('take' in back) || back.take !== move.take) throw impossible(move);
+		const back = possibleTakes(rules, now).find(({ take, from }) => take === move.take && from === move.from);
+		if (!back) throw impossible(move);
 		return does.take(now, back);
 	}
 	if (!possibleUse(rules, now)(move)) throw impossible(move);
