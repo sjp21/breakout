@@ -1,6 +1,6 @@
 import { changedFiles, filesIn, gitIn } from '../git.mjs';
 
-const CODE = /\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)$/,
+const CODE = /(\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)|(^|\/)package\.json)$/,
 	NOT_OURS = /^(vendor|playtest-1)\//,
 	REVIEWER = /^(tools\/reviews\/|tools\/(git|github|prose)\.mjs$|\.github\/workflows\/reviews)/;
 

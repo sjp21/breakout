@@ -92,6 +92,7 @@ test('added code can’t hide from the review', async () => {
 		['js/nul.js', 'a\0b\n'],
 		['js/new.cjs', 'x\n'],
 		['js/ü b.js', 'x\n'],
+		['package.json', '{}\n'],
 	]) {
 		let seen = '';
 		await reviewed({ [path]: text }, (code) => {
