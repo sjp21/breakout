@@ -71,7 +71,7 @@ test('the checks can’t be changed without the owner', async () => {
 		'.github/workflows/check.yml',
 		'.github/workflows/new.yml',
 		'tools/designs/judge.mjs',
-		'tools/duplicates/prompt.md',
+		'tools/reviews/duplicates/prompt.md',
 		'tools/git.mjs',
 		'tools/github.mjs',
 		'tools/scrap.mjs',

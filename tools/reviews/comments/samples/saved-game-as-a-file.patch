@@ -1,0 +1,102 @@
+diff --git a/js/main.js b/js/main.js
+index d597bba..3196f69 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -1,8 +1,8 @@
+ import { Computer } from './computer.js';
+ import { Game } from './game.js';
+-import { $, bars, button, el } from './page.js';
++import { $, bars, button, download, el, pickFile } from './page.js';
+ import { ROOMS, ROOM_NAMES } from './rooms.SPOILERS/rooms.js';
+-import { forget, load, readSave, save } from './save.js';
++import { forget, load, readCopy, readSave, save } from './save.js';
+ import { toggleSound, wakeSound } from './sound.js';
+ import { Stage } from './stage.js';
+ import { Table } from './table.js';
+@@ -74,19 +74,31 @@ function showBehindCard(name) {
+ 	stage.fit();
+ }
+ 
++const openCopy = pickFile((text) => {
++	const saved = readCopy(text);
++	if (saved) resume(saved);
++	else $('open-copy').textContent = 'That file isn’t a saved game';
++});
++
+ /** @param {unknown} [handedOver] */
+ function start(handedOver) {
+ 	const saved = readSave(handedOver) ?? load();
+ 	showBehindCard(saved?.room ?? 'cell');
+ 	/** @type {Choice[]} */
+ 	const goOn = saved?.progress.moves.length ? [{ id: 'go-on', text: 'Continue', press: () => resume(saved) }] : [];
++	/** @type {Choice[]} */
++	const copies = [{ id: 'open-copy', text: 'Open a copy', press: openCopy }];
++	if (saved) {
++		const press = () => download('prison-breakout.json', JSON.stringify(saved));
++		copies.unshift({ id: 'keep-copy', text: 'Keep a copy', press });
++	}
+ 	showCard({
+ 		title: 'Break out of the healing prison',
+ 		text: [
+ 			'The people down here believe the universe is solid rock, and that empty space is a wound. You arrived talking about an endless sky, so they are kindly sealing you in.',
+ 			'Your ship’s computer has worked out what it can about this place and your supplies. Open it whenever you’re stuck.',
+ 		],
+-		choices: [...goOn, ...ROOM_NAMES.map((name) => enter(name, ROOMS[name].words.buttons.start))],
++		choices: [...goOn, ...ROOM_NAMES.map((name) => enter(name, ROOMS[name].words.buttons.start)), ...copies],
+ 	});
+ 	requestAnimationFrame(tick);
+ }
+diff --git a/js/page.js b/js/page.js
+index 3af15f7..0d4fe10 100644
+--- a/js/page.js
++++ b/js/page.js
+@@ -50,3 +50,25 @@ export function bars() {
+ 		bottom: tray.height + 14 + (isStacked ? CAPTION_RESERVE : 0),
+ 	};
+ }
++
++/** @param {string} name @param {string} text */
++export function download(name, text) {
++	const link = el('a');
++	link.href = `data:application/json,${encodeURIComponent(text)}`;
++	link.download = name;
++	link.click();
++}
++
++/** @param {(text: string) => void} use */
++export function pickFile(use) {
++	const input = el('input');
++	input.type = 'file';
++	input.accept = '.json';
++	input.onchange = async () => {
++		const file = input.files?.[0];
++		// The browser reports no change when the same file is picked twice in a row, so forget this one.
++		input.value = '';
++		if (file) use(await file.text());
++	};
++	return () => input.click();
++}
+diff --git a/js/save.js b/js/save.js
+index 04571d0..9b9965d 100644
+--- a/js/save.js
++++ b/js/save.js
+@@ -43,9 +43,18 @@ function isPlayable(name, { progress }) {
+ 	}
+ }
+ 
++/** Null when the text isn’t a game that this version can go on with. @param {string} text */
++export function readCopy(text) {
++	try {
++		return readSave(JSON.parse(text));
++	} catch {
++		return null;
++	}
++}
++
+ export function load() {
+ 	try {
+-		return readSave(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
++		return readCopy(localStorage.getItem(KEY) ?? 'null');
+ 	} catch {
+ 		return null;
+ 	}

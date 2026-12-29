@@ -1,0 +1,81 @@
+diff --git a/js/main.js b/js/main.js
+index d597bba..6de40b7 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -2,7 +2,7 @@ import { Computer } from './computer.js';
+ import { Game } from './game.js';
+ import { $, bars, button, el } from './page.js';
+ import { ROOMS, ROOM_NAMES } from './rooms.SPOILERS/rooms.js';
+-import { forget, load, readSave, save } from './save.js';
++import { bestRun, forget, isNewBest, load, readSave, save, saveBestRun } from './save.js';
+ import { toggleSound, wakeSound } from './sound.js';
+ import { Stage } from './stage.js';
+ import { Table } from './table.js';
+@@ -56,11 +56,14 @@ const enter = (name, text) => ({ id: `go-${name}`, text, press: () => begin(name
+ /** @param {RoomName} name @param {Pick<Game<Kind>, 'log' | 'hintsAsked'>} game */
+ function finish(name, { log, hintsAsked }) {
+ 	forget();
++	const isBest = isNewBest(name, log.length);
++	if (isBest) saveBestRun(name, log.length);
++	const record = isBest ? 'That’s your best run so far.' : `Your best run took ${bestRun(name)} moves.`;
+ 	const { ended, buttons } = ROOMS[name].words;
+ 	const next = ROOM_NAMES[(ROOM_NAMES.indexOf(name) + 1) % ROOM_NAMES.length];
+ 	showCard({
+ 		title: ended.title,
+-		text: [ended.story, `${log.length} moves, ${hintsAsked} ${hintsAsked === 1 ? 'hint' : 'hints'}.`],
++		text: [ended.story, `${log.length} moves, ${hintsAsked} ${hintsAsked === 1 ? 'hint' : 'hints'}. ${record}`],
+ 		choices: [enter(next, ROOMS[next].words.buttons.enter), enter(name, buttons.again)],
+ 	});
+ }
+diff --git a/js/save.js b/js/save.js
+index 04571d0..47562e0 100644
+--- a/js/save.js
++++ b/js/save.js
+@@ -67,3 +67,30 @@ export function forget() {
+ 		return;
+ 	}
+ }
++
++/** @param {RoomName} name */
++const bestKey = (name) => `breakout-best-1-${name}`;
++
++/** Null when the room was never finished, and also when the browser refuses to read what it stored. @param {RoomName} name */
++export function bestRun(name) {
++	try {
++		return Number(localStorage.getItem(bestKey(name))) || null;
++	} catch {
++		return null;
++	}
++}
++
++/** Saves the best run of the room. @param {RoomName} name @param {number} moves */
++export function saveBestRun(name, moves) {
++	try {
++		localStorage.setItem(bestKey(name), String(moves));
++	} catch {
++		return;
++	}
++}
++
++/** Was part of finish() in main.js until PR 52 split it off. @param {RoomName} name @param {number} moves */
++export function isNewBest(name, moves) {
++	const best = bestRun(name);
++	return best === null || moves < best;
++}
+diff --git a/test/page/interface.test.mjs b/test/page/interface.test.mjs
+index b95ddc1..72c673e 100644
+--- a/test/page/interface.test.mjs
++++ b/test/page/interface.test.mjs
+@@ -343,7 +343,11 @@ describe('the page', () => {
+ 			assert(await page.locator('#card').isVisible(), 'no card at the end of the ' + room);
+ 			assert.match(await text('card'), new RegExp(`${best.length} moves, 0 hints`));
+ 			assert(await page.locator('#' + next).isVisible());
+-			assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0, 'a finished game is still saved');
++			assert.deepEqual(
++				await page.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('breakout-game'))),
++				[],
++				'a finished game is still saved',
++			);
+ 			const again = '#go-' + room;
+ 			if (room === 'clot') {
+ 				await page.click(again);

@@ -1,0 +1,58 @@
+diff --git a/game.css b/game.css
+index 1e9cc97..b94dff5 100644
+--- a/game.css
++++ b/game.css
+@@ -10,6 +10,11 @@ header{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;justify-cont
+ #hud{position:absolute;inset:auto 0 0;padding:0 16px 10px;display:flex;gap:12px;justify-content:center;align-items:flex-end}
+ #cap{background:var(--panel);border-radius:8px;padding:8px 12px;flex:0 1 420px;display:grid;gap:1px;line-height:1.35}#cap strong{font-size:14px;color:#ffd9bd}#effect{font-size:15px}#spent{font-style:normal;font-size:14px}#spent,.lost{color:var(--hot)!important;font-weight:600}
+ #tray{display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:none}
++/* A row that scrolls sideways also cuts off what sticks out above and below it, like the outline around the focused button. */
++#tray{padding:5px}
++/* #tray:focus-within{background:var(--panel);border-radius:8px} */
++.it:focus-visible{background:#174249}
++.slot:has(:focus-visible){z-index:1}
+ .slot{flex:0 0 80px;position:relative;display:grid}.it{display:grid;justify-items:center;align-content:start;min-height:84px;padding:4px 2px 5px;background:var(--panel);line-height:1.15;border:2px solid transparent}.it img{width:42px;height:42px;display:block}.it .nm{font-size:13px}.it .ct{font-size:12px;font-weight:400;color:var(--soft)}.it:hover:not(:disabled){background:#174249}.it[aria-pressed=true]{border-color:var(--hot);background:#3a2a22}.it:disabled{cursor:default}.it:disabled img{opacity:.25;filter:grayscale(1)}.it:disabled .nm{color:var(--soft)}
+ .inf{position:absolute;top:0;right:0;width:32px;min-height:32px;padding:0;background:none;display:grid;place-items:center;font:700 12px Georgia,serif}.inf::before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--soft);background:#0d3036;z-index:-1}.inf{z-index:1;isolation:isolate}.inf:hover::before,.inf[aria-expanded=true]::before{background:#1f5259;border-color:#fff}
+ #info{pointer-events:auto;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:520px;display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:start}#info img{width:64px;height:64px}#info h3{font-size:18px;margin-bottom:4px}#info ul,.file ul{margin:0;padding-left:18px}
+diff --git a/js/page.js b/js/page.js
+index 3af15f7..2d9dc30 100644
+--- a/js/page.js
++++ b/js/page.js
+@@ -50,3 +50,13 @@ export function bars() {
+ 		bottom: tray.height + 14 + (isStacked ? CAPTION_RESERVE : 0),
+ 	};
+ }
++
++/** Keeps the focus while redrawing. @param {() => void} redraw */
++export function keepFocusWhile(redraw) {
++	const focused = document.activeElement;
++	redraw();
++	// The browser gives the focus to the body when the focused button is replaced, which sends keyboard players back to the top.
++	if (!focused?.id || focused.isConnected) return;
++	// Browsers add new elements to the page only when the running function has ended, so look for the new button later.
++	setTimeout(() => document.getElementById(focused.id)?.focus({ preventScroll: true }), 50);
++}
+diff --git a/js/table.js b/js/table.js
+index 621fef3..3e74c92 100644
+--- a/js/table.js
++++ b/js/table.js
+@@ -1,5 +1,5 @@
+ import { namesIn } from './lists.js';
+-import { $, button, el, list, picture } from './page.js';
++import { $, button, el, keepFocusWhile, list, picture } from './page.js';
+ import { uses } from './solver.js';
+ import { capitalized, isAvailable } from './turn.js';
+ /** @import { Computer } from './computer.js' */
+@@ -64,8 +64,10 @@ export class Table {
+ 	}
+ 
+ 	draw() {
+-		this.#drawTray();
+-		this.#drawSpots();
++		keepFocusWhile(() => {
++			this.#drawTray();
++			this.#drawSpots();
++		});
+ 		/** @type {HTMLButtonElement} */ ($('undo')).disabled = this.#busy || !this.#game.log.length;
+ 		$('again').classList.toggle('call', this.#isDeadEnd);
+ 		this.#learn();

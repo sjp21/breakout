@@ -1,0 +1,135 @@
+diff --git a/js/hands.js b/js/hands.js
+index a4d3642..db35df4 100644
+--- a/js/hands.js
++++ b/js/hands.js
+@@ -208,8 +208,10 @@ export class Hands {
+ 
+ 	/** @param {number} strength */
+ 	bang(strength) {
++		const isBlast = strength > 0.25;
+ 		this.#set.view.shake(strength);
+-		sound(strength > 0.25 ? 'boom' : 'thud');
++		if (isBlast) this.#set.lamp.falter();
++		sound(isBlast ? 'boom' : 'thud');
+ 	}
+ 
+ 	/** @param {() => void} show */
+diff --git a/js/light.js b/js/light.js
+index ec64868..8bc13ef 100644
+--- a/js/light.js
++++ b/js/light.js
+@@ -4,6 +4,7 @@ import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
+ import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
+ import { ShaderPass } from '../vendor/jsm/postprocessing/ShaderPass.js';
+ import { UnrealBloomPass } from '../vendor/jsm/postprocessing/UnrealBloomPass.js';
++import { isLampOut } from './motion.js';
+ import { discardButMaterials, vec } from './shape.js';
+ /** @import { Prop } from './props.js' */
+ /** @import { Triple } from './shape.js' */
+@@ -43,10 +44,14 @@ function reflections(renderer) {
+ 	return new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04).texture;
+ }
+ 
++const LAMP_STRENGTH = 60;
++
+ export class HelmetLamp {
++	#sinceBlast = Infinity;
++
+ 	/** @param {string} color */
+ 	constructor(color) {
+-		this.lamp = new THREE.SpotLight(color, 60, 22, 0.42, 0.7, 1.7);
++		this.lamp = new THREE.SpotLight(color, LAMP_STRENGTH, 22, 0.42, 0.7, 1.7);
+ 		this.lamp.name = 'lamp';
+ 		this.lamp.castShadow = true;
+ 		this.lamp.shadow.mapSize.set(1536, 1536);
+@@ -79,6 +84,19 @@ export class HelmetLamp {
+ 		this.beam.position.copy(lampAt);
+ 		this.beam.lookAt(gaze);
+ 	}
++
++	falter() {
++		this.#sinceBlast = 0;
++	}
++
++	/** @param {number} seconds */
++	frame(seconds) {
++		this.#sinceBlast += seconds;
++		const isOut = isLampOut(this.#sinceBlast, 12);
++		// three.js compiles every lit material again when the number of visible lights changes, so the lamp stays visible.
++		this.lamp.intensity = isOut ? 0 : LAMP_STRENGTH;
++		this.beam.visible = !isOut;
++	}
+ }
+ 
+ /** @param {string} color @param {number} strength @param {THREE.Vector3} at @param {number} reach */
+diff --git a/js/motion.js b/js/motion.js
+index 62ef41e..f1fca82 100644
+--- a/js/motion.js
++++ b/js/motion.js
+@@ -5,6 +5,10 @@ export const liveliness = matchMedia('(prefers-reduced-motion: reduce)').matches
+ /** @param {number} x @param {number} target @param {number} step */
+ export const approach = (x, target, step) => x + (target - x) * Math.min(1, step);
+ 
++/** `seconds` counts in tenths: with 12 the lamp falters for 1.2 seconds. @param {number} passed @param {number} seconds */
++export const isLampOut = (passed, seconds) =>
++	liveliness > 0 && passed * 10 < seconds && Math.sin(passed * 23) + Math.sin(passed * 61) > 0.4;
++
+ export class Looks {
+ 	#last = '';
+ 
+diff --git a/js/stage.js b/js/stage.js
+index d7357fc..99fec8b 100644
+--- a/js/stage.js
++++ b/js/stage.js
+@@ -14,7 +14,7 @@ import { Traveler } from './traveler.js';
+ /**
+  * @typedef {{
+  *   readonly world: THREE.Group, readonly motion: Motion, readonly air: Air, readonly view: View,
+- *   readonly flame: Flame, readonly traveler: Traveler, readonly cave: Cave,
++ *   readonly flame: Flame, readonly lamp: HelmetLamp, readonly traveler: Traveler, readonly cave: Cave,
+  * }} StageSet
+  */
+ 
+@@ -22,7 +22,6 @@ import { Traveler } from './traveler.js';
+ class RoomOnStage {
+ 	#room;
+ 	#light;
+-	#lamp;
+ 	#scene;
+ 
+ 	/** @param {Room<K>} room @param {K['now']} now @param {{ air: Air, view: View, light: Light, time: number }} shared */
+@@ -36,15 +35,15 @@ class RoomOnStage {
+ 			air,
+ 			view,
+ 			flame: new Flame(),
++			lamp: new HelmetLamp(setting.lamp),
+ 			traveler,
+ 			cave: new Cave(setting),
+ 		};
+-		const { world, cave, flame } = this.set;
++		const { world, cave, flame, lamp } = this.set;
+ 		this.#room = room;
+ 		this.#light = light;
+-		this.#lamp = new HelmetLamp(setting.lamp);
+ 		world.add(cave.object, traveler.object, air.sparks.object, air.dust.object, flame.light);
+-		this.#lamp.addTo(world);
++		lamp.addTo(world);
+ 		air.enter();
+ 		view.enter();
+ 		light.enter(world, setting.fog);
+@@ -98,12 +97,13 @@ class RoomOnStage {
+ 
+ 	/** @param {number} seconds @param {number} time */
+ 	frame(seconds, time) {
+-		const { motion, cave, traveler, flame, air, view } = this.set;
++		const { motion, cave, traveler, flame, lamp, air, view } = this.set;
+ 		motion.frame(seconds);
+ 		cave.frame(time);
+ 		this.#scene.frame(seconds, time);
+ 		traveler.frame(seconds, time);
+-		this.#lamp.follow(traveler);
++		lamp.follow(traveler);
++		lamp.frame(seconds);
+ 		flame.frame(seconds, air);
+ 		air.frame(seconds);
+ 		view.frame(seconds, time);

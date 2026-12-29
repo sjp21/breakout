@@ -1,4 +1,4 @@
-// Run: node tools/duplicates/review.mjs <base> <head>     prints the verdict as one line of JSON
+// Run: node tools/reviews/review.mjs <base> <head>     prints the verdicts as one line of JSON
 import { fileURLToPath } from 'node:url';
 import { gitIn } from '../git.mjs';
 import { askClaude } from './claude.mjs';
@@ -9,6 +9,6 @@ const repo = fileURLToPath(new URL('../..', import.meta.url)),
 console.log(
 	JSON.stringify({
 		head: gitIn(repo)('rev-parse', `${head}^{commit}`).trim(),
-		...(await review(repo, base, head, askClaude)),
+		verdicts: await review(repo, base, head, askClaude),
 	}),
 );

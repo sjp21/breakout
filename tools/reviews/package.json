@@ -1,5 +1,5 @@
 {
-	"name": "duplicates-reviewer",
+	"name": "reviews",
 	"private": true,
 	"dependencies": {
 		"@anthropic-ai/claude-code": "2.1.358"

@@ -2,7 +2,7 @@ import { changedFiles, filesIn, gitIn } from '../git.mjs';
 
 const CODE = /\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)$/,
 	NOT_OURS = /^(vendor|playtest-1)\//,
-	REVIEWER = /^(tools\/duplicates\/|tools\/(git|github)\.mjs$|\.github\/workflows\/duplicates)/;
+	REVIEWER = /^(tools\/reviews\/|tools\/(git|github|prose)\.mjs$|\.github\/workflows\/reviews)/;
 
 /** Nobody judged the change. The message is published, so it is always one of ours, never something Claude or a tool said. */
 export class NotReviewed extends Error {}

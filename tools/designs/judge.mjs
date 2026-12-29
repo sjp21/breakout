@@ -8,7 +8,7 @@ import { readPage } from './page.mjs';
 
 export const SCRAP = 'SCRAP.md';
 const GATES =
-		/^(\.github\/|tools\/(designs|duplicates)\/|tools\/(git|github|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|duplicates)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|\.gitattributes)$)/,
+		/^(\.github\/|tools\/(designs|reviews)\/|tools\/(git|github|prose|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|reviews)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|\.gitattributes)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
 	PAGE = /^designs\/([a-z0-9-]+)\.md$/,
 	SPOILERS = /^designs\/[a-z0-9-]+\.SPOILERS\.md$/,
