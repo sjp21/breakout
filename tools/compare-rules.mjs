@@ -5,7 +5,6 @@ import { isDeepStrictEqual } from 'node:util';
 import { Worker, parentPort, workerData } from 'node:worker_threads';
 import { namesIn } from '../js/lists.js';
 import { games, layouts, playEveryMove } from '../test/play.mjs';
-import { print } from './print.mjs';
 /** @import { Kind } from '../js/room.ts' */
 /** @import { Kinds } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
@@ -15,7 +14,7 @@ import { print } from './print.mjs';
 /** @typedef {{ cell: Playable<Kinds['cell']>, clot: Playable<Kinds['clot']> }} Games */
 
 /** @param {string} folder @returns {Promise<Games>} */
-export async function gamesIn(folder) {
+async function gamesIn(folder) {
 	const read = (/** @type {string} */ file) => import(pathToFileURL(join(folder, 'js/rooms.SPOILERS', file)).href);
 	const room = async (/** @type {string} */ name) => ({
 		rules: (await read(`${name}/rules.js`)).rules,
@@ -67,8 +66,14 @@ const inWorker = (folder, part) =>
 		new Worker(new URL(import.meta.url), { workerData: { folder, part } }).on('message', done).on('error', fail);
 	});
 
-/** @param {string} folder @param {(what: string, different: number, total: number) => void} report */
-export async function compareRules(folder, report) {
+/** @param {string} what @param {number} different @param {number} total */
+export function report(what, different, total) {
+	console.log(`${different ? `DIFFERENT ${what}: ${different} of` : `same      ${what}:`} ${total}`);
+	if (different) process.exitCode = 1;
+}
+
+/** @param {string} folder */
+export async function compareRules(folder) {
 	const old = await gamesIn(folder);
 	const parts = Array.from({ length: layouts.cell.length + layouts.clot.length }, (_, part) => part);
 	/** @type {Count[]} */
@@ -94,8 +99,5 @@ if (parentPort) parentPort.postMessage(await comparePart(workerData.folder, work
 else if (process.argv[1] === import.meta.filename) {
 	const folder = process.argv[2];
 	if (!folder) throw Error('usage: node tools/compare-rules.mjs <folder with an older version>');
-	await compareRules(folder, (what, count, total) => {
-		print(what, count, total);
-		if (count) process.exitCode = 1;
-	});
+	await compareRules(folder);
 }

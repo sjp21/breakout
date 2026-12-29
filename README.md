@@ -25,9 +25,11 @@ All but the last run on every pull request. There, Claude also reads the change 
 | `js/room.ts` | What every room provides: its rules, words, setting, item models and scene. Start here. The browser never loads the `.ts` files. |
 | `js/rooms.SPOILERS/` | One folder per room, and `rooms.js`, which lists them. **Contains solutions.** |
 | `js/turn.js`, `js/solver.js`, `js/game.js` | Refereeing a move, finding a way out, and one game with its log, undo and hints. No graphics. |
-| `js/stage.js` | The only way from the page to the 3D scene. It uses `hands`, `traveler`, `cave`, `light`, `air`, `layout`, `motion`, `props`, `rock` and `shape`. |
+| `js/stage.js` | The only way from the page to the 3D scene. It uses `hands`, `traveler`, `cave`, `light`, `air`, `layout`, `motion`, `props`, `rock`, `shape` and `places` (where the floor and the bench are). |
 | `js/main.js`, `js/table.js`, `js/computer.js`, `js/save.js` | Menus, item tray and spots, ship's computer, saving |
+| `js/page.js`, `js/globals.ts` | Finding and making parts of the page, and the types of what the page keeps in `window` |
 | `js/sound.js` | Synthesized sound effects |
+| `js/lists.js` | Typed helpers for lists. They know nothing about the game, so rules, graphics and page can all use them. |
 | `eslint.config.mjs` | The borders between these parts. A new shared file has to be added there. |
 | `test/` | Tests of the rules. `*.SPOILERS.*` files **contain solutions.** |
 | `test/page/` | Tests of the real page, with its clock and dice under control |

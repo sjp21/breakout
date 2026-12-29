@@ -7,8 +7,7 @@ import { join } from 'node:path';
 import { describe, differences } from '../test/page/picture.js';
 import { here, open } from '../test/page/page.mjs';
 import { after as situationAfter, earlyAndLateMoves, games, layouts } from '../test/play.mjs';
-import { compareRules } from './compare-rules.mjs';
-import { print } from './print.mjs';
+import { compareRules, report } from './compare-rules.mjs';
 /** @import { Page } from 'playwright' */
 /** @import { RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { AnyKind, Played } from '../test/play.mjs' */
@@ -24,12 +23,6 @@ const old = mkdtempSync(join(tmpdir(), 'compare-')),
 execFileSync('tar', ['-x', '-C', old], { input: execFileSync('git', ['archive', ref], { cwd: here, maxBuffer: 1e9 }) });
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
-let different = 0;
-/** @param {string} what @param {number} count @param {number} total */
-const report = (what, count, total) => {
-	print(what, count, total);
-	if (count) different++;
-};
 
 /** @param {RoomName} room @param {Played<AnyKind>[]} moves @returns {Example[]} */
 const examples = (room, moves) =>
@@ -134,7 +127,7 @@ const speed = async ({ page, sent }, rooms) => ({
 const onEach = (opened, job) => Promise.all(opened.map(({ page }, i) => job(page, i)));
 
 try {
-	await compareRules(old, report);
+	await compareRules(old);
 	const before = await Promise.all([open({ root: old }), open({ root: old })]),
 		after = await Promise.all([open(), open()]);
 	try {
@@ -192,4 +185,3 @@ try {
 } finally {
 	rmSync(old, { recursive: true, force: true });
 }
-if (different) process.exitCode = 1;
