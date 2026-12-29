@@ -1,65 +1,162 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
-import { act, count, hint, itemsIn, look, newState, spots } from '../js/rules.js';
-import { layouts, place, play, seeded } from './play.mjs';
+import { namesIn } from '../js/lists.js';
+import { heated, loose, soaked, tied } from '../js/rooms.SPOILERS/cell/rules.js';
+import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
+import { after, playEveryMove, games, layouts, place, play, seeded, someLayouts } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
-/** @import { Fields, RoomName } from '../js/types.ts' */
+/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Playable } from '../js/solver.js' */
+/** @import { AnyKind } from './play.mjs' */
 
-const ROOMS = /** @type {RoomName[]} */ (Object.keys(scenarios));
+/** @typedef {[moves: string, facts: { readonly [fact: string]: unknown }]} Row */
 
-const SUPPLIES = ['paste', 'water', 'lump', 'clay', 'moss'];
+/** @type {Record<string, (now: Cell, spot: string) => unknown>} */
+const IN_CELL = {
+	ring: (now) => tied(now).ring,
+	hook: (now) => tied(now).hook,
+	cleat: (now) => tied(now).cleat,
+	sack: (now) => now.rig.sack,
+	wet: soaked,
+	hot: heated,
+	loose,
+	paste: (now) => games.cell.rules.stock(now, 'paste'),
+	water: (now) => games.cell.rules.stock(now, 'water'),
+	piece: (now) => now.piece,
+	root: (now, spot) => Object.entries(now.roots).find(([root]) => root === spot)?.[1],
+};
+/** @type {Record<string, (now: Clot, spot: string) => unknown>} */
+const IN_CLOT = {
+	fed,
+	frozen: (now) => frozen(now, 'clot'),
+	cracked: (now) => now.clot.is === 'frozen' && now.clot.cracked,
+	frozenVein: (now) => {
+		const veins = VEINS.filter((vein) => frozen(now, vein)).join();
+		return veins === now.jobs.supply ? 'SUPPLY' : veins || 'none';
+	},
+	scrap: (now) => now.scrap,
+	lump: (now) => games.clot.rules.stock(now, 'lump'),
+	clay: (now) => games.clot.rules.stock(now, 'clay'),
+	moss: (now) => games.clot.rules.stock(now, 'moss'),
+	on: (now, spot) => (spot === 'clot' || VEINS.includes(spot) ? on(now, spot) : 'no such place'),
+};
 
-for (const room of ROOMS) test(`${room}: every move does what it should, in every layout`, () => {
-  for (const start of layouts[room]) scenarios[room].forEach(([moves, facts], row) => {
-    /** @type {Fields} */ const state = play(start, moves).state;
-    for (const [name, want] of Object.entries({ done: '', ...facts })) {
-      const [field, spot] = name.split('.'), got = spot ? /** @type {Fields} */ (state[field])[place(start, spot)] : state[field];
-      assert.equal(got, name === 'frozenVein' && want ? place(start, String(want)) : want, `${room} row ${row + 1}, ${field}`);
-    }
-  });
+/**
+ * @template {AnyKind} K @param {Playable<K>} game @param {readonly K['now'][]} starts @param {readonly Row[]} rows
+ * @param {Record<string, (now: K['now'], spot: string) => unknown>} readers
+ */
+function check(game, starts, rows, readers) {
+	for (const start of starts) {
+		for (const [index, [moves, { ending = 'none', ...facts }]] of rows.entries()) {
+			const row = `${game.words.title}, row ${index + 1}`;
+			const last = play(game, start, moves);
+			assert.equal('ending' in last ? last.ending : 'none', ending, `${row}, ending`);
+			if ('ending' in last) continue;
+			for (const [fact, want] of Object.entries(facts)) {
+				const [reader, spot] = fact.split('.');
+				assert.equal(readers[reader](last.now, spot ? place(start, spot) : ''), want, `${row}, ${fact}`);
+			}
+		}
+	}
+}
+
+test('cell: every move does what it should, in every layout', () =>
+	check(games.cell, layouts.cell, scenarios.cell, IN_CELL));
+
+test('clot: every move does what it should, in every layout', () =>
+	check(games.clot, layouts.clot, scenarios.clot, IN_CLOT));
+
+test('each vein has one job, and each job one vein, in every layout', () => {
+	for (const now of layouts.clot) {
+		const names = { supply: 'SUPPLY', drain: 'DRAIN', flutter: 'FLUTTER' };
+		for (const vein of VEINS) assert.equal(place(now, names[job(now, vein)]), vein);
+	}
 });
 
-test('moves never change the situation they start from', () => {
-  for (const start of [layouts.cell[0], layouts.clot[0]]) {
-    /** @type {<T extends object>(o: T) => T} */
-    const freeze = o => { Object.values(o).forEach(v => typeof v === 'object' && freeze(v)); return Object.freeze(o); };
-    for (const [moves] of scenarios[start.ch]) play(freeze(structuredClone(start)), moves);
-  }
+test('no move changes the situation it starts from, in any layout', () => {
+	/** @template {AnyKind} K @param {Playable<K>} game @param {readonly K['now'][]} starts */
+	const playAll = (game, starts) => {
+		for (const start of starts) {
+			for (const { before } of playEveryMove(game, start)) assert(Object.isFrozen(before));
+		}
+	};
+	playAll(games.cell, someLayouts.cell);
+	playAll(games.clot, someLayouts.clot);
 });
 
 test('supplies run out, tools do not', () => {
-  for (const s of [layouts.cell[0], layouts.clot[0]]) for (const item of itemsIn(s.ch)) {
-    if (SUPPLIES.includes(item)) {
-      assert.equal(count({ ...s, [item]: 0 }, item), 0);
-      const out = act({ ...s, [item]: 0 }, item, spots(s)[0]);
-      assert.equal(out.fx, 'none'); assert.deepEqual(out.state, { ...s, [item]: 0 });
-    } else assert.equal(count(s, item), ['torch', 'wrench'].includes(item) ? Infinity : 1);
-  }
-  assert.equal(count({ ...layouts.cell[0], sack: 'hung' }, 'sack'), 0);
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+	const stocks = ({ rules, words }, start) => namesIn(words.items).map((item) => [item, rules.stock(start, item)]);
+	const [cell] = layouts.cell;
+	const [clot] = layouts.clot;
+	const tools = { torch: 'ready', wrench: 'ready' };
+	assert.deepEqual(Object.fromEntries(stocks(games.cell, cell)), {
+		thread: 'ready',
+		sack: 'ready',
+		paste: 2,
+		water: 2,
+		...tools,
+	});
+	assert.deepEqual(Object.fromEntries(stocks(games.clot, clot)), { lump: 2, clay: 1, moss: 1, ...tools });
+
+	const { rules } = games.cell;
+	const spent = after(games.cell, cell, 'paste>HOLDING paste>OTHER water>ring water>ring');
+	assert.equal(rules.stock(spent, 'paste'), 0);
+	assert.throws(() => rules.act(spent, { use: 'paste', on: 'ring' }), /impossible/);
+	assert.throws(() => rules.act(spent, { use: 'water', on: 'ring' }), /impossible/);
+	for (const item of /** @type {const} */ (['lump', 'clay', 'moss'])) {
+		assert.throws(() => games.clot.rules.act({ ...clot, [item]: 0 }, { use: item, on: 'clot' }), /impossible/);
+	}
+	assert.equal(rules.stock(after(games.cell, cell, 'thread>hook sack>end'), 'sack'), 'in use');
 });
 
 test('the shuffle deals every layout, and always the same supplies', () => {
-  const roots = new Set(), roles = new Set();
-  for (let seed = 1; seed <= 200; seed++) {
-    const cell = newState('cell', seeded(seed * 7919)), clot = newState('clot', seeded(seed * 7919));
-    roots.add(cell.root); roles.add(JSON.stringify(clot.role));
-    assert.deepEqual([cell.paste, cell.water, clot.lump, clot.clay, clot.moss], [2, 2, 2, 1, 1]);
-  }
-  assert.equal(roots.size, 5); assert.equal(roles.size, 6);
+	const dealt = { cell: new Set(), clot: new Set() };
+	for (let seed = 1; seed <= 200; seed++) {
+		const cell = games.cell.rules.start(seeded(seed * 7919));
+		const clot = games.clot.rules.start(seeded(seed * 7919));
+		dealt.cell.add(cell.holding);
+		dealt.clot.add(JSON.stringify(clot.jobs));
+		assert.deepEqual({ ...cell, holding: 'top' }, { ...layouts.cell[0], holding: 'top' });
+		assert.deepEqual({ ...clot, jobs: layouts.clot[0].jobs }, layouts.clot[0]);
+	}
+	assert.equal(dealt.cell.size, 5);
+	assert.equal(dealt.clot.size, 6);
 });
 
 // Every word the player can read, written out for review. After changing words on purpose: npm run words
+/** @template {AnyKind} K @param {string} room @param {Playable<K>} game @param {K['now']} start @param {readonly Row[]} rows */
+function transcript(room, game, start, rows) {
+	const { rules } = game;
+	/** @param {K['now']} now */
+	const situation = (now) => [
+		...rules.spots(now).flatMap((spot) => {
+			const words = rules.look(now, spot);
+			return words === rules.look(start, spot) ? [] : `  look ${spot}: ${words}`;
+		}),
+		...rules.hint(now).map((hint, level) => `  hint ${level + 1}: ${hint}`),
+	];
+	return [
+		`## ${room}: start`,
+		...situation(start),
+		...rows.flatMap(([moves]) => {
+			const result = play(game, start, moves);
+			const { tried, effect, spent } = result.said;
+			const told = `${tried}. ${effect}${spent ? ` [${spent}]` : ''}`;
+			return [`## ${room}: ${moves}`, told, ...('now' in result ? situation(result.now) : [])];
+		}),
+	];
+}
+
 test('captions, looks and hints read as reviewed', () => {
-  const file = new URL('./transcript.SPOILERS.txt', import.meta.url), /** @type {string[]} */ lines = [], start = { cell: layouts.cell[2], clot: layouts.clot[2] };
-  for (const room of ROOMS) for (const [moves] of [/** @type {const} */ (['', {}]), ...scenarios[room]]) {
-    const { state, tried, effect, spent } = play(start[room], moves);
-    lines.push(`## ${room}: ${moves || 'start'}`);
-    if (moves) lines.push(`${tried}. ${effect}${spent ? ` [${spent}]` : ''}`);
-    for (const spot of spots(state)) { const words = look(state, spot); if (words !== look(start[room], spot)) lines.push(`  look ${spot}: ${words}`); }
-    if (!state.done) for (const level of [0, 1, 2]) lines.push(`  hint ${level + 1}: ${hint(state, level)}`);
-  }
-  const now = lines.join('\n') + '\n';
-  if (process.env.UPDATE_WORDS) writeFileSync(file, now);
-  assert.equal(now, readFileSync(file, 'utf8'), 'the words changed');
+	const file = new URL('./transcript.SPOILERS.txt', import.meta.url);
+	const lines = [
+		...transcript('cell', games.cell, layouts.cell[2], scenarios.cell),
+		...transcript('clot', games.clot, layouts.clot[2], scenarios.clot),
+	];
+	const now = lines.join('\n') + '\n';
+	if (process.env.UPDATE_WORDS) writeFileSync(file, now);
+	assert.equal(now, readFileSync(file, 'utf8'), 'the words changed');
 });
