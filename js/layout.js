@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { around } from './air.js';
 import { approach, liveliness } from './motion.js';
 import { clamp, ease, vec } from './shape.js';
-/** @import { Bars } from './stage.js' */
+/** @typedef {{ top: number, bottom: number }} Bars */
 
 const ROOM = { height: 3.1, width: { wide: 5.4, tall: 4.3 } };
 

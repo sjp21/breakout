@@ -3,6 +3,7 @@ import { glow } from './light.js';
 import { FLOOR_Y, MIDDLE_Y } from './places.js';
 import { Tissue, dripstone, relief } from './rock.js';
 import { clamp, fbm, mesh, noise, reshape, rough, vec } from './shape.js';
+/** @import { Air } from './air.js' */
 /** @import { Triple } from './shape.js' */
 
 /**
@@ -13,6 +14,7 @@ import { clamp, fbm, mesh, noise, reshape, rough, vec } from './shape.js';
  */
 
 const DOORWAY = 2.25;
+const DIM = 14;
 
 function tunnel(
 	/** @type {{ width: number, height: number, from: number, to: number, around: number, along: number, bumps: number }} */ size,
@@ -100,6 +102,10 @@ function ceiling(stone, { seed, noStoneAbove }) {
 }
 
 export class Cave {
+	#glowing;
+	#beyond;
+	#isOpen = false;
+
 	/** @param {Setting} setting */
 	constructor(setting) {
 		const { seed, wall, rim } = setting;
@@ -130,24 +136,45 @@ export class Cave {
 		for (const o of doorway) o.position.y = MIDDLE_Y;
 		this.object.add(...doorway);
 
-		this.glowing = new THREE.MeshStandardMaterial({ color: '#0b2a2a', emissive: setting.glow, roughness: 0.4 });
-		this.object.add(glowingRoots(this.glowing, seed));
+		this.#glowing = new THREE.MeshStandardMaterial({ color: '#0b2a2a', emissive: setting.glow, roughness: 0.4 });
+		this.object.add(glowingRoots(this.#glowing, seed));
 		this.object.add(ceiling(Object.assign(stone.clone(), { side: THREE.FrontSide }), setting));
 
-		this.beyond = glow(setting.glow, 14, vec(0, 0.2, -4), 9);
+		this.#beyond = glow(setting.glow, DIM, vec(0, 0.2, -4), 9);
 		this.object.add(
 			glow(setting.glow, 16, vec(4.6, 1.6, 1.4), 11),
 			glow(setting.glow, 11, vec(-4.9, 1.9, 0.6), 9),
 			glow('#7a5cff', 14, vec(0.5, 2.9, 5), 11),
-			this.beyond,
+			this.#beyond,
 			glow('#ffe3c4', 9, vec(setting.fillLight.traveler, 1.6, 6.2), 5.5),
 			glow(setting.glow, 7, vec(setting.fillLight.wall, 0.6, 2), 3.5),
 		);
 	}
 
-	/** @param {number} time */
-	frame(time) {
-		this.glowing.emissiveIntensity = 0.8 + breath(time) * 0.25;
+	openDoorway(brightness = DIM) {
+		this.#isOpen = true;
+		this.#beyond.intensity = brightness;
+	}
+
+	/** @param {number} time @param {Pick<Air, 'dust'>} air */
+	frame(time, air) {
+		this.#glowing.emissiveIntensity = 0.8 + breath(time) * 0.25;
+		if (this.#isOpen) for (let i = 0; i < 3; i++) this.#gust(air);
+	}
+
+	/** @param {Pick<Air, 'dust'>} air */
+	#gust({ dust }) {
+		const angle = Math.random() * 6.283;
+		const r = Math.random() * 1.9;
+		dust.emit({
+			at: [Math.cos(angle) * r, Math.sin(angle) * r + MIDDLE_Y, -0.5],
+			speed: [Math.cos(angle) * 0.5, Math.sin(angle) * 0.5, 3 + Math.random() * 2],
+			life: 1.1,
+			size: { from: 0.02, to: 0.03 },
+			alpha: 0.4,
+			color: [0.6, 0.7, 0.66],
+			drag: 0.6,
+		});
 	}
 }
 

@@ -5,7 +5,7 @@ import type { Stage } from './stage.js';
 
 declare global {
 	var game: {
-		readonly stage: Stage;
+		readonly stage: Stage['forTests'];
 		readonly busy: boolean;
 		readonly saved: Saved<RoomName> | null;
 		readonly now: Facts | null;

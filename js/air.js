@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { FLOOR_Y, MIDDLE_Y } from './places.js';
+import { FLOOR_Y } from './places.js';
 /** @import { Triple } from './shape.js' */
 
 /**
@@ -100,11 +100,6 @@ export class Air {
 		this.dust = new Pool(700, THREE.NormalBlending);
 		this.sparks.object.name = 'sparks';
 		this.dust.object.name = 'dust';
-		this.windy = false;
-	}
-
-	enter() {
-		this.windy = false;
 	}
 
 	/** @param {number} pixelsPerUnit */
@@ -142,7 +137,6 @@ export class Air {
 	/** @param {number} seconds */
 	frame(seconds) {
 		if (Math.random() < seconds * 14) this.#mote();
-		if (this.windy) for (let i = 0; i < 3; i++) this.#gust();
 		this.sparks.frame(seconds);
 		this.dust.frame(seconds);
 	}
@@ -156,20 +150,6 @@ export class Air {
 			alpha: 0.55,
 			color: [1, 0.9, 0.75],
 			drag: 0,
-		});
-	}
-
-	#gust() {
-		const angle = Math.random() * 6.283;
-		const r = Math.random() * 1.9;
-		this.dust.emit({
-			at: [Math.cos(angle) * r, Math.sin(angle) * r + MIDDLE_Y, -0.5],
-			speed: [Math.cos(angle) * 0.5, Math.sin(angle) * 0.5, 3 + Math.random() * 2],
-			life: 1.1,
-			size: { from: 0.02, to: 0.03 },
-			alpha: 0.4,
-			color: [0.6, 0.7, 0.66],
-			drag: 0.6,
 		});
 	}
 }

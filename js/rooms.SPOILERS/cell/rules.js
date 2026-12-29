@@ -1,7 +1,7 @@
-import { namesIn, pick } from '../../lists.js';
+import { namesIn } from '../../lists.js';
 import { capitalized, cleared, covered, oneLess, referee, tell, usedOn } from '../../turn.js';
 import { words } from './words.js';
-/** @import { Frozen, Move, Rules } from '../../room.ts' */
+/** @import { Frozen, Left, Move, Rules } from '../../room.ts' */
 /** @import { Outcome } from '../../turn.js' */
 /** @import { Cell, CellKind, Piece, Rig, Root, RootCondition } from './cell.ts' */
 
@@ -46,7 +46,8 @@ export const strained = (now) => heated(now) || pulling(now);
 export const taut = (now) => strained(now) && !loose(now);
 
 /** @param {Cell} now */
-const pasteLeft = ({ roots }) => DABS - ROOTS.filter((root) => roots[root] !== 'whole').length;
+const pasteLeft = ({ roots }) =>
+	ROOTS.filter((root) => roots[root] !== 'whole').reduce((/** @type {Left} */ left) => oneLess(left), DABS);
 
 /** @param {Cell} now */
 function endHangs(now) {
@@ -460,18 +461,17 @@ const act = referee(
 
 /** @type {Rules<CellKind>} */
 export const rules = {
-	start: (random) => ({
-		holding: pick(ROOTS, random),
+	starts: ROOTS.map((holding) => ({
+		holding,
 		roots: WHOLE,
 		rig: { sack: 'tray', ring: false, hook: false, cleat: false, hot: false },
 		water: 2,
 		piece: 'bare',
-	}),
+	})),
 	spots,
 	stock,
 	act,
 	takeBack,
 	look,
 	hint,
-	gist: ({ piece, ...rest }) => rest,
 };

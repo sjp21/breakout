@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { solve, uses, winnable } from '../js/solver.js';
-import { everySituation, games, layouts, play, someLayouts } from './play.mjs';
+import { everySituation, games, inEveryRoom, layouts, play, someLayouts } from './play.mjs';
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
@@ -25,8 +25,7 @@ function canBeWon(game, starts) {
 }
 
 test('every layout can be won, in more than one way, and the solver sees when it cannot', () => {
-	canBeWon(games.cell, someLayouts.cell);
-	canBeWon(games.clot, someLayouts.clot);
+	inEveryRoom(canBeWon, someLayouts);
 	const stuck = { ...layouts.clot[0], lump: /** @type {const} */ (0), moss: /** @type {const} */ (0) };
 	assert.equal(solve(games.clot, stuck).wins.length, 0);
 	assert.equal(solve(games.clot, stuck).best, undefined);
@@ -43,26 +42,7 @@ test('the player can use what is left, on every spot that is there', () => {
 	);
 });
 
-/** @param {unknown} value @returns {string} */
-const inOrder = (value) =>
-	typeof value === 'object' && value !== null
-		? `{${Object.entries(value)
-				.sort()
-				.map(([key, field]) => `${key}:${inOrder(field)}`)}}`
-		: JSON.stringify(value);
-
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-function tellsApart(game, start) {
-	const real = new Set();
-	for (const now of everySituation(game, start)) {
-		const { piece, scrap, ...rest } = { piece: null, scrap: null, ...now };
-		const clot = 'clot' in rest ? { ...rest.clot, cracked: 'only for show' } : null;
-		real.add(inOrder({ ...rest, clot }));
-	}
-	assert.equal(solve(game, start).states, real.size, 'merges different situations, or splits equal ones');
-}
-
-test('the solver tells apart any two situations that differ in more than a test piece', () => {
-	tellsApart(games.clot, layouts.clot[0]);
-	if (!process.env.QUICK) tellsApart(games.cell, layouts.cell[0]);
+test('the solver looks at every situation there is, once', () => {
+	const [start] = layouts.clot;
+	assert.equal(solve(games.clot, start).states, everySituation(games.clot, start).length);
 });

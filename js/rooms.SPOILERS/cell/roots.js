@@ -4,7 +4,7 @@ import { MIDDLE_Y } from '../../places.js';
 import { relief } from '../../rock.js';
 import { clamp, ease, mesh, noise, rough, vec } from '../../shape.js';
 import { sound } from '../../sound.js';
-/** @import { Motion } from '../../motion.js' */
+/** @import { StageSet } from '../../room.ts' */
 /** @import { RootCondition } from './cell.ts' */
 
 export const BARK = '#7a6340';
@@ -22,7 +22,7 @@ export class Cut {
 	heat = 0;
 	#motion;
 
-	/** @param {Motion} motion */
+	/** @param {StageSet['motion']} motion */
 	constructor(motion) {
 		this.#motion = motion;
 	}
@@ -88,7 +88,7 @@ export class RootModel {
 	#seed;
 	#looks = new Looks();
 
-	/** @param {{ name: string, degrees: number, seed: number, condition: RootCondition }} root @param {Motion} motion */
+	/** @param {{ name: string, degrees: number, seed: number, condition: RootCondition }} root @param {StageSet['motion']} motion */
 	constructor({ name, degrees, seed, condition }, motion) {
 		this.#angle = (degrees * Math.PI) / 180;
 		this.#seed = seed;

@@ -1,8 +1,10 @@
-import type { Vector3 } from 'three';
-import type { Hands } from './hands.js';
-import type { Setting } from './cave.js';
+import type { Object3D, Vector3 } from 'three';
+import type { Air } from './air.js';
+import type { Cave, Setting } from './cave.js';
+import type { Flame, Hands } from './hands.js';
+import type { View } from './layout.js';
+import type { How, Motion } from './motion.js';
 import type { Prop } from './props.js';
-import type { StageSet } from './stage.js';
 
 /** What survives being saved and loaded. A Map or a class would silently lose what it holds. */
 type Plain = string | number | boolean | readonly Plain[] | Facts;
@@ -11,11 +13,11 @@ export type Facts = { readonly [name: string]: Plain };
 export type Kind = { now: Facts; item: string; spot: string; event: string; ending: string };
 
 export type Frozen<T> = T extends object ? { readonly [K in keyof T]: Frozen<T[K]> } : T;
-export type AllNames<T extends string> = { includes(name: string): name is T } & readonly T[];
 
 export type Said = { readonly tried: string; readonly effect: string; readonly spent: string | null };
 
-export type Stock = 'ready' | 'in use' | number;
+export type Left = 0 | 1 | 2;
+export type Stock = 'ready' | 'in use' | Left;
 
 export type Use<K extends Kind> = { readonly use: K['item']; readonly on: K['spot'] };
 export type Take<K extends Kind> = { readonly take: K['item']; readonly from: K['spot'] };
@@ -33,7 +35,8 @@ export type Escaped<K extends Kind> = {
 export type Result<K extends Kind> = Carried<K> | Escaped<K>;
 
 export type Rules<K extends Kind> = {
-	start(random: () => number): K['now'];
+	/** Every situation the room can begin with. A saved game that began in any other is not opened. */
+	readonly starts: readonly K['now'][];
 	spots(now: K['now']): readonly K['spot'][];
 	stock(now: K['now'], item: K['item']): Stock;
 	/** Throws when the player couldn't make this move. */
@@ -42,8 +45,6 @@ export type Rules<K extends Kind> = {
 	look(now: K['now'], spot: K['spot']): string;
 	/** Three levels: something you have seen, then which thing matters, then the step. */
 	hint(now: K['now']): readonly [string, string, string];
-	/** The part of a situation that can decide the outcome. The solver treats situations with the same gist as one. */
-	gist(now: K['now']): Facts;
 };
 
 export type Words<K extends Kind> = {
@@ -60,13 +61,26 @@ export type Words<K extends Kind> = {
 	readonly files: readonly { readonly title: string; readonly text: string }[];
 };
 
-export type How = 'at once' | 'moving';
+type Particles = { readonly [P in 'sparks' | 'dust']: Pick<Air[P], 'emit' | 'burst'> };
+
+/** What a room may do on the stage. */
+export type StageSet = {
+	readonly world: { add(...things: Object3D[]): void };
+	readonly motion: Pick<Motion, 'spring' | 'tween' | 'wait'>;
+	readonly air: Pick<Air, 'puff' | 'grit'> & Particles;
+	readonly view: Pick<View, 'shake'>;
+	readonly flame: Pick<Flame, 'burning'>;
+	readonly cave: Pick<Cave, 'openDoorway'>;
+};
+
+/** The hands while a room uses them. The stage brings them there and puts them away. */
+export type RoomHands<K extends Kind> = Omit<Hands<K>, 'reach' | 'end'>;
 
 export type Scene<K extends Kind> = {
 	/** Draws any situation by itself. An animation may only end where show() would have put things. */
 	show(now: K['now'], how: How): void;
-	readonly play: { readonly [E in K['event']]: (hands: Hands<K>, now: K['now']) => Promise<void> };
-	readonly escape: { readonly [E in K['ending']]: (hands: Hands<K>) => Promise<void> };
+	readonly play: { readonly [E in K['event']]: (hands: RoomHands<K>, now: K['now']) => Promise<void> };
+	readonly escape: { readonly [E in K['ending']]: (hands: RoomHands<K>) => Promise<void> };
 	frame(seconds: number, time: number): void;
 	readonly at: { readonly [S in K['spot']]: () => Vector3 };
 	worksAt(move: Move<K>): Vector3;

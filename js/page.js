@@ -1,5 +1,3 @@
-/** @import { Bars } from './stage.js' */
-
 /** @param {string} id */
 export function $(id) {
 	const element = document.getElementById(id);
@@ -40,7 +38,6 @@ export function list(lines) {
 
 const CAPTION_RESERVE = 70;
 
-/** @returns {Bars} */
 export function bars() {
 	const caption = $('cap').getBoundingClientRect();
 	const tray = $('tray').getBoundingClientRect();

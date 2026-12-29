@@ -1,4 +1,4 @@
-import type { Frozen } from '../../room.ts';
+import type { Frozen, Left } from '../../room.ts';
 
 export type Vein = 'vc' | 'vl' | 'vr';
 export type Placed = 'nothing' | 'lump' | 'clay';
@@ -16,7 +16,7 @@ type Solid = { is: 'frozen'; cracked: boolean; on: 'nothing' | 'clay' };
 type Flow = { supply: Open; clot: Soft } | { supply: Blocked; clot: Soft | Solid };
 
 export type Clot = Frozen<
-	{ jobs: Jobs; drain: Side; flutter: Side; lump: 0 | 1 | 2; clay: 0 | 1; moss: 0 | 1; scrap: Scrap } & Flow
+	{ jobs: Jobs; drain: Side; flutter: Side; lump: Left; clay: 0 | 1; moss: 0 | 1; scrap: Scrap } & Flow
 >;
 
 export type ClotKind = {

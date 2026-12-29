@@ -206,7 +206,8 @@ export class Table {
 
 	/** @param {string} item @param {string} spot */
 	async use(item, spot) {
-		const use = uses(this.#room, this.#game.now).find(({ use, on }) => use === item && on === spot);
+		const possible = this.isOver ? [] : uses(this.#room, this.#game.now);
+		const use = possible.find(({ use, on }) => use === item && on === spot);
 		if (!use) throw Error(`the player can't use ${item} on ${spot} now`);
 		await this.#move(use);
 	}
@@ -216,12 +217,11 @@ export class Table {
 		if (this.#busy) return;
 		this.#busy = true;
 		this.#explain(null);
-		const turn = this.#game.turn(move);
-		const { result } = turn;
+		const result = this.#room.rules.act(this.#game.now, move);
 		this.#computer.say({ tried: result.said.tried, effect: '…', spent: null });
 		this.draw();
 		await this.#scene.play(move, result);
-		this.#game.make(turn);
+		this.#game.make(move);
 		this.#busy = false;
 		const ranOut = this.#held !== null && !isAvailable(this.#room.rules.stock(this.#game.now, this.#held));
 		if (ranOut) this.#held = null;

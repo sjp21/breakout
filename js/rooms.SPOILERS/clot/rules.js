@@ -1,4 +1,4 @@
-import { namesIn, pick } from '../../lists.js';
+import { namesIn } from '../../lists.js';
 import { capitalized, cleared, covered, oneLess, referee, tell, usedOn } from '../../turn.js';
 import { veins, words } from './words.js';
 /** @import { Result, Rules } from '../../room.ts' */
@@ -14,20 +14,14 @@ import { veins, words } from './words.js';
 export const VEINS = namesIn(veins);
 export const SPOTS = namesIn(words.spots);
 
-/** @type {readonly (readonly Jobs[])[]} */
-const DEALS_BY_JOB_OF_RIGHT_VEIN = [
-	[
-		{ supply: 'vr', drain: 'vc', flutter: 'vl' },
-		{ supply: 'vr', drain: 'vl', flutter: 'vc' },
-	],
-	[
-		{ supply: 'vl', drain: 'vr', flutter: 'vc' },
-		{ supply: 'vc', drain: 'vr', flutter: 'vl' },
-	],
-	[
-		{ supply: 'vl', drain: 'vc', flutter: 'vr' },
-		{ supply: 'vc', drain: 'vl', flutter: 'vr' },
-	],
+/** @type {readonly Jobs[]} */
+const DEALS = [
+	{ supply: 'vr', drain: 'vc', flutter: 'vl' },
+	{ supply: 'vr', drain: 'vl', flutter: 'vc' },
+	{ supply: 'vl', drain: 'vr', flutter: 'vc' },
+	{ supply: 'vc', drain: 'vr', flutter: 'vl' },
+	{ supply: 'vl', drain: 'vc', flutter: 'vr' },
+	{ supply: 'vc', drain: 'vl', flutter: 'vr' },
 ];
 
 const MOSSY = /** @type {const} */ ({ is: 'full of moss' });
@@ -390,8 +384,8 @@ const act = referee(
 
 /** @type {Rules<ClotKind>} */
 export const rules = {
-	start: (random) => ({
-		jobs: pick(pick(DEALS_BY_JOB_OF_RIGHT_VEIN, random), random),
+	starts: DEALS.map((jobs) => ({
+		jobs,
 		supply: { is: 'open', on: 'nothing' },
 		drain: { is: 'open', on: 'nothing' },
 		flutter: { is: 'open', on: 'nothing' },
@@ -400,12 +394,11 @@ export const rules = {
 		clay: 1,
 		moss: 1,
 		scrap: 'bare',
-	}),
+	})),
 	spots,
 	stock,
 	act,
 	takeBack,
 	look,
 	hint,
-	gist: ({ scrap, clot: { is, on: thing }, ...rest }) => ({ ...rest, clot: { is, on: thing } }),
 };

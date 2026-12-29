@@ -3,10 +3,12 @@ import { glow } from './light.js';
 import { discardButMaterials, ease, vec } from './shape.js';
 import { sound } from './sound.js';
 /** @import * as THREE from 'three' */
-/** @import { Kind } from './room.ts' */
+/** @import { Air } from './air.js' */
+/** @import { View } from './layout.js' */
+/** @import { Motion } from './motion.js' */
 /** @import { Prop } from './props.js' */
-/** @import { StageSet } from './stage.js' */
 /** @import { Triple } from './shape.js' */
+/** @import { Traveler } from './traveler.js' */
 
 export class Flame {
 	/** @type {{ from: () => THREE.Vector3, to: THREE.Vector3 } | null} */
@@ -28,7 +30,7 @@ export class Flame {
 		sound('torchOff');
 	}
 
-	/** @param {number} seconds @param {StageSet['air']} air */
+	/** @param {number} seconds @param {Air} air */
 	frame(seconds, { sparks }) {
 		if (!this.#jet) {
 			this.light.intensity *= Math.exp(-seconds * 9);
@@ -66,16 +68,19 @@ export class Flame {
 	}
 }
 
-/** @template {Kind} K */
+/** @template {{ item: string, spot: string }} K */
 export class Hands {
 	#set;
+	#object;
+	#worksAt;
 	#home;
 	#goal;
 	/** @type {Triple} */
 	#turn;
 
 	/**
-	 * @param {StageSet} set @param {Prop} prop
+	 * @param {{ world: THREE.Group, motion: Motion, air: Air, view: View, flame: Flame, traveler: Traveler }} set
+	 * @param {Prop} prop
 	 * @param {{ item: K['item'], spot: K['spot'], spotAt: THREE.Vector3, worksAt: THREE.Vector3 }} move
 	 */
 	constructor(set, prop, { item, spot, spotAt, worksAt }) {
@@ -83,14 +88,14 @@ export class Hands {
 		this.item = item;
 		this.spot = spot;
 		this.spotAt = spotAt;
-		this.worksAt = worksAt;
+		this.#worksAt = worksAt;
 		const [x, y, z] = prop.grip.turn;
 		this.#turn = [x, prop.grip.mirrors && set.traveler.side === 'right' ? -y : y, z];
 		this.#home = set.traveler.handAt;
 		this.#goal = worksAt.clone().add(vec(...prop.grip.offset));
-		this.object = prop.model();
-		this.object.scale.setScalar(0.75);
-		set.world.add(this.object);
+		this.#object = prop.model();
+		this.#object.scale.setScalar(0.75);
+		set.world.add(this.#object);
 	}
 
 	/** @param {THREE.Vector3} from @param {THREE.Vector3} to @param {number} seconds */
@@ -99,8 +104,8 @@ export class Hands {
 		return this.#set.motion.tween(seconds, (t) => {
 			const k = ease(t);
 			const lift = Math.sin(Math.PI * k) * 0.5;
-			this.object.position.lerpVectors(from, to, k).addScaledVector(vec(0, 0.5, 0.9), lift);
-			this.object.rotation.set(x, y, z + (1 - k) * 0.4);
+			this.#object.position.lerpVectors(from, to, k).addScaledVector(vec(0, 0.5, 0.9), lift);
+			this.#object.rotation.set(x, y, z + (1 - k) * 0.4);
 		});
 	}
 
@@ -117,22 +122,27 @@ export class Hands {
 	}
 
 	hide() {
-		this.object.visible = false;
+		this.#object.visible = false;
+	}
+
+	/** @param {THREE.Vector3} point */
+	moveTo(point) {
+		this.#object.position.copy(point);
 	}
 
 	/** @param {Triple} by */
 	shift(...by) {
-		this.object.position.copy(this.#goal).add(vec(...by));
+		this.moveTo(this.#goal.clone().add(vec(...by)));
 	}
 
 	/** @param {number} angle */
 	twist(angle) {
-		this.object.rotation.z = this.#turn[2] + angle;
+		this.#object.rotation.z = this.#turn[2] + angle;
 	}
 
 	/** @param {number} seconds @param {(t: number) => void} [draw] */
 	async torch(seconds, draw = () => {}) {
-		this.#set.flame.start(() => this.object.localToWorld(vec(0, 0, 0)), this.spotAt);
+		this.#set.flame.start(() => this.#object.localToWorld(vec(0, 0, 0)), this.spotAt);
 		await this.#set.motion.tween(seconds, draw);
 		this.#set.flame.stop();
 	}
@@ -149,13 +159,13 @@ export class Hands {
 	/** @param {THREE.Vector3} mouth */
 	async pour(mouth) {
 		sound('pour');
-		const lip = this.worksAt.clone().add(vec(0, 0.5, 0.03));
+		const lip = this.#worksAt.clone().add(vec(0, 0.5, 0.03));
 		await this.#set.motion.tween(1.25, (t) => {
 			const tip = Math.min(1, t * 5) * Math.min(1, (1 - t) * 6);
 			this.shift(0, 0, 0);
 			this.twist(-tip * 2.1);
-			const mouthAt = this.object.localToWorld(mouth.clone());
-			this.object.position.addScaledVector(lip.clone().sub(mouthAt), tip);
+			const mouthAt = this.#object.localToWorld(mouth.clone());
+			this.#object.position.addScaledVector(lip.clone().sub(mouthAt), tip);
 			if (tip >= 0.75) this.#splash(lip, t > 0.35);
 		});
 	}
@@ -178,7 +188,7 @@ export class Hands {
 		if (!landed) return;
 		for (let i = 0; i < 2; i++) {
 			dust.emit({
-				at: [this.worksAt.x + around(0.12), this.worksAt.y + 0.03, this.worksAt.z + 0.05],
+				at: [this.#worksAt.x + around(0.12), this.#worksAt.y + 0.03, this.#worksAt.z + 0.05],
 				speed: [around(1.3), 0.5 + Math.random() * 0.7, Math.random() * 0.7],
 				gravity: 6,
 				life: 0.7,
@@ -190,11 +200,11 @@ export class Hands {
 	}
 
 	async swing() {
-		const turn = this.object.rotation.z;
+		const turn = this.#object.rotation.z;
 		await this.#set.motion.tween(0.32, (t) => {
 			const back = t < 0.55;
-			this.object.rotation.z = turn + (back ? t * 1.6 : (1 - t) * 1.9 - 0.4);
-			this.object.position.z = this.#goal.z + (back ? t * 0.7 : (1 - t) * 0.8 - 0.16);
+			this.#object.rotation.z = turn + (back ? t * 1.6 : (1 - t) * 1.9 - 0.4);
+			this.#object.position.z = this.#goal.z + (back ? t * 0.7 : (1 - t) * 0.8 - 0.16);
 		});
 		this.bang(0.06);
 	}
@@ -231,7 +241,7 @@ export class Hands {
 	}
 
 	end() {
-		discardButMaterials(this.object);
+		discardButMaterials(this.#object);
 		this.#set.view.unwatch();
 		this.#set.traveler.rest();
 	}

@@ -5,7 +5,7 @@ import { namesIn } from '../js/lists.js';
 import { ROOTS, heated, loose, pulling, soaked, taut, tied } from '../js/rooms.SPOILERS/cell/rules.js';
 import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
 import { uses } from '../js/solver.js';
-import { after, everyMove, everySituation, games, isTestPiece, layouts, place } from './play.mjs';
+import { after, everyMove, everySituation, games, inEveryRoom, isTestPiece, layouts, place } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
 /** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
@@ -66,8 +66,44 @@ function keepsPromises(game, start) {
 }
 
 test('every move in every situation keeps the promises made to the player', () => {
-	keepsPromises(games.cell, cell);
-	keepsPromises(games.clot, clot);
+	inEveryRoom((game, [start]) => keepsPromises(game, start));
+});
+
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+function losesNoSupplies(game, start) {
+	const { rules, words } = game;
+	const supplies = namesIn(words.items).filter((item) => typeof rules.stock(start, item) === 'number');
+	/** @param {K['now']} now @param {K['spot']} spot */
+	const lying = (now, spot) => {
+		const back = rules.takeBack(now, spot);
+		return back && 'take' in back && supplies.includes(back.take) ? back.take : null;
+	};
+	/** @param {K['now']} now */
+	const owned = (now) => {
+		const all = rules.spots(now).map((spot) => lying(now, spot));
+		return supplies.map((item) => Number(rules.stock(now, item)) + all.filter((thing) => thing === item).length);
+	};
+	for (const { before, move, result } of everyMove(game, start)) {
+		if ('ending' in result) continue;
+		const { now, said } = result;
+		const placed = lying(now, move.on) === move.use;
+		const usedUp = said.spent && !placed ? (lying(before, move.on) ?? move.use) : null;
+		const left = owned(before).map((count, i) => count - Number(supplies[i] === usedUp));
+		same(owned(now), left, `${move.use} on ${move.on}: supplies appeared or vanished`);
+	}
+	for (const now of everySituation(game, start)) {
+		for (const from of rules.spots(now)) {
+			const take = lying(now, from);
+			if (!take) continue;
+			const result = rules.act(now, { take, from });
+			assert('now' in result);
+			same(owned(result.now), owned(now), `${take} from ${from}: supplies appeared or vanished`);
+		}
+	}
+}
+
+test('a supply is in the tray, lying where it was put, or used up, and the player was told', () => {
+	inEveryRoom((game, [start]) => losesNoSupplies(game, start));
 });
 
 test('you can point at exactly the things that are there', () => {
@@ -108,6 +144,7 @@ test('what the clot shows about its veins always agrees with what the player has
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 function takesBack(game, start) {
 	const { rules } = game;
+	let checked = 0;
 	for (const { before, move, result } of everyMove(game, start)) {
 		if ('ending' in result) continue;
 		const { event, now } = result;
@@ -119,6 +156,7 @@ function takesBack(game, start) {
 		const back = rules.takeBack(now, spot);
 		assert(back, `can't take back ${move.use} from ${spot}`);
 		assert.equal('take' in back ? back.take : back.use, move.use);
+		checked++;
 		const undone = rules.act(now, back);
 		assert('now' in undone && undone.said.tried && undone.said.effect);
 		assert.equal(undone.event, event === 'tie' ? 'tie' : 'take');
@@ -127,11 +165,11 @@ function takesBack(game, start) {
 			same(lasting(undone.now), lasting(before), `taking back ${move.use} left a trace`);
 		}
 	}
+	assert(checked, `nothing was placed in ${game.words.title}`);
 }
 
 test('anything placed can be taken back, and nothing else can', () => {
-	takesBack(games.cell, cell);
-	takesBack(games.clot, clot);
+	inEveryRoom((game, [start]) => takesBack(game, start));
 
 	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves @param {string[]} spots */
 	const nothing = (game, start, moves, ...spots) => {
@@ -177,6 +215,5 @@ test('moves the player cannot make are refused', () => {
 			}
 		}
 	};
-	refuses(games.cell, cell, scenarios.cell);
-	refuses(games.clot, clot, scenarios.clot);
+	inEveryRoom((game, [start], name) => refuses(game, start, scenarios[name]));
 });

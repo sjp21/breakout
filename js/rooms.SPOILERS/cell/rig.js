@@ -4,8 +4,8 @@ import { FLOOR_Y } from '../../places.js';
 import { clamp, curve, discardButMaterials, mesh, vec } from '../../shape.js';
 import { PEBBLE, THREAD, pebbleSack } from './props.js';
 import { heated, soaked, strained, tied } from './rules.js';
-/** @import { How } from '../../room.ts' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { How } from '../../motion.js' */
+/** @import { StageSet } from '../../room.ts' */
 /** @import { Cell } from './cell.ts' */
 
 export const HOOK = vec(2.95, 1.75, 1.5);

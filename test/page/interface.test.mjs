@@ -1,14 +1,15 @@
 // Plays the real page the way a player does, through its buttons, and checks what the player sees.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
+import { namesIn } from '../../js/lists.js';
 import { ROOTS } from '../../js/rooms.SPOILERS/cell/rules.js';
-import { solve, winnable } from '../../js/solver.js';
-import { after as situationAfter, everyMove, games, layouts, play } from '../play.mjs';
+import { winnable } from '../../js/solver.js';
+import { after as situationAfter, everyMove, games, layouts, play, shortestWayOut } from '../play.mjs';
 import { open } from './page.mjs';
 /** @import { Particle } from '../../js/air.js' */
 /** @import { Cell } from '../../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot } from '../../js/rooms.SPOILERS/clot/clot.ts' */
-/** @import { RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
+/** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
 
 /** @type {Awaited<ReturnType<typeof open>>} */ let game;
 /** @type {import('playwright').Page} */ let page;
@@ -28,9 +29,9 @@ const press = (id) => page.evaluate((id) => tap(id), id);
 const situation = () => page.evaluate(() => window.game.now);
 /** @param {Cell | Clot} now @returns {RoomName} */
 const roomOf = (now) => ('holding' in now ? 'cell' : 'clot');
-/** @param {Cell | Clot} now */
-async function begin(now) {
-	await page.evaluate(({ room, now }) => window.game.begin(room, now), { room: roomOf(now), now });
+/** @param {Kinds[RoomName]['now']} now */
+async function begin(now, room = roomOf(now)) {
+	await page.evaluate(({ room, now }) => window.game.begin(room, now), { room, now });
 	if (await page.locator('#ship').isVisible()) await press('close');
 }
 /** @returns {Promise<void>} */
@@ -76,13 +77,8 @@ const spotsOutOfReach = () =>
 			return top?.closest('.sp') === spot ? [] : [spot.id];
 		}),
 	);
-/** @param {RoomName} room @param {object} now */
-function shortest(room, now) {
-	const { best } =
-		room === 'cell' ? solve(games.cell, /** @type {Cell} */ (now)) : solve(games.clot, /** @type {Clot} */ (now));
-	assert(best);
-	return best;
-}
+/** @template {RoomName} N @param {N} room @param {object} now */
+const shortest = (room, now) => shortestWayOut(games[room], /** @type {Kinds[N]['now']} */ (now));
 const counts = () =>
 	page
 		.locator('.it')
@@ -176,6 +172,22 @@ describe('the page', () => {
 		assert.equal(spots, 0);
 		await finish();
 		assert.deepEqual(await situation(), told(cell, `paste>${cell.holding}`).now);
+	});
+
+	test('a move counts only once it has been seen, so leaving in the middle of one saves the game without it', async () => {
+		await use('paste', 'chip');
+		const during = await page.evaluate(async () => {
+			void window.game.use('thread', 'ring');
+			await run(0.3);
+			tap('open');
+			tap('tab-hint');
+			tap('hint-more');
+			return { busy: window.game.busy, moves: window.game.saved?.progress.moves };
+		});
+		assert.deepEqual(during, { busy: true, moves: [{ use: 'paste', on: 'chip' }] });
+		await game.reload();
+		await page.click('#go-on');
+		assert.deepEqual(await situation(), told(cell, 'paste>chip').now);
 	});
 
 	test('looking at something with nothing in hand is free', async () => {
@@ -325,12 +337,25 @@ describe('the page', () => {
 		assert.deepEqual(await warned(), [false, false]);
 	});
 
-	test('both rooms can be played from the first screen to the last card', async () => {
+	test('starting again deals every layout sooner or later', async () => {
+		for (const room of namesIn(games)) {
+			await begin(layouts[room][0], room);
+			const dealt = await page.evaluate(() =>
+				Array.from({ length: 25 }, () => {
+					tap('again');
+					return JSON.stringify(window.game.now);
+				}),
+			);
+			assert.deepEqual(new Set(dealt), new Set(layouts[room].map((layout) => JSON.stringify(layout))));
+		}
+	});
+
+	test('every room can be played from the first screen to the last card', async () => {
 		await game.reload();
-		for (const [room, start, next] of /** @type {[RoomName, string, string][]} */ ([
-			['cell', 'go-cell', 'go-clot'],
-			['clot', 'go-clot', 'go-cell'],
-		])) {
+		const rooms = namesIn(games);
+		for (const [i, room] of rooms.entries()) {
+			const start = 'go-' + room,
+				next = 'go-' + rooms[(i + 1) % rooms.length];
 			await page.click('#' + start);
 			assert(await page.locator('#ui').isVisible());
 			const now = await situation();
@@ -341,11 +366,20 @@ describe('the page', () => {
 			const best = shortest(room, now);
 			for (const { use: item, on } of best) await use(item, on);
 			assert(await page.locator('#card').isVisible(), 'no card at the end of the ' + room);
+			const [{ use: item, on }] = best;
+			const isStuck = await page.evaluate(
+				([item, on]) => {
+					window.game.use(item, on).catch(() => {});
+					return window.game.busy;
+				},
+				[item, on],
+			);
+			assert(!isStuck, 'a finished room starts another move');
 			assert.match(await text('card'), new RegExp(`${best.length} moves, 0 hints`));
 			assert(await page.locator('#' + next).isVisible());
 			assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0, 'a finished game is still saved');
 			const again = '#go-' + room;
-			if (room === 'clot') {
+			if (room === rooms.at(-1)) {
 				await page.click(again);
 				assert.equal(await page.evaluate(() => window.game.saved?.room), room);
 			}
@@ -381,6 +415,7 @@ describe('the page', () => {
 			{ ...rest, room: 'attic', progress },
 			{ ...rest, progress: { ...progress, hintsAsked: undefined } },
 			{ ...rest, progress: { ...progress, start: { ...progress.start, piece: undefined } } },
+			{ ...rest, progress: { ...progress, start: { ...progress.start, holding: 'door' } } },
 			{ ...rest, progress: { ...progress, moves: [{ take: 'sack', from: 'sack' }] } },
 		].map((save) => (typeof save === 'string' ? save : JSON.stringify(save)));
 		for (const save of [...damaged, good[1]]) {

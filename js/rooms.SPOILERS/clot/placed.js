@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { discardButMaterials, ease, vec } from '../../shape.js';
 import { DRY_MOSS, mossTuft, props } from './props.js';
 import { SPOTS, on } from './rules.js';
-/** @import { How } from '../../room.ts' */
+/** @import { How } from '../../motion.js' */
+/** @import { StageSet } from '../../room.ts' */
 /** @import { Clot, ClotKind } from './clot.ts' */
 
 /** @typedef {ClotKind['spot']} Spot */
@@ -18,7 +19,7 @@ export class PlacedThings {
 	#world;
 	#at;
 
-	/** @param {THREE.Group} world @param {(spot: Spot) => THREE.Vector3} at */
+	/** @param {StageSet['world']} world @param {(spot: Spot) => THREE.Vector3} at */
 	constructor(world, at) {
 		this.#world = world;
 		this.#at = at;

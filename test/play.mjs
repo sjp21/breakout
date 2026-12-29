@@ -1,15 +1,13 @@
 // Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
-import { isDeepStrictEqual } from 'node:util';
 import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
-import { uses } from '../js/solver.js';
+import { solve, uses } from '../js/solver.js';
 /** @import { Result, Use } from '../js/room.ts' */
-/** @import { Cell, CellKind } from '../js/rooms.SPOILERS/cell/cell.ts' */
-/** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 
@@ -21,9 +19,6 @@ export const games = { cell: { rules: cellRules, words: cellWords }, clot: { rul
 
 /** @param {string} spot */
 export const isTestPiece = (spot) => spot === 'chip' || spot === 'scrap';
-
-/** @param {number} seed */
-export const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
 /** @type {Jobs[]} */
 const JOBS = [
@@ -45,41 +40,32 @@ function deepFreeze(value) {
 // Every layout the shuffle can deal: five in the cell, six in the clot.
 /** @type {{ readonly [N in RoomName]: readonly Kinds[N]['now'][] }} */
 export const layouts = deepFreeze({
-	cell: ROOTS.map((holding) => ({ ...cellRules.start(seeded(1)), holding })),
-	clot: JOBS.map((jobs) => ({ ...clotRules.start(seeded(1)), jobs })),
+	cell: ROOTS.map((holding) => ({ ...cellRules.starts[0], holding })),
+	clot: JOBS.map((jobs) => ({ ...clotRules.starts[0], jobs })),
 });
 
 export const someLayouts = process.env.QUICK
 	? { cell: layouts.cell.slice(0, 1), clot: layouts.clot.slice(0, 1) }
 	: layouts;
 
-/** @template {string} T @param {{ readonly [K in T]: unknown }} spots @param {string | undefined} name */
-function spotIn(spots, name = 'nowhere') {
-	const names = namesIn(spots);
-	assert(names.includes(name), `there is no spot called ${name}`);
-	return name;
-}
-/** @param {Cell} now @param {string} name */
-function placeInCell({ holding }, name) {
-	if (name === 'HOLDING') return holding;
-	return spotIn(cellWords.spots, name === 'OTHER' ? ROOTS.find((root) => root !== holding) : name);
-}
-/** @param {Clot} now @param {string} name */
-function placeInClot({ jobs }, name) {
-	if (name === 'SUPPLY') return jobs.supply;
-	if (name === 'DRAIN') return jobs.drain;
-	return name === 'FLUTTER' ? jobs.flutter : spotIn(clotWords.spots, name);
+/**
+ * What holds for every room is checked here, so that a new room can't be left out.
+ * @param {<N extends RoomName>(game: Playable<Kinds[N]>, starts: readonly Kinds[N]['now'][], name: N) => void} check
+ */
+export function inEveryRoom(check, starts = layouts) {
+	/** @template {RoomName} N @param {N} name */
+	const checkIn = (name) => check(games[name], starts[name], name);
+	namesIn(games).forEach(checkIn);
 }
 
-/**
- * @overload @param {Cell} now @param {string} name @returns {CellKind['spot']}
- * @overload @param {Clot} now @param {string} name @returns {ClotKind['spot']}
- * @overload @param {Cell | Clot} now @param {string} name @returns {CellKind['spot'] | ClotKind['spot']}
- * @param {Cell | Clot} now @param {string} name
- */
-export function place(now, name) {
-	return 'holding' in now ? placeInCell(now, name) : placeInClot(now, name);
+/** What tests call a spot whose place the shuffle decides. @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
+function nicknames(now) {
+	if ('holding' in now) return { HOLDING: now.holding, OTHER: ROOTS.find((root) => root !== now.holding) };
+	if ('jobs' in now) return { SUPPLY: now.jobs.supply, DRAIN: now.jobs.drain, FLUTTER: now.jobs.flutter };
+	return {};
 }
+/** @param {AnyKind['now']} now @param {string} name */
+export const place = (now, name) => nicknames(now)[name] ?? name;
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves */
 function results(game, start, moves) {
@@ -115,7 +101,7 @@ export function after(game, start, moves) {
 }
 
 // The four roots that hold nothing behave alike, so mutation testing (QUICK) explores only one of them.
-/** @param {Cell | Clot} now @returns {string[]} */
+/** @param {AnyKind['now']} now @returns {string[]} */
 const idle = (now) =>
 	process.env.QUICK && 'holding' in now ? ROOTS.filter((root) => root !== now.holding).slice(1) : [];
 
@@ -124,21 +110,33 @@ export function* playEveryMove(game, start) {
 	const { rules } = game;
 	const seen = new Set([JSON.stringify(start)]);
 	const queue = [deepFreeze(start)];
-	const atStart = rules.gist(start);
+	const onlyTested = new Set(queue);
 	const skipped = idle(start);
 	for (const before of queue) {
-		const testing = isDeepStrictEqual(rules.gist(before), atStart);
 		for (const move of uses(game, before)) {
 			if (skipped.includes(move.on)) continue;
 			const result = rules.act(before, move);
 			yield { before, move, result };
-			if ('ending' in result || (isTestPiece(move.on) && !testing)) continue;
+			const isTest = isTestPiece(move.on);
+			if ('ending' in result || (isTest && !onlyTested.has(before))) continue;
 			const key = JSON.stringify(result.now);
 			if (seen.has(key)) continue;
 			seen.add(key);
-			queue.push(deepFreeze(result.now));
+			const now = deepFreeze(result.now);
+			queue.push(now);
+			if (isTest) onlyTested.add(now);
 		}
 	}
+}
+
+/** @type {Map<unknown, unknown>} */
+const waysOutByStart = new Map();
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+export function shortestWayOut(game, start) {
+	const known = /** @type {Use<K>[] | undefined} */ (waysOutByStart.get(start)) ?? solve(game, start).best;
+	assert(known, 'there is no way out');
+	waysOutByStart.set(start, known);
+	return known;
 }
 
 /** @type {Map<unknown, unknown>} */
