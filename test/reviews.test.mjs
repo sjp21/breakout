@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -176,6 +176,9 @@ test('Claude is asked about comments only when the change adds one in words', as
 		['.github/workflows/c.yml', 'on: push # every time\n'],
 		['c.css', '/* wide */\n'],
 		['c.html', '<!-- the menu -->\n'],
+		['js/c.js', '/** @type {number} */ let a = 1; // do not remove\n'],
+		['js/c.js', '/*\nold = 1;\n*/\n'],
+		['c.html', '<!--\nthe menu\n-->\n'],
 	]) {
 		let wasAsked = false;
 		await reviewedFor(comments, { [path]: text }, () => {
@@ -254,6 +257,8 @@ test('a comment that has to go comes with what to do instead', async () => {
 	};
 	const { comments: said } = await reported({ [duplicates.check]: FINE, [comments.check]: needless });
 	assert(said.at(-1)?.includes('[js/c.js:4](https://x/r/blob/read/js/c.js#L4-L4): delete it.'));
+	const [, workflow] = /actions\/workflows\/([\w.-]+)/.exec(said.at(-1) ?? '') ?? [];
+	assert(existsSync(new URL(`../.github/workflows/${workflow}`, import.meta.url)), 'the way to review it again exists');
 });
 
 test('a pass clears the old comments, and a review that broke off blocks', async () => {
@@ -307,9 +312,13 @@ test('measuring counts what was caught, missed and wrongly flagged', () => {
 	const mixed = { planted: [[spot('bad')], [spot('worse')]], innocent: [spot('good')] },
 		clean = { planted: [], innocent: [spot('good')] },
 		pairOfPlaces = { planted: [[spot('bad'), spot('worse')]], innocent: [] };
-	assert.deepEqual(judge(mixed, change, found(1, 3)), { caught: 2, missed: 0, wrong: 0, reported: 2 });
-	assert.deepEqual(judge(mixed, change, found(1, 2)), { caught: 1, missed: 1, wrong: 1, reported: 2 });
-	assert.equal(judge(clean, change, found(1)).wrong, 1);
+	const good = { missed: 0, wrong: 0, isGood: true };
+	assert.deepEqual(judge(mixed, change, found(1, 3)), { ...good, caught: 2 });
+	assert.deepEqual(judge(mixed, change, found(1, 2)), { caught: 1, missed: 1, wrong: 1, isGood: false });
+	assert.deepEqual(judge(clean, change, []), { ...good, caught: 0 });
+	assert.deepEqual(judge(clean, change, found(1)), { caught: 0, missed: 0, wrong: 1, isGood: false });
 	assert.equal(judge(pairOfPlaces, change, [{ places: [at('a.js', 1, 3)] }]).caught, 0, 'one place is no pair');
-	assert.equal(judge(pairOfPlaces, change, [{ places: [at('a.js', 3, 3), at('a.js', 1, 1)] }]).caught, 1);
+	const bothPlaces = { places: [at('a.js', 3, 3), at('a.js', 1, 1)] };
+	assert.deepEqual(judge(pairOfPlaces, change, [bothPlaces]), { ...good, caught: 1 });
+	assert.equal(judge(pairOfPlaces, change, [bothPlaces, ...found(2)]).isGood, false, 'a report nobody planted');
 });

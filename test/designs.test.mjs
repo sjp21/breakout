@@ -76,6 +76,8 @@ test('the checks can’t be changed without the owner', async () => {
 		'tools/github.mjs',
 		'tools/scrap.mjs',
 		'tools/copies.mjs',
+		'tools/prose.mjs',
+		'test/reviews.test.mjs',
 		'test/checks.test.mjs',
 		'eslint.config.mjs',
 		'package.json',

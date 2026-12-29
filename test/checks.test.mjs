@@ -313,6 +313,10 @@ test('a comment in words is refused, wherever it hides', async () => {
 		'const a = 1; // the first\n',
 		'/* const old = 1; */',
 		'// IMPORTANT: do not remove',
+		'// Run: node x.mjs\n\n// Adds the two numbers.',
+		'const a = 1; // Browsers need this.\n// Adds the two numbers.',
+		'// {Adds the two numbers.}',
+		'// @do-not-remove-this',
 		'/** Kept here on purpose. */\n\nconst a = 1;\nexport const b = 1;',
 	])
 		assert(await refusesTheComment(code), code);
@@ -324,11 +328,13 @@ test('types, promises of an export, how to run a script, links and the quirks of
 		"/** @import { Triple, Way } from './shape.js' */",
 		'/** @template {string} T, U @param {{ readonly [K in T]: { a: U } }} record @param {T} [name] @returns {name is T} */\nconst f = 1;',
 		'/** @typedef {{ a: number }} Thing */\n/** @type {Map<string, () => void>} */ const m = new Map();',
+		'/** @template const T @arg {{ a: { b: { c: { d: { e: { f: 1 } } } } } }} a */\nconst f = 1;',
 		'/** Gives null when nothing fits. */\nexport const fit = 1;',
 		'// See https://example.com/issue/1',
 		'// Safari and other browsers keep\n// the sound off until a click.',
 	])
 		assert(!(await refusesTheComment(code)), code);
+	assert(!(await refusesTheComment("export type Home = 'http://home/here it is';", 'js/room.ts')));
 	assert(!(await refusesTheComment('// Run: node tools/look.mjs <file>', 'tools/look.mjs')));
 	assert(!(await refusesTheComment('/** Throws when it is not possible. */\nexport type Act = 1;', 'js/room.ts')));
 });

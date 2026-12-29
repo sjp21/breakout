@@ -72,15 +72,25 @@ const MAY_SAY = [/^Run: /, /\bhttps:\/\//, OTHERS];
 const noProse = {
 	create: ({ sourceCode, filename, report }) => ({
 		Program() {
-			/** @type {{ loc: import('eslint').AST.SourceLocation, text: string, isDoc: boolean, end: number }[]} */
+			/** @type {{ loc: import('eslint').AST.SourceLocation, text: string, isDoc: boolean, end: number, nextLine: number }[]} */
 			const comments = [];
 			for (const { loc, range, type, value } of sourceCode.getAllComments()) {
 				if (!loc || !range) continue;
-				const last = comments.at(-1);
-				if (type === 'Line' && last && !last.isDoc && !sourceCode.text.slice(last.end, range[0]).trim()) {
+				const last = comments.at(-1),
+					isAlone = !sourceCode.lines[loc.start.line - 1].slice(0, loc.start.column).trim(),
+					nextLine = type === 'Line' && isAlone ? loc.end.line + 1 : NaN;
+				if (last?.nextLine === loc.start.line && type === 'Line') {
 					last.text += ` ${value}`;
 					last.end = range[1];
-				} else comments.push({ loc, text: value, isDoc: type === 'Block' && value.startsWith('*'), end: range[1] });
+					last.nextLine = nextLine;
+				} else
+					comments.push({
+						loc,
+						text: value,
+						isDoc: type === 'Block' && value.startsWith('*'),
+						end: range[1],
+						nextLine,
+					});
 			}
 			for (const { loc, text, isDoc, end } of comments) {
 				const said = prose(text),
@@ -109,11 +119,13 @@ const commentsOnly = {
 			range: [start, end],
 			loc: { start: at(start), end: at(end) },
 		});
-		const comments = [...text.matchAll(/\/\*([^]*?)\*\/|\/\/(.*)/g)].map((m) => ({
-			type: m[1] === undefined ? 'Line' : 'Block',
-			value: m[1] ?? m[2],
-			...place(m.index, m.index + m[0].length),
-		}));
+		const comments = [...text.matchAll(/'[^'\n]*'|"[^"\n]*"|`[^`]*`|\/\*([^]*?)\*\/|\/\/(.*)/g)]
+			.filter(([all]) => all.startsWith('/'))
+			.map((m) => ({
+				type: m[1] === undefined ? 'Line' : 'Block',
+				value: m[1] ?? m[2],
+				...place(m.index, m.index + m[0].length),
+			}));
 		return { type: 'Program', sourceType: 'module', body: [], tokens: [], comments, ...place(0, text.length) };
 	},
 };

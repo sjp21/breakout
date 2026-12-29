@@ -45,10 +45,11 @@ export function judge({ planted, innocent }, { files }, found) {
 		return !by.includes(-1) && new Set(by).size === by.length;
 	};
 	const caught = planted.filter((spots) => found.some((finding) => covers(finding, spots))).length,
-		wrong = planted.length
-			? innocent.filter((spot) => found.some((finding) => covers(finding, [spot]))).length
-			: found.length;
-	return { caught, missed: planted.length - caught, wrong, reported: found.length };
+		wrong = found.filter(
+			(finding) => !planted.some((spots) => covers(finding, spots)) || innocent.some((spot) => covers(finding, [spot])),
+		).length,
+		missed = planted.length - caught;
+	return { caught, missed, wrong, isGood: !missed && !wrong };
 }
 
 /** @param {Question} question */
@@ -64,10 +65,10 @@ async function measure(question) {
 			);
 			const seconds = Math.round((Date.now() - started) / 1000);
 			if (typeof answer === 'string') return { isGood: false, line: `${label}: no answer: ${answer}, ${seconds} s` };
-			const { caught, missed, wrong, reported } = answer;
+			const { caught, missed, wrong, isGood } = answer;
 			return {
-				isGood: !missed && !wrong,
-				line: `${label}: ${caught} caught, ${missed} missed, ${wrong} wrongly flagged, ${reported} reported, ${seconds} s`,
+				isGood,
+				line: `${label}: ${caught} caught, ${missed} missed, ${wrong} wrongly flagged, ${seconds} s`,
 			};
 		}),
 	);
@@ -75,5 +76,8 @@ async function measure(question) {
 	if (results.some(({ isGood }) => !isGood)) process.exitCode = 1;
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url))
-	await Promise.all(QUESTIONS.filter(({ check }) => check === (process.argv[2] ?? check)).map(measure));
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+	const chosen = QUESTIONS.filter(({ check }) => check === (process.argv[2] ?? check));
+	if (!chosen.length) throw Error(`there is no review called ${process.argv[2]}`);
+	await Promise.all(chosen.map(measure));
+}

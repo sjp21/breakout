@@ -3,7 +3,7 @@ import { PLACE } from '../place.mjs';
 /** @import { Place } from '../place.mjs' */
 /** @import { Question } from '../questions.mjs' */
 
-const COMMENT = /(?:\/\/|\/\*|<!--|(?:^|\s)#|^\s*\*)(.*)/;
+const COMMENT = /\/\*([^]*?)\*\/|<!--([^]*?)-->|(?:\/\/|(?<=^|\s)#)(.*)$/gm;
 
 const INSTEAD = {
 	'says what the code says': 'the code or its name already says it. Delete it',
@@ -31,9 +31,17 @@ export const comments = {
 		},
 	},
 	concerns: ({ files }) =>
-		[...files.values()].some(({ lines, added }) =>
-			[...added].some((line) => prose(COMMENT.exec(lines[line - 1])?.[1].replace(/(\*\/|-->).*$/, '') ?? '')),
-		),
+		[...files.values()].some(({ lines, added }) => {
+			const text = lines.join('\n');
+			return [...text.matchAll(COMMENT)].some(({ index, 0: all, 1: block, 2: markup, 3: rest }) => {
+				const first = text.slice(0, index).split('\n').length,
+					size = all.split('\n').length;
+				return (
+					Array.from({ length: size }, (_, i) => first + i).some((line) => added.has(line)) &&
+					prose(block ?? markup ?? rest)
+				);
+			});
+		}),
 	publishable: (/** @type {{ why: keyof typeof INSTEAD, proof: string, place: Place }} */ { why, place }) => ({
 		places: [place],
 		instead: INSTEAD[why],
