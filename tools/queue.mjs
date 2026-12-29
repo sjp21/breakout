@@ -2,6 +2,7 @@
 // Usage: node tools/queue.mjs <what node should run once it is our turn>
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
+import { realpathSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { setTimeout as pause } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -24,13 +25,20 @@ const claim = (what) =>
 const untilItEnds = () =>
 	new Promise((done) => {
 		const running = connect(PORT, HOST);
-		running.setTimeout(10_000, () => console.error(`Waiting for port ${PORT}, but whoever has it doesn't answer.`));
+		const noAnswer = () =>
+			console.error(`Waiting for port ${PORT}, but the program that has it doesn't say what it is.`);
+		running.setTimeout(10_000, noAnswer);
 		running.once('data', (name) => {
 			running.setTimeout(0);
 			console.error(`Heavy runs take turns on this computer. Waiting for ${name}.`);
 		});
+		let reached = false;
+		running.on('connect', () => (reached = true));
 		running.on('error', () => running.destroy());
-		running.on('close', done);
+		running.on('close', () => {
+			if (reached && !running.bytesRead) noAnswer();
+			done(null);
+		});
 	});
 
 /** Resolves when no other heavy run is left. This one then has the turn until its process ends, and so do the processes it starts. @param {string} what */
@@ -38,12 +46,12 @@ export async function waitInLine(what) {
 	if (process.env.HAS_TURN) return;
 	while (!(await claim(what))) {
 		await untilItEnds();
-		await pause(100);
+		await pause(500);
 	}
 	process.env.HAS_TURN = 'yes';
 }
 
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+if (process.argv[1] && realpathSync(process.argv[1]) === fileURLToPath(import.meta.url)) {
 	const job = process.argv.slice(2);
 	await waitInLine(process.env.npm_lifecycle_event ?? job.join(' '));
 	const run = spawn(process.execPath, job, { stdio: 'inherit' });
