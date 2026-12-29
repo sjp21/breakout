@@ -8,7 +8,7 @@ const {
 		GITHUB_RUN_ID = '',
 		PULL,
 		HEAD,
-		VERDICT,
+		VERDICTS,
 		ACCEPT,
 	} = process.env,
 	where = {
@@ -18,4 +18,4 @@ const {
 		owner: GITHUB_REPOSITORY_OWNER,
 	};
 if (ACCEPT) await accept(github, where, ACCEPT);
-else await report(github, where, VERDICT ? JSON.parse(VERDICT) : null, HEAD);
+else await report(github, where, VERDICTS ? JSON.parse(VERDICTS) : null, HEAD);

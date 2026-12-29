@@ -4,43 +4,17 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NotReviewed } from './change.mjs';
+/** @import { Question } from './questions.mjs' */
 
 const MODEL = 'claude-opus-5-6',
 	EFFORT = 'high',
 	LONGEST = 240_000,
-	MOST_DOLLARS = 3;
-const here = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url));
+	MOST_DOLLARS = 3,
+	CLAUDE = fileURLToPath(new URL('node_modules/.bin/claude', import.meta.url));
 
-const place = {
-	type: 'object',
-	properties: { file: { type: 'string' }, first: { type: 'integer' }, last: { type: 'integer' } },
-	required: ['file', 'first', 'last'],
-	additionalProperties: false,
-};
-const ANSWER = {
-	type: 'object',
-	required: ['duplicates'],
-	additionalProperties: false,
-	properties: {
-		duplicates: {
-			type: 'array',
-			items: {
-				type: 'object',
-				required: ['job', 'change', 'places'],
-				additionalProperties: false,
-				properties: {
-					job: { type: 'string', description: 'The job both places do' },
-					change: { type: 'string', description: 'A change that would have to be made in both' },
-					places: { type: 'array', items: place, minItems: 2 },
-				},
-			},
-		},
-	},
-};
-
-/** @param {string} text one JSON object per line */
-const parsed = (text) =>
-	text.split('\n').flatMap((line) => {
+/** @param {string} lines */
+const parsed = (lines) =>
+	lines.split('\n').flatMap((line) => {
 		try {
 			return [JSON.parse(line)];
 		} catch {
@@ -67,21 +41,21 @@ function reason({ result, api_error_status: status }, kind = '') {
 }
 
 // The names come from the answers themselves, because Claude Code's own totals repeat the name it asked for.
-/** @param {string[]} models @param {{ input_tokens?: number, cache_creation_input_tokens?: number, cache_read_input_tokens?: number, output_tokens?: number }} used */
-const note = (models, used) => {
-	const text = `Answered by ${models.join(', ') || 'nobody'} at ${EFFORT} effort: ${(used.input_tokens ?? 0) + (used.cache_creation_input_tokens ?? 0) + (used.cache_read_input_tokens ?? 0)} tokens read, ${used.output_tokens ?? 0} written.\n\n`;
+/** @param {string} check @param {string[]} models @param {{ input_tokens?: number, cache_creation_input_tokens?: number, cache_read_input_tokens?: number, output_tokens?: number }} used */
+const note = (check, models, used) => {
+	const text = `${check}: answered by ${models.join(', ') || 'nobody'} at ${EFFORT} effort: ${(used.input_tokens ?? 0) + (used.cache_creation_input_tokens ?? 0) + (used.cache_read_input_tokens ?? 0)} tokens read, ${used.output_tokens ?? 0} written.\n\n`;
 	if (process.env.NOTES) appendFileSync(process.env.NOTES, text);
 	else console.error(text.trim());
 };
 
-/** @typedef {{ file: string, first: number, last: number }} Place */
-/** @typedef {{ job: string, change: string, places: Place[] }} Duplicate */
-
-/**
- * Asks Claude for the duplicates. It gets no tools, no settings and an empty folder, so it can only answer.
- * @param {string} code @returns {Promise<Duplicate[]>}
- */
-export async function askClaude(code, program = here('node_modules/.bin/claude')) {
+/** Asks Claude one question. It gets no tools, no settings and an empty folder, so it can only answer. @param {Question} question @param {string} code @returns {Promise<never[]>} */
+export async function askClaude({ check, prompt, answer: item }, code, program = CLAUDE) {
+	const schema = {
+		type: 'object',
+		required: ['findings'],
+		additionalProperties: false,
+		properties: { findings: { type: 'array', items: item } },
+	};
 	const empty = mkdtempSync(join(tmpdir(), 'reviewer-'));
 	try {
 		const args = [
@@ -98,12 +72,12 @@ export async function askClaude(code, program = here('node_modules/.bin/claude')
 			'--max-budget-usd',
 			String(MOST_DOLLARS),
 			'--system-prompt',
-			readFileSync(here('prompt.md'), 'utf8'),
+			readFileSync(prompt, 'utf8'),
 			'--output-format',
 			'stream-json',
 			'--verbose',
 			'--json-schema',
-			JSON.stringify(ANSWER),
+			JSON.stringify(schema),
 		];
 		const claude = spawn(program, args, {
 			cwd: empty,
@@ -128,11 +102,11 @@ export async function askClaude(code, program = here('node_modules/.bin/claude')
 		/** @type {string[]} */ const models = [
 			...new Set(messages.filter((m) => m.type === 'assistant').map((m) => m.message.model)),
 		].filter((m) => m !== '<synthetic>');
-		note(models, answer.usage ?? {});
+		note(check, models, answer.usage ?? {});
 		if (models.some((m) => !m.startsWith(MODEL)))
 			throw new NotReviewed('another model answered than the one that was measured');
 		if (exit === 0 && !answer.is_error && answer.subtype === 'success' && answer.structured_output)
-			return answer.structured_output.duplicates;
+			return answer.structured_output.findings;
 		throw new NotReviewed(reason(answer, messages.findLast((m) => m.type === 'assistant')?.error));
 	} finally {
 		rmSync(empty, { recursive: true, force: true });

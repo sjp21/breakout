@@ -70,6 +70,44 @@ test('every move in every situation keeps the promises made to the player', () =
 	keepsPromises(games.clot, clot);
 });
 
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+function losesNoSupplies(game, start) {
+	const { rules, words } = game;
+	const supplies = namesIn(words.items).filter((item) => typeof rules.stock(start, item) === 'number');
+	/** @param {K['now']} now @param {K['spot']} spot */
+	const lying = (now, spot) => {
+		const back = rules.takeBack(now, spot);
+		return back && 'take' in back && supplies.includes(back.take) ? back.take : null;
+	};
+	/** @param {K['now']} now */
+	const owned = (now) => {
+		const all = rules.spots(now).map((spot) => lying(now, spot));
+		return supplies.map((item) => Number(rules.stock(now, item)) + all.filter((thing) => thing === item).length);
+	};
+	for (const { before, move, result } of everyMove(game, start)) {
+		if ('ending' in result) continue;
+		const { now, said } = result;
+		const placed = lying(now, move.on) === move.use;
+		const usedUp = said.spent && !placed ? (lying(before, move.on) ?? move.use) : null;
+		const left = owned(before).map((count, i) => count - Number(supplies[i] === usedUp));
+		same(owned(now), left, `${move.use} on ${move.on}: supplies appeared or vanished`);
+	}
+	for (const now of everySituation(game, start)) {
+		for (const from of rules.spots(now)) {
+			const take = lying(now, from);
+			if (!take) continue;
+			const result = rules.act(now, { take, from });
+			assert('now' in result);
+			same(owned(result.now), owned(now), `${take} from ${from}: supplies appeared or vanished`);
+		}
+	}
+}
+
+test('a supply is in the tray, lying where it was put, or used up, and the player was told', () => {
+	losesNoSupplies(games.cell, cell);
+	losesNoSupplies(games.clot, clot);
+});
+
 test('you can point at exactly the things that are there', () => {
 	for (const now of everySituation(games.cell, cell)) {
 		const here = games.cell.rules.spots(now);

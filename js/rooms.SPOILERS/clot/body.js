@@ -5,9 +5,9 @@ import { BENCH, MIDDLE_Y } from '../../places.js';
 import { Tissue, plinth, relief } from '../../rock.js';
 import { clamp, curve, fbm, mesh, noise, reshape, rough, vec } from '../../shape.js';
 import { VEINS, fed, frozen, job, on } from './rules.js';
-/** @import { How } from '../../room.ts' */
+/** @import { How } from '../../motion.js' */
 /** @import { Triple } from '../../shape.js' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { StageSet } from '../../room.ts' */
 /** @import { Clot, ClotKind, Vein } from './clot.ts' */
 
 const FULL = new THREE.Color('#c8487f');

@@ -4,8 +4,8 @@ import { plinth, relief } from '../../rock.js';
 import { fbm, mesh, reshape, vec } from '../../shape.js';
 import { THREAD, pebbleShape, pebbleStone } from './props.js';
 import { BARK, Cut, PASTE, cutMaterial } from './roots.js';
-/** @import { How } from '../../room.ts' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { How } from '../../motion.js' */
+/** @import { StageSet } from '../../room.ts' */
 /** @import { Cell } from './cell.ts' */
 
 /** @param {number} side @param {THREE.Material} bark */

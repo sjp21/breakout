@@ -1,4 +1,3 @@
-// Checks what the picture means: each fact in the rules has one look, whichever moves led to it.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { ROOTS, soaked, taut, tied } from '../../js/rooms.SPOILERS/cell/rules.js';
@@ -13,7 +12,6 @@ before(async () => {
 });
 after(() => game.close());
 
-// One situation for each combination of the facts that matter here.
 /** @template S @param {S[]} all @param {(s: S) => unknown[]} facts */
 const oneOfEach = (all, facts) => [...new Map(all.map((s) => [JSON.stringify(facts(s)), s])).values()];
 

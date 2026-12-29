@@ -1,24 +1,21 @@
-// Takes a picture of the game after some moves, without needing a server.
+import { namesIn } from '../js/lists.js';
 import { open } from '../test/page/page.mjs';
 import { after, games, layouts } from '../test/play.mjs';
-/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
-/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 
-const [file, size = '900x640', room = 'cell', moves = '', seconds] = process.argv.slice(2);
+const rooms = namesIn(games);
+const [file, size = '900x640', room = rooms[0], moves = '', seconds] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);
-if (!file || (room !== 'cell' && room !== 'clot')) {
+if (!file || !rooms.includes(room)) {
 	throw Error(
-		'usage: node tools/look.mjs <file.png> <width>x<height> <cell|clot> ["item>spot item>spot"] [seconds into the last move]',
+		`usage: node tools/look.mjs <file.png> <width>x<height> <${rooms.join('|')}> ["item>spot item>spot"] [seconds into the last move]`,
 	);
 }
 const list = moves.split(' ').filter(Boolean);
 const last = seconds ? list.pop() : undefined;
 const earlier = list.join(' ');
-/** @type {{ room: 'cell', now: Cell } | { room: 'clot', now: Clot }} */
-const pose =
-	room === 'cell'
-		? { room, now: after(games.cell, layouts.cell[0], earlier) }
-		: { room, now: after(games.clot, layouts.clot[0], earlier) };
+/** @template {RoomName} N @param {N} room */
+const poseIn = (room) => ({ room, now: after(games[room], layouts[room][0], earlier) });
 const { page, errors, close } = await open({ viewport: { width, height }, scale: 2 });
 try {
 	await page.evaluate(
@@ -29,7 +26,7 @@ try {
 			if (last) await run(seconds);
 			await draw(game.stage);
 		},
-		{ pose, last: last?.split('>'), seconds: Number(seconds) },
+		{ pose: poseIn(room), last: last?.split('>'), seconds: Number(seconds) },
 	);
 	await page.screenshot({ path: file });
 } finally {

@@ -1,0 +1,61 @@
+diff --git a/js/main.js b/js/main.js
+index d597bba..43e87aa 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -2,8 +2,8 @@ import { Computer } from './computer.js';
+ import { Game } from './game.js';
+ import { $, bars, button, el } from './page.js';
+ import { ROOMS, ROOM_NAMES } from './rooms.SPOILERS/rooms.js';
+-import { forget, load, readSave, save } from './save.js';
+-import { toggleSound, wakeSound } from './sound.js';
++import { forget, load, onSaveElsewhere, readSave, save } from './save.js';
++import { hushWhile, toggleSound, wakeSound } from './sound.js';
+ import { Stage } from './stage.js';
+ import { Table } from './table.js';
+ /** @import { Kind } from './room.ts' */
+@@ -109,6 +109,11 @@ $('mute').onclick = () => {
+ 	$('mute').textContent = toggleSound().isOn ? 'Sound on' : 'Sound off';
+ };
+ addEventListener('resize', () => stage.fit());
++// Browsers stop drawing a hidden tab but keep playing its sound, so a torch would hiss until the player comes back.
++document.addEventListener('visibilitychange', () => hushWhile(document.hidden));
++onSaveElsewhere((saved) => {
++	if (playing && !playing.table.busy) resume(saved);
++});
+ addEventListener('pointerdown', wakeSound, { once: true });
+ addEventListener('keydown', ({ key }) => {
+ 	if (key !== 'Escape' || playing?.table.dismiss('info')) return;
+diff --git a/js/save.js b/js/save.js
+index 04571d0..368a8b1 100644
+--- a/js/save.js
++++ b/js/save.js
+@@ -67,3 +67,12 @@ export function forget() {
+ 		return;
+ 	}
+ }
++
++/** @param {(saved: Saved<RoomName>) => void} react */
++export function onSaveElsewhere(react) {
++	// The browser sends this to the other tabs with the game, never to the tab that saved.
++	addEventListener('storage', ({ key }) => {
++		const saved = key === KEY ? load() : null;
++		if (saved) react(saved);
++	});
++}
+diff --git a/js/sound.js b/js/sound.js
+index 6ae912d..2569bb8 100644
+--- a/js/sound.js
++++ b/js/sound.js
+@@ -30,6 +30,12 @@ export function toggleSound() {
+ 	return { isOn: !muted };
+ }
+ 
++/** @param {boolean} isHidden */
++export function hushWhile(isHidden) {
++	if (isHidden) void speaker?.context.suspend();
++	else if (!muted) void speaker?.context.resume();
++}
++
+ /** @param {AudioContext} context @param {number} volume @param {number} seconds */
+ function fading(context, volume, seconds) {
+ 	const gain = context.createGain();

@@ -11,8 +11,7 @@ import { VEINS, frozen } from './rules.js';
 /** @import { Setting } from '../../cave.js' */
 /** @import { Hands } from '../../hands.js' */
 /** @import { Spring } from '../../motion.js' */
-/** @import { Scene } from '../../room.ts' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { Scene, StageSet } from '../../room.ts' */
 /** @import { Clot, ClotKind, Vein } from './clot.ts' */
 
 /** @typedef {Hands<ClotKind>} ClotHands */
@@ -103,7 +102,7 @@ class Shards {
 
 /** @param {StageSet} set @param {Clot} start @returns {Scene<ClotKind>} */
 export function build(set, start) {
-	const { motion, air, world } = set;
+	const { motion, air, world, cave } = set;
 	const body = new Body(set, setting.wall);
 	const { clot, scrap, veins } = body;
 	const coldLight = glow('#5cc4ff', 0, vec(0, 0, 0), 8);
@@ -397,7 +396,7 @@ export function build(set, start) {
 					clot.size.target = 1 - ease(t) * 0.72;
 				});
 				sound('wind');
-				air.windy = true;
+				cave.openDoorway();
 				await motion.wait(0.5);
 			},
 			shatter: async (hands) => {
@@ -405,8 +404,7 @@ export function build(set, start) {
 				clot.vanish();
 				sound('ice');
 				hands.bang(0.9);
-				air.windy = true;
-				set.cave.beyond.intensity = 50;
+				cave.openDoorway(50);
 				const shards = new Shards();
 				world.add(shards.object);
 				air.dust.burst(90, vec(0, 0, 1), (swing) => ({

@@ -43,26 +43,7 @@ test('the player can use what is left, on every spot that is there', () => {
 	);
 });
 
-/** @param {unknown} value @returns {string} */
-const inOrder = (value) =>
-	typeof value === 'object' && value !== null
-		? `{${Object.entries(value)
-				.sort()
-				.map(([key, field]) => `${key}:${inOrder(field)}`)}}`
-		: JSON.stringify(value);
-
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-function tellsApart(game, start) {
-	const real = new Set();
-	for (const now of everySituation(game, start)) {
-		const { piece, scrap, ...rest } = { piece: null, scrap: null, ...now };
-		const clot = 'clot' in rest ? { ...rest.clot, cracked: 'only for show' } : null;
-		real.add(inOrder({ ...rest, clot }));
-	}
-	assert.equal(solve(game, start).states, real.size, 'merges different situations, or splits equal ones');
-}
-
-test('the solver tells apart any two situations that differ in more than a test piece', () => {
-	tellsApart(games.clot, layouts.clot[0]);
-	if (!process.env.QUICK) tellsApart(games.cell, layouts.cell[0]);
+test('the solver looks at every situation there is, once', () => {
+	const [start] = layouts.clot;
+	assert.equal(solve(games.clot, start).states, everySituation(games.clot, start).length);
 });

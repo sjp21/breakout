@@ -1,5 +1,3 @@
-// Small synthesized sounds, so there are no audio files to load.
-
 /** @type {{ context: AudioContext, out: GainNode } | null} */
 let speaker = null;
 let muted = false;

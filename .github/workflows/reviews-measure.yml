@@ -1,9 +1,8 @@
-# Shows how good the reviewer is whenever it changes: three rounds over samples with and without a reworded duplicate.
-name: Measure the reviewer
+name: Measure the reviews
 on:
   push:
     branches: [main]
-    paths: [tools/duplicates/**, .github/workflows/duplicates*]
+    paths: [tools/reviews/**, tools/git.mjs, tools/prose.mjs, .github/workflows/reviews*]
   workflow_dispatch:
 permissions: { contents: read }
 jobs:
@@ -11,6 +10,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        check: [no-duplicates, no-needless-comments]
         round: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -20,7 +20,7 @@ jobs:
         with: { fetch-depth: 0, persist-credentials: false }
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
-      - run: npm ci --prefix tools/duplicates
-      - run: NOTES="$GITHUB_STEP_SUMMARY" node tools/duplicates/measure.mjs
+      - run: npm ci --prefix tools/reviews
+      - run: NOTES="$GITHUB_STEP_SUMMARY" node tools/reviews/measure.mjs ${{ matrix.check }}
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}

@@ -1,24 +1,32 @@
-// Checks that the room on screen always shows the situation in the rules, for every kind of move.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
+import { namesIn } from '../../js/lists.js';
 import { earlyAndLateMoves, games, layouts } from '../play.mjs';
 import { open } from './page.mjs';
+/** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
 
-const cases = {
-	cell: earlyAndLateMoves(games.cell, layouts.cell[0]),
-	clot: earlyAndLateMoves(games.clot, layouts.clot[0]),
-};
+/** @type {{ readonly [N in RoomName]: readonly (keyof Kinds[N]['now'])[] }} */
+const NOT_ON_SCREEN = { cell: ['holding', 'water'], clot: ['jobs', 'lump', 'clay', 'moss'] };
 
-// What the player can't see until they try something, and what the tray shows instead of the room.
-const UNSEEN = ['holding', 'jobs', 'water', 'lump', 'clay', 'moss'];
+/** @template {RoomName} N @param {N} room */
+const casesIn = (room) => earlyAndLateMoves(games[room], layouts[room][0]);
 
 describe('the room shows the situation', { concurrency: true }, () => {
-	for (const room of /** @type {const} */ (['cell', 'clot']))
+	for (const room of namesIn(games))
 		test(room, async () => {
+			const { words } = games[room];
+			const cases = casesIn(room);
+			/** @type {readonly string[]} */
+			const notOnScreen = NOT_ON_SCREEN[room];
+			for (const name of Object.keys({ ...words.items, ...words.spots }))
+				assert(
+					cases.some(({ move }) => move.use === name || move.on === name),
+					`no move with ${name}`,
+				);
 			const { page, errors, close } = await open();
 			try {
 				const wrong = await page.evaluate(
-					async ({ room, cases, UNSEEN }) => {
+					async ({ room, cases, notOnScreen }) => {
 						const { picture, differences, same, describe, settle, show: visit } = await import('/test/page/picture.js'),
 							{ stage } = game,
 							/** @type {string[]} */ wrong = [],
@@ -33,7 +41,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 						const looks = (now, apartFrom = []) =>
 							JSON.stringify(
 								Object.entries(now)
-									.filter(([k]) => !UNSEEN.includes(k))
+									.filter(([k]) => !notOnScreen.includes(k))
 									.sort(),
 								(key, value) => (apartFrom.includes(key) ? undefined : value),
 							);
@@ -79,9 +87,8 @@ describe('the room shows the situation', { concurrency: true }, () => {
 								if (same(all[i][1], all[j][1])) wrong.push(`these look the same: ${all[i][0]} and ${all[j][0]}`);
 						return wrong;
 					},
-					{ room, cases: cases[room], UNSEEN },
+					{ room, cases, notOnScreen },
 				);
-				assert(cases[room].length > 100, `only ${cases[room].length} kinds of move`);
 				assert.deepEqual(wrong, []);
 				assert.deepEqual(errors, []);
 			} finally {

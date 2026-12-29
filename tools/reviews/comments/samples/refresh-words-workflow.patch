@@ -1,0 +1,51 @@
+diff --git a/.github/workflows/check.yml b/.github/workflows/check.yml
+index 18719c8..8202875 100644
+--- a/.github/workflows/check.yml
++++ b/.github/workflows/check.yml
+@@ -3,6 +3,7 @@ on:
+   pull_request:
+   push:
+     branches: [main]
++  workflow_dispatch:
+ permissions:
+   contents: read
+ concurrency:
+diff --git a/.github/workflows/words.yml b/.github/workflows/words.yml
+new file mode 100644
+index 0000000..152f6aa
+--- /dev/null
++++ b/.github/workflows/words.yml
+@@ -0,0 +1,33 @@
++name: Words
++on:
++  workflow_dispatch:
++permissions: { contents: write, actions: write }
++concurrency:
++  group: words-${{ github.ref }}
++defaults:
++  run:
++    # Named here, bash also fails when a command before a pipe fails. The bash GitHub uses otherwise doesn't.
++    shell: bash
++jobs:
++  words:
++    runs-on: ubuntu-latest
++    timeout-minutes: 5
++    steps:
++      - uses: actions/checkout@v7
++      - uses: actions/setup-node@v7
++        with: { node-version: 22, cache: npm }
++      - run: npm ci
++      - run: npm run words 2>&1 | grep -E '^ *(✔|✖|▶)'
++      - id: save
++        run: |
++          if git diff --quiet; then exit 0; fi
++          git config user.name 'github-actions[bot]'
++          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
++          git commit -am 'Refresh the captions and hints on file'
++          git push
++          echo 'pushed=yes' >> "$GITHUB_OUTPUT"
++      # After a push with GITHUB_TOKEN, GitHub starts no checks until a person approves them. A dispatch always starts.
++      - if: ${{ steps.save.outputs.pushed }}
++        run: gh workflow run check.yml --ref "$GITHUB_REF_NAME"
++        env:
++          GH_TOKEN: ${{ github.token }}
