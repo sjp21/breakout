@@ -50,7 +50,7 @@ test('a loaded game looks finished from its first moment', async () => {
 test('the traveler lights the room from the helmet, holds the torch from their own side, and lowers the arm after a move', async () => {
 	const seen = await game.page.evaluate(
 		async ({ cell, clot }) => {
-			const { boxes, named, settle } = await import('/test/page/picture.js');
+			const { boxes, named, newcomer, settle } = await import('/test/page/picture.js');
 			const { stage } = window.game;
 			const middle = (/** @type {import('three').Object3D} */ o) => {
 				const all = boxes(o);
@@ -68,11 +68,10 @@ test('the traveler lights the room from the helmet, holds the torch from their o
 				begin();
 				await settle();
 				const atRest = { arm: reach(), beam: beamFromHelmet() };
-				const known = new Set(stage.set.world.children);
+				const before = [...stage.set.world.children];
 				const move = window.game.use('torch', spot);
 				await run(0.8);
-				const torch = stage.set.world.children.find((o) => !known.has(o) && boxes(o).length);
-				if (!torch) throw Error('there is no torch');
+				const torch = newcomer(stage, before);
 				const working = { arm: reach(), beam: beamFromHelmet() };
 				const ownSide = Math.sign(named(stage, 'traveler')[0].position.x);
 				const towardsTraveler = (middle(torch) - stage.at(spot).x) * ownSide;
@@ -138,15 +137,14 @@ test('what an ending removes can no longer be seen', async () => {
 
 test('moss turns green when it drinks', async () => {
 	const { first, last } = await game.page.evaluate(async (clot) => {
-		const { boxes, materialOf, settle } = await import('/test/page/picture.js');
+		const { materialOf, newcomer, settle } = await import('/test/page/picture.js');
 		const { stage } = window.game;
 		window.game.begin('clot', clot);
-		const known = new Set(stage.set.world.children);
+		const before = [...stage.set.world.children];
 		const move = window.game.use('moss', 'scrap');
 		await run(0.7);
-		const moss = stage.set.world.children.find((o) => !known.has(o) && boxes(o).length);
-		if (!moss) throw Error('there is no moss');
-		const green = () => materialOf(moss).color.g - materialOf(moss).color.r;
+		const { color } = materialOf(newcomer(stage, before));
+		const green = () => color.g - color.r;
 		const first = green();
 		await finish();
 		await move;

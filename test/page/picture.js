@@ -151,6 +151,14 @@ export async function show(room, now) {
 	await settle();
 }
 
+// The first thing that can be seen in the room and wasn't there before.
+/** @param {Stage} stage @param {readonly Object3D[]} before */
+export function newcomer(stage, before) {
+	const thing = stage.set.world.children.find((o) => !before.includes(o) && boxes(o).length);
+	if (!thing) throw Error('nothing new in the room');
+	return thing;
+}
+
 // Where each visible part of something is.
 /** @param {Object3D} o */
 export function boxes(o) {
