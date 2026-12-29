@@ -1,4 +1,6 @@
 // Puts the verdict on the pull request: a status that a merge needs, and a comment when there is something to fix.
+import { ownerApproved } from '../github.mjs';
+/** @import { GitHub } from '../github.mjs' */
 /** @import { Verdict } from './verdict.mjs' */
 
 export const CHECK = 'no-duplicates',
@@ -6,11 +8,10 @@ export const CHECK = 'no-duplicates',
 const LONGEST_STATUS = 140;
 
 /** @typedef {{ id: number, body: string, user: { login: string } }} Comment */
-/** @typedef {{ read(path: string): Promise<unknown>, post(path: string, body: Record<string, string>): Promise<void>, remove(path: string): Promise<void> }} GitHub */
-/** @typedef {{ pull: number, page: string, runPage: string, acceptPage: string }} Where */
+/** @typedef {{ pull: number, page: string, run: string, owner: string }} Where */
 
 /** @param {Verdict} verdict @param {string} head @param {Where} where */
-export function comment({ summary, duplicates }, head, { pull, page, acceptPage }) {
+export function comment({ summary, duplicates }, head, { pull, page }) {
 	const link = (/** @type {{ file: string, first: number, last: number }} */ { file, first, last }) =>
 		`[${file}:${first}](${page}/blob/${head}/${file}#L${first}-L${last})`;
 	return [
@@ -21,7 +22,7 @@ export function comment({ summary, duplicates }, head, { pull, page, acceptPage 
 		...(duplicates.length
 			? ['Keep one and let the others use it. Line numbers are those after merging into main.', '']
 			: []),
-		`To review it again: [Run workflow](${acceptPage}) with pull request ${pull}. If it is fine as it is, also enter the commit \`${head.slice(0, 10)}\` there. The owner then has to approve.`,
+		`To review it again: [Run workflow](${page}/actions/workflows/duplicates.yml) with pull request ${pull}. If it is fine as it is, also enter the commit \`${head.slice(0, 10)}\` there. The owner then has to approve.`,
 	].join('\n');
 }
 
@@ -31,6 +32,10 @@ const latest = async (github, { pull }) =>
 
 /** The owner accepts one commit, so anything pushed since still has to pass. @param {GitHub} github @param {Where} where @param {string} commit */
 export async function accept(github, where, commit) {
+	if (!(await ownerApproved(github, where.run, where.owner)))
+		throw Error(
+			'The owner did not approve this. Check that the environment owner-accepts has them as required reviewer',
+		);
 	const head = await latest(github, where);
 	if (!/^[0-9a-f]{7,}$/.test(commit) || !head.startsWith(commit))
 		throw Error('That is not the latest commit of the pull request');
@@ -49,7 +54,7 @@ export async function report(github, where, verdict, head) {
 		context: CHECK,
 		state,
 		description: summary.slice(0, LONGEST_STATUS),
-		target_url: where.runPage,
+		target_url: `${where.page}/actions/runs/${where.run}`,
 	});
 	/** @type {Comment[]} */ const old = [];
 	for (
