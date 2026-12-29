@@ -1,0 +1,60 @@
+diff --git a/game.css b/game.css
+index 1e9cc97..2ae6a37 100644
+--- a/game.css
++++ b/game.css
+@@ -12,7 +12,7 @@ header{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;justify-cont
+ #tray{display:flex;gap:6px;max-width:100%;overflow-x:auto;scrollbar-width:none;flex:none}
+ .slot{flex:0 0 80px;position:relative;display:grid}.it{display:grid;justify-items:center;align-content:start;min-height:84px;padding:4px 2px 5px;background:var(--panel);line-height:1.15;border:2px solid transparent}.it img{width:42px;height:42px;display:block}.it .nm{font-size:13px}.it .ct{font-size:12px;font-weight:400;color:var(--soft)}.it:hover:not(:disabled){background:#174249}.it[aria-pressed=true]{border-color:var(--hot);background:#3a2a22}.it:disabled{cursor:default}.it:disabled img{opacity:.25;filter:grayscale(1)}.it:disabled .nm{color:var(--soft)}
+ .inf{position:absolute;top:0;right:0;width:32px;min-height:32px;padding:0;background:none;display:grid;place-items:center;font:700 12px Georgia,serif}.inf::before{content:"";position:absolute;width:18px;height:18px;border-radius:50%;border:1.5px solid var(--soft);background:#0d3036;z-index:-1}.inf{z-index:1;isolation:isolate}.inf:hover::before,.inf[aria-expanded=true]::before{background:#1f5259;border-color:#fff}
+-#info{pointer-events:auto;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:520px;display:grid;grid-template-columns:64px 1fr auto;gap:14px;align-items:start}#info img{width:64px;height:64px}#info h3{font-size:18px;margin-bottom:4px}#info ul,.file ul{margin:0;padding-left:18px}
++#info{pointer-events:auto;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);max-width:calc(100% - 32px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;width:520px;display:grid;grid-template-columns:96px 1fr auto;gap:14px;align-items:start}#info img{width:96px;height:96px}#info h3{font-size:18px;margin-bottom:4px}#info ul,.file ul{margin:0;padding-left:18px}
+ .q:disabled{opacity:.45;cursor:default}.sp.back i{border-color:#59ffd8;background:#59ffd840}.sp.back span{opacity:1}
+ .sp{position:absolute;left:-22px;top:-22px;width:44px;height:44px;min-height:0;padding:0;background:none;border-radius:50%;display:grid;place-items:center}.sp i{width:12px;height:12px;border-radius:50%;border:2px solid #ffffffb0;background:#ffffff30;transition:width .15s,height .15s}.sp span{position:absolute;top:36px;white-space:nowrap;font-size:14px;background:#071d22d9;padding:2px 8px;border-radius:6px;opacity:0;pointer-events:none}
+ .armed .sp i{width:26px;height:26px;border-color:var(--hot);background:#ff8a4a38}.armed .sp:not(.quiet) span,.sp:hover span,.sp:focus-visible span{opacity:1}.sp:hover{z-index:2}.sp:hover i{width:32px;height:32px;background:#ff8a4a70}
+@@ -20,4 +20,4 @@ header{position:absolute;inset:0 0 auto;display:flex;flex-wrap:wrap;justify-cont
+ #body{overflow-y:auto;padding:4px 12px 14px;display:grid;gap:10px;align-content:start}#body p{margin:0}.file{background:var(--label);color:var(--li);border-radius:4px;padding:12px 14px}.file h3{font-size:17px;margin-bottom:4px}.try{border-bottom:1px solid var(--line);padding-bottom:10px}.try h3{font:600 16px "Familjen Grotesk",sans-serif;color:#ffd9bd;margin-bottom:2px}.mut{color:var(--soft)}.say{background:#123a40;padding:10px 12px;border-radius:8px}
+ #card,#fail{position:fixed;left:max(5vw,16px);bottom:max(7vh,24px);width:min(560px,calc(100% - 32px));background:#071d22d9;border-radius:14px;padding:24px 26px}#card h1,#fail h1{font-size:clamp(32px,5vw,48px);margin-bottom:12px}#card p{margin:0 0 12px;font-size:17px}.row{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+ @media(max-width:860px){#hud{flex-direction:column;align-items:center;gap:6px}#cap{flex:none;width:min(560px,100%);min-height:64px;align-content:center}}
+-@media(max-width:640px){header{padding:8px 10px}header h2{font-size:20px}.tools button{padding:6px 9px}#mute{display:none}#hud{padding:0 8px 8px}.slot{flex-basis:74px}.armed .sp:not(.quiet) span{opacity:0}.sp:focus-visible span{opacity:1}#tray{align-self:stretch}#ship{top:58px;left:8px;width:calc(100% - 16px)}}
++@media(max-width:640px){#info{grid-template-columns:64px 1fr auto}#info img{width:64px;height:64px}header{padding:8px 10px}header h2{font-size:20px}.tools button{padding:6px 9px}#mute{display:none}#hud{padding:0 8px 8px}.slot{flex-basis:74px}.armed .sp:not(.quiet) span{opacity:0}.sp:focus-visible span{opacity:1}#tray{align-self:stretch}#ship{top:58px;left:8px;width:calc(100% - 16px)}}
+diff --git a/js/kit.js b/js/kit.js
+index 9aa1351..c16bef3 100644
+--- a/js/kit.js
++++ b/js/kit.js
+@@ -132,16 +132,34 @@ export function item(name) {
+   return g;
+ }
+ 
++// Pictures are taken at the size of the info box, the largest place they appear, times the sharpness of the screen.
++const PICTURE = 96, SHARPEST = 3;
++
++// A model that only posed for its picture gives its memory back.
++/** @param {THREE.Object3D} model */
++function strike(model) {
++  const parts = [model];
++  model.parent?.remove(model);
++  while (parts.length) {
++    const part = /** @type {THREE.Object3D} */ (parts.pop());
++    parts.push(...part.children);
++    if (part instanceof THREE.InstancedMesh || part instanceof THREE.Light) part.dispose();
++    if (part instanceof THREE.Mesh || part instanceof THREE.Points || part instanceof THREE.Line) part.geometry.dispose();
++  }
++}
++
+ // The tray pictures are photographs of the real models.
+ /** @param {THREE.WebGLRenderer} renderer @param {THREE.Texture} env @param {Item[]} names */
+ export function thumbnails(renderer, env, names) {
+-  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 20), out = /** @type {Record<Item, string>} */ ({}), px = 176; sc.environment = env; sc.environmentIntensity = .9;
++  const sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, 1, .1, 20), out = /** @type {Record<Item, string>} */ ({}), px = Math.round(PICTURE * Math.min(SHARPEST, Math.max(1, devicePixelRatio))); sc.environment = env; sc.environmentIntensity = .9;
+   const k = new THREE.DirectionalLight('#fff1dd', 3.2); k.position.set(-2, 3, 4); const r = new THREE.DirectionalLight('#8fd8ff', 2.4); r.position.set(3, 1, -3); sc.add(k, r); cam.position.set(0, 0, 5);
+   renderer.setPixelRatio(1); renderer.setSize(px, px, false); renderer.setClearColor(0, 0);
+   for (const n of names) {
+     const o = item(n); o.rotation.set(n === 'thread' ? -.7 : .28, n === 'torch' ? -.9 : -.45, n === 'wrench' ? -.6 : 0); sc.add(o);
+     const b = new THREE.Box3().setFromObject(o), c = b.getCenter(new THREE.Vector3()), z = b.getSize(new THREE.Vector3()); o.position.sub(c); cam.position.z = Math.max(z.x, z.y) * 2.25; cam.updateProjectionMatrix();
+-    renderer.render(sc, cam); const cv = document.createElement('canvas'); cv.width = cv.height = px; /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d')).drawImage(renderer.domElement, 0, 0); out[n] = cv.toDataURL(); sc.remove(o);
++    renderer.render(sc, cam); const cv = document.createElement('canvas'); cv.width = cv.height = px; /** @type {CanvasRenderingContext2D} */ (cv.getContext('2d')).drawImage(renderer.domElement, 0, 0); out[n] = cv.toDataURL();
++    strike(o);
+   }
++  strike(sc);
+   return out;
+ }

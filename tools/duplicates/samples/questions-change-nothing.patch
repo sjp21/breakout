@@ -1,0 +1,41 @@
+diff --git a/test/promises.test.mjs b/test/promises.test.mjs
+index a800253..6bdafba 100644
+--- a/test/promises.test.mjs
++++ b/test/promises.test.mjs
+@@ -1,7 +1,7 @@
+ import assert from 'node:assert/strict';
+ import { isDeepStrictEqual } from 'node:util';
+ import test from 'node:test';
+-import { ROOTS, VEINS, pulling, spots, takeBack, taut } from '../js/rules.js';
++import { ROOTS, VEINS, count, hint, itemsIn, look, pulling, solve, spots, takeBack, taut } from '../js/rules.js';
+ import { everyMove, everySituation, layouts, place, play } from './play.mjs';
+ /** @import { Fields, Fx, Item, Spot, State, Supply } from '../js/types.ts' */
+ 
+@@ -62,3 +62,27 @@ test('anything placed can be taken back, and nothing else can', () => {
+   for (const k of ['clot', 'scrap', ...VEINS]) nothing(clot, '', k);
+   nothing(clot, 'moss>DRAIN', 'DRAIN'); nothing(clot, 'lump>scrap', 'scrap');
+ });
++
++/** @template T @param {T} thing @returns {T} */
++function sealed(thing) {
++  if (thing === null || typeof thing !== 'object') return thing;
++  for (const key of Reflect.ownKeys(thing)) sealed(Reflect.get(thing, key));
++  return Object.freeze(thing);
++}
++
++// The page asks these on every redraw, so an answer must never depend on how often it was asked.
++test('asking about a situation gives the same answer twice and changes nothing', () => {
++  for (const start of [layouts.cell[0], layouts.clot[0]]) {
++    for (const situation of everySituation(start)) {
++      const s = sealed(structuredClone(situation));
++      const ask = () => ({
++        spots: spots(s), left: itemsIn(s.ch).map(item => count(s, item)), hints: [0, 1, 2].map(level => hint(s, level)),
++        looks: spots(s).map(spot => look(s, spot)), back: spots(s).map(spot => takeBack(s, spot)),
++      });
++      assert.deepEqual(ask(), ask());
++      assert.deepEqual(s, situation);
++    }
++    const fixed = sealed(structuredClone(start));
++    assert.deepEqual(solve(fixed, true), solve(fixed, true));
++  }
++});
