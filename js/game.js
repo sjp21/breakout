@@ -1,4 +1,4 @@
-import { uses, winnable } from './solver.js';
+import { possibleMoves, winnable } from './solver.js';
 /** @import { Kind, Move, Result, Said } from './room.ts' */
 /** @import { Playable } from './solver.js' */
 
@@ -13,12 +13,6 @@ const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 /** @param {unknown} count @returns {count is number} */
 const isCount = (count) => typeof count === 'number' && Number.isInteger(count) && count >= 0;
-
-/** @template {Kind} K @param {Playable<K>} room @param {K['now']} now */
-const movesIn = (room, now) => [
-	...uses(room, now),
-	...room.rules.spots(now).map((spot) => room.rules.takeBack(now, spot)),
-];
 
 /** @template {Kind} K */
 export class Game {
@@ -44,7 +38,7 @@ export class Game {
 		if (!dealt || !Array.isArray(moves) || !isCount(hintsAsked) || !isCount(hintsShown)) return null;
 		const game = new Game(room, dealt);
 		for (const made of moves) {
-			const move = movesIn(room, game.now).find((possible) => isSame(possible, made));
+			const move = possibleMoves(room, game.now).find((possible) => isSame(possible, made));
 			if (!move) return null;
 			game.make(move);
 			if (game.isOver) return null;

@@ -112,7 +112,7 @@ $('mute').onclick = () => {
 	$('mute').textContent = toggleSound().isOn ? 'Sound on' : 'Sound off';
 };
 addEventListener('resize', () => stage.fit());
-addEventListener('pointerdown', wakeSound, { once: true });
+for (const touch of /** @type {const} */ (['pointerdown', 'keydown'])) addEventListener(touch, wakeSound);
 addEventListener('keydown', ({ key }) => {
 	if (key !== 'Escape' || playing?.table.dismiss('info')) return;
 	if (computer.isOpen) computer.close();

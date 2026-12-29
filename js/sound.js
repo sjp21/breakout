@@ -16,7 +16,7 @@ function openSpeaker() {
 	}
 }
 
-/** Browsers allow sound only after the player has touched the page. */
+/** Browsers allow sound only after the player's first click or key. */
 export function wakeSound() {
 	if (muted) return;
 	speaker ??= openSpeaker();
@@ -87,12 +87,12 @@ function tone(type, [from, to], seconds, volume) {
 
 /** @type {AudioBufferSourceNode | null} */
 let torch = null;
-function torchOff() {
+export function silenceTorch() {
 	torch?.stop();
 	torch = null;
 }
 function torchOn() {
-	torchOff();
+	silenceTorch();
 	if (!speaker) return;
 	const { context, out } = speaker;
 	torch = hissing(context);
@@ -152,7 +152,6 @@ const SOUNDS = {
 	whip: () => rush('bandpass', [700, 4200], 0.22, 0.5, 2),
 	wind: () => rush('bandpass', [300, 900], 2.6, 0.4),
 	torch: torchOn,
-	torchOff,
 };
 
 /** @param {keyof typeof SOUNDS} name */

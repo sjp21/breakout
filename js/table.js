@@ -46,7 +46,7 @@ export class Table {
 		this.#scene = stage.enter(room, game.now);
 		$('title').textContent = room.words.title;
 		this.#explain(null);
-		computer.say(game.log.at(-1) ?? room.words.opening);
+		this.#tell(game.log.at(-1) ?? room.words.opening);
 		computer.callAttention();
 		this.draw();
 	}
@@ -224,16 +224,15 @@ export class Table {
 		this.#busy = false;
 		const ranOut = this.#held !== null && !isAvailable(this.#room.rules.stock(this.#game.now, this.#held));
 		if (ranOut) this.#held = null;
-		this.#computer.say(this.#withWarning(result.said));
+		this.#tell(result.said);
 		this.draw();
 		this.#onChange();
 	}
 
-	/** @param {Said} said @returns {Said} */
-	#withWarning(said) {
-		if (this.#game.isOver || !said.spent || this.#game.isWinnable) return said;
-		this.#isDeadEnd = true;
-		return { ...said, effect: `${said.effect} ${NO_WAY_OUT}` };
+	/** Tells what happened, with a warning for as long as there is no way out. @param {Said} said */
+	#tell(said) {
+		this.#isDeadEnd = !this.#game.isOver && !this.#game.isWinnable;
+		this.#computer.say(this.#isDeadEnd ? { ...said, effect: `${said.effect} ${NO_WAY_OUT}` } : said);
 	}
 
 	undo() {
@@ -241,8 +240,7 @@ export class Table {
 		const undone = this.#game.undo();
 		if (!undone) return;
 		this.#scene.show(this.#game.now, 'at once');
-		this.#isDeadEnd = false;
-		this.#computer.say({
+		this.#tell({
 			tried: `Undone: ${undone.tried}`,
 			effect: 'Everything is back to how it was before that move.',
 			spent: null,

@@ -5,5 +5,6 @@ declare global {
 		evenDice: () => void;
 	var tap: (id: string) => void;
 	var heard: number;
+	var hissing: number;
 }
 export {};
