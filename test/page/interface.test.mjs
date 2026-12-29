@@ -178,6 +178,22 @@ describe('the page', () => {
 		assert.deepEqual(await situation(), told(cell, `paste>${cell.holding}`).now);
 	});
 
+	test('a move counts only once it has been seen, so leaving in the middle of one saves the game without it', async () => {
+		await use('paste', 'chip');
+		const during = await page.evaluate(async () => {
+			void window.game.use('thread', 'ring');
+			await run(0.3);
+			tap('open');
+			tap('tab-hint');
+			tap('hint-more');
+			return { busy: window.game.busy, moves: window.game.saved?.progress.moves };
+		});
+		assert.deepEqual(during, { busy: true, moves: [{ use: 'paste', on: 'chip' }] });
+		await game.reload();
+		await page.click('#go-on');
+		assert.deepEqual(await situation(), told(cell, 'paste>chip').now);
+	});
+
 	test('looking at something with nothing in hand is free', async () => {
 		await press('sp-ring');
 		assert.equal(await text('tried'), 'You look at ' + games.cell.words.spots.ring.name);

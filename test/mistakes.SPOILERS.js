@@ -2,6 +2,7 @@ import { Game } from '../js/game.js';
 import { rules as cellRules, taut } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
+import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 /** @import { Result, Said, Scene, StageSet, Stock } from '../js/room.ts' */
 /** @import { Cell, CellKind, Rig, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
@@ -10,7 +11,9 @@ import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 
 const cell = cellRules.start(Math.random);
 const clot = clotRules.start(Math.random);
-const melted = clotRules.act(clot, { use: 'torch', on: 'clot' });
+const melt = /** @type {const} */ ({ use: 'torch', on: 'clot' });
+const melted = clotRules.act(clot, melt);
+const clotGame = { rules: clotRules, words: clotWords };
 
 const open = /** @type {const} */ ({ is: 'open', on: 'nothing' });
 
@@ -82,6 +85,8 @@ export const mistakes = () => ({
 	'an unknown event': result({ event: 'explode', now: cell, said: { tried: '', effect: '', spent: null } }),
 	// @ts-expect-error
 	'one room with the words of another': new Game({ rules: clotRules, words: cellWords }, clot),
+	// @ts-expect-error
+	'a move with a result from outside the game': new Game(clotGame, clot).make({ move: melt, result: melted }),
 });
 
 /** @param {StageSet} set @param {Hands<CellKind>} hands */

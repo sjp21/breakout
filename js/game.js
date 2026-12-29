@@ -26,7 +26,7 @@ export class Game {
 	/** @template {Kind} K @param {Playable<K>} room @param {Progress<K>} progress */
 	static resume(room, { start, moves, hintsAsked, hintsShown }) {
 		const game = new Game(room, start);
-		for (const move of moves) game.make(game.turn(move));
+		for (const move of moves) game.make(move);
 		game.#hintsAsked = hintsAsked;
 		game.#hintsShown = hintsShown;
 		return game;
@@ -62,15 +62,11 @@ export class Game {
 		return this.#hintsAsked;
 	}
 
-	/** @param {Move<K>} move @returns {Turn<K>} */
-	turn(move) {
-		return { move, result: this.#room.rules.act(this.now, move) };
-	}
-
-	/** @param {Turn<K>} turn */
-	make(turn) {
+	/** @param {Move<K>} move */
+	make(move) {
+		if (this.isOver) throw Error('the room is already finished');
 		const [topic] = this.#hints();
-		this.#turns.push(turn);
+		this.#turns.push({ move, result: this.#room.rules.act(this.now, move) });
 		if (this.#hints()[0] !== topic) this.#hintsShown = 0;
 	}
 

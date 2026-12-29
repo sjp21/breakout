@@ -216,12 +216,11 @@ export class Table {
 		if (this.#busy) return;
 		this.#busy = true;
 		this.#explain(null);
-		const turn = this.#game.turn(move);
-		const { result } = turn;
+		const result = this.#room.rules.act(this.#game.now, move);
 		this.#computer.say({ tried: result.said.tried, effect: '…', spent: null });
 		this.draw();
 		await this.#scene.play(move, result);
-		this.#game.make(turn);
+		this.#game.make(move);
 		this.#busy = false;
 		const ranOut = this.#held !== null && !isAvailable(this.#room.rules.stock(this.#game.now, this.#held));
 		if (ranOut) this.#held = null;
