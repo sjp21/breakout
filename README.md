@@ -15,7 +15,7 @@ Then open http://127.0.0.1:8123. The game has no build step. The checks need Nod
 | `npm run format:check` | One layout for all code. `npm run format` applies it. | 3 s |
 | `npm test` | The rules: every move in every situation, and every caption and hint | 10 s |
 | `npm run test:page` | The real page: picture against rules, buttons, sound, saving, layout, look, drawing cost | 90 s |
-| `npm run mutate` | Breaks the rules in over 500 ways. At least 95% must be noticed in each file, so a room without tests fails. | 1 min |
+| `npm run mutate` | Breaks the rules and the game log in over 500 ways. At least 95% must be noticed in each file, so a room without tests fails. | 1 min |
 | `npm run compare -- origin/main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
 
 All but the last run on every pull request. There, Claude also reads the change against the whole code and blocks it if it does a job the code already does (`tools/duplicates/`). After changing a caption or hint on purpose, run `npm run words` and review the diff.

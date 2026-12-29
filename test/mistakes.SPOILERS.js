@@ -110,6 +110,8 @@ export const mistakesInAScene = (set, hands) => ({
 	// @ts-expect-error
 	'a room that moves the traveler': set.traveler.object.position.set(0, 0, 0),
 	// @ts-expect-error
+	'a room that changes the stone around it': set.cave.object,
+	// @ts-expect-error
 	'a room that takes the cave away': set.world.clear(),
 	// @ts-expect-error
 	'a room that takes the cave away after adding to it': set.world.add().clear(),

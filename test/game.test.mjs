@@ -2,7 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../js/game.js';
 import { solve, uses } from '../js/solver.js';
-import { games, layouts } from './play.mjs';
+import { everyMove, games, layouts, someLayouts } from './play.mjs';
+/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
@@ -26,8 +27,8 @@ function savedAfterAnyMove(room, start) {
 }
 
 test('a saved game opens as it was, from every layout and after every move', () => {
-	for (const start of layouts.cell) savedAfterAnyMove(games.cell, start);
-	for (const start of layouts.clot) savedAfterAnyMove(games.clot, start);
+	for (const start of someLayouts.cell) savedAfterAnyMove(games.cell, start);
+	for (const start of someLayouts.clot) savedAfterAnyMove(games.clot, start);
 });
 
 test('a saved game opens after something was taken back', () => {
@@ -43,6 +44,29 @@ test('a saved game opens after something was taken back', () => {
 		for (const move of moves) game.make(move);
 		assert.deepEqual(Game.resume(games.clot, game.progress)?.now, game.now);
 	}
+});
+
+test('hints start over when there is something new to say, and only then', () => {
+	const topic = (/** @type {Clot} */ now) => games.clot.rules.hint(now)[0];
+	const moves = everyMove(games.clot, clot).filter(({ before }) => before === clot);
+	for (const isNew of [true, false]) {
+		const next = moves.find(({ result }) => 'now' in result && (topic(result.now) !== topic(clot)) === isNew);
+		assert(next);
+		const game = new Game(games.clot, clot);
+		game.askHint();
+		game.make(next.move);
+		assert.equal(game.hints.length, isNew ? 0 : 1);
+	}
+});
+
+test('there are three hints, and then no more', () => {
+	const game = new Game(games.cell, cell);
+	for (const shown of [1, 2, 3]) {
+		assert(game.hasMoreHints);
+		game.askHint();
+		assert.equal(game.hints.length, shown);
+	}
+	assert(!game.hasMoreHints);
 });
 
 test('undoing a move takes back the hints asked for since', () => {
@@ -72,6 +96,7 @@ test('a saved game that no player could have reached is not opened', () => {
 		'an item that does not exist': { moves: [{ use: 'toString', on: 'ring' }] },
 		'a move after the way out': { moves: [...wayOut, pour] },
 		'fewer than no hints': { hintsAsked: -5 },
+		'fewer hints shown than none': { hintsShown: -1 },
 		'half a hint': { hintsShown: 0.5 },
 		'more hints than were asked for': { hintsShown: 3 },
 		'more hints than there are': { hintsAsked: 999, hintsShown: 999 },

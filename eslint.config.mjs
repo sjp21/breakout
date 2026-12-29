@@ -110,7 +110,7 @@ const ALL = [
 ];
 
 /** @typedef {{ uses: string[], names?: string[], ownRoom?: string[], instead: string }} Border */
-const TESTS_ONLY = 'Only the tests use window.game. Take what you need from what you are given.';
+const TESTS_ONLY = 'This is there for the tests only. Take what you need from what you are given.';
 const RULES_ONLY =
 	'Rules know nothing of graphics, sound, the page or the browser. Return what happened, and let the scene or the page show it.';
 const NO_ROOM = 'Shared graphics know no room, rules or page. Let the caller pass in what this needs.';
@@ -318,6 +318,7 @@ export default defineConfig(
 			'no-restricted-properties': [
 				'error',
 				...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'game', message: TESTS_ONLY })),
+				{ property: 'forTests', message: TESTS_ONLY },
 			],
 		},
 	},

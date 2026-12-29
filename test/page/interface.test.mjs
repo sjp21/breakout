@@ -341,6 +341,22 @@ describe('the page', () => {
 		assert.deepEqual(await warned(), [false, false]);
 	});
 
+	test('starting again deals every layout sooner or later', async () => {
+		for (const [room, now] of /** @type {const} */ ([
+			['cell', cell],
+			['clot', clot],
+		])) {
+			await begin(now);
+			const dealt = await page.evaluate(() =>
+				Array.from({ length: 25 }, () => {
+					tap('again');
+					return JSON.stringify(window.game.now);
+				}),
+			);
+			assert.deepEqual(new Set(dealt), new Set(layouts[room].map((layout) => JSON.stringify(layout))));
+		}
+	});
+
 	test('every room can be played from the first screen to the last card', async () => {
 		await game.reload();
 		const rooms = namesIn(games);
