@@ -12,7 +12,9 @@
     "format": "prettier --write js test tools *.mjs",
     "format:check": "prettier --check js test tools *.mjs",
     "words": "UPDATE_WORDS=1 node --test --test-reporter=spec test/facts.test.mjs",
-    "mutate": "node tools/mutate.mjs"
+    "mutate": "node tools/mutate.mjs",
+    "scrap": "node tools/scrap.mjs",
+    "designs": "node tools/designs/review.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

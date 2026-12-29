@@ -1,6 +1,5 @@
 // Plays two versions of the game side by side and reports every difference: rules and words, picture, and speed.
 // usage: node tools/compare.mjs <git commit or branch>   (compares it with the files as they are now; output contains no solutions)
-import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -8,6 +7,7 @@ import { describe, differences } from '../test/page/picture.js';
 import { here, open } from '../test/page/page.mjs';
 import { after as situationAfter, earlyAndLateMoves, games, layouts } from '../test/play.mjs';
 import { compareRules, report, roomsInBoth } from './compare-rules.mjs';
+import { unpack } from './git.mjs';
 /** @import { Page } from 'playwright' */
 /** @import { RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @typedef {{ page: Page, sent: Map<string, number>, errors: string[], close: () => Promise<void> }} Opened */
@@ -19,7 +19,7 @@ const ref = process.argv[2];
 if (!ref) throw Error('which commit or branch should I compare with?');
 const old = mkdtempSync(join(tmpdir(), 'compare-')),
 	out = join(here, 'reports/compare');
-execFileSync('tar', ['-x', '-C', old], { input: execFileSync('git', ['archive', ref], { cwd: here, maxBuffer: 1e9 }) });
+unpack(here, ref, old);
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 
