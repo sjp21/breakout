@@ -5,7 +5,7 @@ import { namesIn } from '../js/lists.js';
 import { ROOTS, heated, loose, pulling, soaked, taut, tied } from '../js/rooms.SPOILERS/cell/rules.js';
 import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
 import { uses } from '../js/solver.js';
-import { after, everyMove, everySituation, games, isTestPiece, layouts, place } from './play.mjs';
+import { after, everyMove, everySituation, games, inEveryRoom, isTestPiece, layouts, place } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
 /** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
@@ -66,8 +66,7 @@ function keepsPromises(game, start) {
 }
 
 test('every move in every situation keeps the promises made to the player', () => {
-	keepsPromises(games.cell, cell);
-	keepsPromises(games.clot, clot);
+	inEveryRoom((game, [start]) => keepsPromises(game, start));
 });
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
@@ -104,8 +103,7 @@ function losesNoSupplies(game, start) {
 }
 
 test('a supply is in the tray, lying where it was put, or used up, and the player was told', () => {
-	losesNoSupplies(games.cell, cell);
-	losesNoSupplies(games.clot, clot);
+	inEveryRoom((game, [start]) => losesNoSupplies(game, start));
 });
 
 test('you can point at exactly the things that are there', () => {
@@ -168,8 +166,7 @@ function takesBack(game, start) {
 }
 
 test('anything placed can be taken back, and nothing else can', () => {
-	takesBack(games.cell, cell);
-	takesBack(games.clot, clot);
+	inEveryRoom((game, [start]) => takesBack(game, start));
 
 	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves @param {string[]} spots */
 	const nothing = (game, start, moves, ...spots) => {
@@ -215,6 +212,5 @@ test('moves the player cannot make are refused', () => {
 			}
 		}
 	};
-	refuses(games.cell, cell, scenarios.cell);
-	refuses(games.clot, clot, scenarios.clot);
+	inEveryRoom((game, [start], name) => refuses(game, start, scenarios[name]));
 });

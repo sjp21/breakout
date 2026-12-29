@@ -1,11 +1,12 @@
 // Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
+import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
-import { uses } from '../js/solver.js';
-/** @import { Result, Use } from '../js/room.ts' */
+import { solve, uses } from '../js/solver.js';
+/** @import { Move, Result, Use } from '../js/room.ts' */
 /** @import { Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
@@ -46,6 +47,16 @@ export const layouts = deepFreeze({
 export const someLayouts = process.env.QUICK
 	? { cell: layouts.cell.slice(0, 1), clot: layouts.clot.slice(0, 1) }
 	: layouts;
+
+/**
+ * What holds for every room is checked here, so that a new room can't be left out.
+ * @param {<N extends RoomName>(game: Playable<Kinds[N]>, starts: readonly Kinds[N]['now'][], name: N) => void} check
+ */
+export function inEveryRoom(check, starts = layouts) {
+	/** @template {RoomName} N @param {N} name */
+	const checkIn = (name) => check(games[name], starts[name], name);
+	namesIn(games).forEach(checkIn);
+}
 
 /** What tests call a spot whose place the shuffle decides. @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
 function nicknames(now) {
@@ -116,6 +127,16 @@ export function* playEveryMove(game, start) {
 			if (isTest) onlyTested.add(now);
 		}
 	}
+}
+
+/** @type {Map<unknown, unknown>} */
+const waysOutByStart = new Map();
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+export function shortestWayOut(game, start) {
+	const known = /** @type {Move<K>[] | undefined} */ (waysOutByStart.get(start)) ?? solve(game, start).best;
+	assert(known, 'there is no way out');
+	waysOutByStart.set(start, known);
+	return known;
 }
 
 /** @type {Map<unknown, unknown>} */

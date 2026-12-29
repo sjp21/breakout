@@ -1,15 +1,16 @@
 // Breaks the rules on purpose, one small change at a time, and fails if the tests miss too many of them in any file.
-// Run: node tools/mutate.mjs [--every N] [--show]     --show prints the missed code, which contains spoilers
+// Run: node tools/mutate.mjs [--every N] [--part 1/3] [--show]     --show prints the missed code, which contains spoilers
 import { execFile } from 'node:child_process';
 import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { parseArgs } from 'node:util';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 
 const LEAST_CAUGHT = 0.95;
-const TESTS = ['facts', 'promises', 'solver', 'game'].map((name) => `test/${name}.test.mjs`);
+const TESTS = ['facts', 'promises', 'game', 'solver'].map((name) => `test/${name}.test.mjs`);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const FILES = [
@@ -19,8 +20,6 @@ const FILES = [
 	'js/lists.js',
 	'js/game.js',
 ];
-const show = process.argv.includes('--show');
-const every = process.argv.includes('--every') ? Number(process.argv[process.argv.indexOf('--every') + 1]) : 1;
 
 /** @type {Record<string, string>} */
 const OPPOSITE = {
@@ -91,11 +90,12 @@ export const verdictOf = (cwd, file, seconds = 10) =>
 		});
 	});
 
-/** @param {string} desk */
-async function verdictOfAll(desk) {
+/** The tests of the broken file go first, because they are the likeliest to notice. @param {string} desk @param {string} [broken] */
+async function verdictOfAll(desk, broken = '') {
+	const own = `test/${basename(broken, '.js')}.test.mjs`;
 	/** @type {Verdict} */
 	let verdict = 'no test noticed';
-	for (const file of TESTS) {
+	for (const file of TESTS.toSorted((a, b) => Number(b === own) - Number(a === own))) {
 		const next = await verdictOf(desk, file);
 		if (isCaught(next)) return next;
 		if (next !== 'no test noticed') verdict = next;
@@ -103,8 +103,39 @@ async function verdictOfAll(desk) {
 	return verdict;
 }
 
+/**
+ * Deals whole files, so that each is still judged by all of its breaks.
+ * @template {{ breaks: readonly unknown[] }} F @param {readonly F[]} files @param {number} count
+ */
+export function partsOf(files, count) {
+	const parts = Array.from({ length: count }, () => ({ size: 0, files: /** @type {F[]} */ ([]) }));
+	for (const file of files.toSorted((a, b) => b.breaks.length - a.breaks.length)) {
+		const smallest = parts.reduce((a, b) => (b.size < a.size ? b : a));
+		smallest.files.push(file);
+		smallest.size += file.breaks.length;
+	}
+	return parts.map((part) => part.files);
+}
+
+/** @param {string} part */
+function filesIn(part) {
+	const [number, count] = part.split('/').map(Number);
+	const files = FILES.map((file) => ({ file, breaks: breaksIn(file) }));
+	return partsOf(files, count)[number - 1] ?? [];
+}
+
 async function main() {
-	const queue = FILES.flatMap(breaksIn).filter((_, i) => i % every === 0);
+	const { values } = parseArgs({
+		options: {
+			every: { type: 'string', default: '1' },
+			part: { type: 'string', default: '1/1' },
+			show: { type: 'boolean', default: false },
+		},
+	});
+	const { show } = values;
+	const files = filesIn(values.part);
+	const queue = files.flatMap(({ breaks }) => breaks).filter((_, i) => i % Number(values.every) === 0);
+	if (!queue.length) throw Error('there is nothing to break');
 	/** @type {(Break & { verdict: Verdict })[]} */
 	const tried = [];
 	const scratch = mkdtempSync(join(tmpdir(), 'mutate-'));
@@ -119,7 +150,7 @@ async function main() {
 			for (let next = queue.shift(); next; next = queue.shift()) {
 				const whole = readFileSync(join(root, next.file), 'utf8');
 				writeFileSync(join(desk, next.file), next.code);
-				tried.push({ ...next, verdict: await verdictOfAll(desk) });
+				tried.push({ ...next, verdict: await verdictOfAll(desk, next.file) });
 				writeFileSync(join(desk, next.file), whole);
 			}
 		});
@@ -129,7 +160,7 @@ async function main() {
 	}
 
 	tried.sort((a, b) => a.line - b.line);
-	for (const file of FILES) {
+	for (const { file } of files) {
 		const inFile = tried.filter((change) => change.file === file);
 		const missed = inFile.filter(({ verdict }) => !isCaught(verdict));
 		const caught = inFile.length - missed.length;

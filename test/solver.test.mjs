@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { solve, uses, winnable } from '../js/solver.js';
-import { everySituation, games, layouts, play, someLayouts } from './play.mjs';
+import { everySituation, games, inEveryRoom, layouts, play, someLayouts } from './play.mjs';
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
@@ -25,8 +25,7 @@ function canBeWon(game, starts) {
 }
 
 test('every layout can be won, in more than one way, and the solver sees when it cannot', () => {
-	canBeWon(games.cell, someLayouts.cell);
-	canBeWon(games.clot, someLayouts.clot);
+	inEveryRoom(canBeWon, someLayouts);
 	const stuck = { ...layouts.clot[0], lump: /** @type {const} */ (0), moss: /** @type {const} */ (0) };
 	assert.equal(solve(games.clot, stuck).wins.length, 0);
 	assert.equal(solve(games.clot, stuck).best, undefined);

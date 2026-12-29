@@ -33,6 +33,10 @@ jobs:
         with: { name: rules-output-SPOILERS, path: reports, if-no-files-found: ignore }
   # Breaks the rules on purpose, to see whether the tests notice.
   mutate:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -40,7 +44,7 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22, cache: npm }
       - run: npm ci
-      - run: npm run mutate
+      - run: npm run mutate -- --part ${{ matrix.part }}/${{ strategy.job-total }}
   page:
     strategy:
       fail-fast: false
