@@ -4,7 +4,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NotReviewed, readChange } from './change.mjs';
+import { readChange, whyNotReviewed } from './change.mjs';
 import { askClaude } from './claude.mjs';
 import { QUESTIONS } from './questions.mjs';
 import { findingsIn } from './verdict.mjs';
@@ -61,7 +61,7 @@ async function measure(question) {
 				label = `${name} (${sample.difficulty ?? 'clean'})`;
 			const answer = await findingsIn(question, change, askClaude).then(
 				(found) => judge(sample, change, found),
-				(error) => (error instanceof NotReviewed ? error.message : 'something broke'),
+				whyNotReviewed,
 			);
 			const seconds = Math.round((Date.now() - started) / 1000);
 			if (typeof answer === 'string') return { isGood: false, line: `${label}: no answer: ${answer}, ${seconds} s` };

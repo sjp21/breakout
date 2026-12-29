@@ -1,5 +1,5 @@
 import { mergedTree } from '../git.mjs';
-import { NotReviewed, asText, readChange } from './change.mjs';
+import { NotReviewed, asText, readChange, whyNotReviewed } from './change.mjs';
 import { QUESTIONS } from './questions.mjs';
 /** @import { Change } from './change.mjs' */
 /** @import { Place } from './place.mjs' */
@@ -12,8 +12,7 @@ import { QUESTIONS } from './questions.mjs';
 const verdict = (state, summary, findings = []) => ({ state, summary, findings });
 
 /** @param {unknown} error */
-const notReviewed = (error) =>
-	verdict('error', `Not reviewed: ${error instanceof NotReviewed ? error.message : 'something broke'}`);
+const notReviewed = (error) => verdict('error', `Not reviewed: ${whyNotReviewed(error)}`);
 
 /** @param {Question} question @param {Change} change @param {Ask} ask */
 export async function findingsIn(question, change, ask) {

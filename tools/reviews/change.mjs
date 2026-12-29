@@ -7,6 +7,9 @@ const CODE = /(\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)|(^|\/)package\.json)$/
 /** Nobody judged the change. The message is published, so it is always one of ours, never something Claude or a tool said. */
 export class NotReviewed extends Error {}
 
+/** @param {unknown} error */
+export const whyNotReviewed = (error) => (error instanceof NotReviewed ? error.message : 'something broke');
+
 /** @typedef {{ lines: string[], added: Set<number> }} File */
 /** @typedef {{ files: Map<string, File>, changesReviewer: boolean }} Change */
 
