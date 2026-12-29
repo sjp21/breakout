@@ -30,6 +30,22 @@ test('a saved game opens as it was, from every layout and after every move', () 
 	inEveryRoom((room, starts) => starts.forEach((start) => savedAfterAnyMove(room, start)), someLayouts);
 });
 
+/** @param {object} progress */
+const writtenBackwards = (progress) =>
+	JSON.parse(JSON.stringify(progress), (_, part) =>
+		typeof part === 'object' && !Array.isArray(part) ? Object.fromEntries(Object.entries(part).reverse()) : part,
+	);
+
+test('a saved game still opens when a newer version of the game lists the same facts in another order', () => {
+	inEveryRoom((room, [start]) => {
+		const game = new Game(room, start);
+		game.make(shortestWayOut(room, start)[0]);
+		const save = writtenBackwards(game.progress);
+		assert.notEqual(JSON.stringify(save), JSON.stringify(game.progress));
+		assert.deepEqual(Game.resume(room, save)?.progress, game.progress);
+	});
+});
+
 test('a saved game opens after something was taken back', () => {
 	const { rules } = games.clot;
 	const taken = uses(games.clot, clot).flatMap((move) => {
@@ -90,6 +106,7 @@ test('a saved game that no player could have reached is not opened', () => {
 		'a root that does not exist': { start: { ...cell, holding: 'door' } },
 		'a root in an unknown condition': { start: { ...cell, roots: { ...cell.roots, top: 'gone' } } },
 		'more water than there is': { start: { ...cell, water: 999 } },
+		'a fact the room does not know': { start: { ...cell, ceiling: 'whole' } },
 		'a layout of another room': { start: clot },
 		'no start': { start: undefined },
 		'no moves': { moves: undefined },
