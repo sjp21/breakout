@@ -18,8 +18,7 @@ const pathTo = ({ came }) => (came ? [...pathTo(came.from), came.by] : []);
 /** @template {Kind} K @param {Playable<K>} game @param {K['now']} start */
 function explore(game, start) {
 	const { rules } = game;
-	const key = (/** @type {K['now']} */ now) => JSON.stringify(rules.gist(now));
-	const seen = new Set([key(start)]);
+	const seen = new Set([JSON.stringify(start)]);
 	function* waysOut() {
 		/** @type {Step<K>[]} */
 		const steps = [{ now: start, came: null }];
@@ -31,7 +30,7 @@ function explore(game, start) {
 					yield pathTo({ now: step.now, came });
 					continue;
 				}
-				const known = key(result.now);
+				const known = JSON.stringify(result.now);
 				if (seen.has(known)) continue;
 				seen.add(known);
 				steps.push({ now: result.now, came });

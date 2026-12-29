@@ -474,5 +474,4 @@ export const rules = {
 	takeBack,
 	look,
 	hint,
-	gist: ({ piece, ...rest }) => rest,
 };

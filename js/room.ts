@@ -45,8 +45,6 @@ export type Rules<K extends Kind> = {
 	look(now: K['now'], spot: K['spot']): string;
 	/** Three levels: something you have seen, then which thing matters, then the step. */
 	hint(now: K['now']): readonly [string, string, string];
-	/** The part of a situation that can decide the outcome. The solver treats situations with the same gist as one. */
-	gist(now: K['now']): Facts;
 };
 
 export type Words<K extends Kind> = {

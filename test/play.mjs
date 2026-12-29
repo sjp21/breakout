@@ -1,6 +1,5 @@
 // Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
-import { isDeepStrictEqual } from 'node:util';
 import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
@@ -121,19 +120,21 @@ export function* playEveryMove(game, start) {
 	const { rules } = game;
 	const seen = new Set([JSON.stringify(start)]);
 	const queue = [deepFreeze(start)];
-	const atStart = rules.gist(start);
+	const onlyTested = new Set(queue);
 	const skipped = idle(start);
 	for (const before of queue) {
-		const testing = isDeepStrictEqual(rules.gist(before), atStart);
 		for (const move of uses(game, before)) {
 			if (skipped.includes(move.on)) continue;
 			const result = rules.act(before, move);
 			yield { before, move, result };
-			if ('ending' in result || (isTestPiece(move.on) && !testing)) continue;
+			const isTest = isTestPiece(move.on);
+			if ('ending' in result || (isTest && !onlyTested.has(before))) continue;
 			const key = JSON.stringify(result.now);
 			if (seen.has(key)) continue;
 			seen.add(key);
-			queue.push(deepFreeze(result.now));
+			const now = deepFreeze(result.now);
+			queue.push(now);
+			if (isTest) onlyTested.add(now);
 		}
 	}
 }

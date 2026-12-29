@@ -401,5 +401,4 @@ export const rules = {
 	takeBack,
 	look,
 	hint,
-	gist: ({ scrap, clot: { is, on: thing }, ...rest }) => ({ ...rest, clot: { is, on: thing } }),
 };
