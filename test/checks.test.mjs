@@ -6,6 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { copiesIn } from '../tools/copies.mjs';
+import { verdictOf } from '../tools/mutate.mjs';
 
 const original = `
 export function shelve(books, room) {
@@ -354,4 +355,33 @@ test('the rules have no clock and no dice of their own', async () => {
 test('a comment that excuses something is refused', async () => {
 	for (const excuse of ['a workaround until the rules are fixed', 'good enough for now', 'temporary, until round 3'])
 		assert.equal((await complaints('js/air.js', `export const x = 1; // ${excuse}`)).length, 1, excuse);
+});
+
+test('a break counts as caught only when a test or the game noticed it', async () => {
+	const desk = mkdtempSync(join(tmpdir(), 'verdict-'));
+	/** @param {string} game */
+	const verdict = (game) => {
+		writeFileSync(join(desk, 'js/game.js'), game);
+		return verdictOf(desk, 'game.test.mjs', 1);
+	};
+	try {
+		mkdirSync(join(desk, 'js'));
+		writeFileSync(join(desk, 'package.json'), '{ "type": "module" }');
+		writeFileSync(
+			join(desk, 'game.test.mjs'),
+			`import assert from 'node:assert/strict';
+			import test from 'node:test';
+			import { play } from './js/game.js';
+			test('it plays', () => assert.equal(play().score.length, 1));`,
+		);
+		assert.equal(await verdict(`export const play = () => ({ score: 'a' });`), 'no test noticed');
+		assert.equal(await verdict(`export const play = () => ({ score: 'ab' });`), 'a test failed');
+		assert.equal(await verdict(`export const play = () => { throw Error('impossible move'); };`), 'the game threw');
+		assert.equal(await verdict(`export const play = () => { for (;;); };`), 'it never finished');
+		assert.equal(await verdict(`export const play = () => ({});`), 'the test itself broke');
+		assert.equal(await verdict(`export const play = () => ({ score: );`), 'the test itself broke');
+		assert.equal(await verdict(`export const play = later;`), 'the test itself broke');
+	} finally {
+		rmSync(desk, { recursive: true });
+	}
 });
