@@ -4,5 +4,6 @@ declare global {
 		still: () => Promise<unknown>,
 		evenDice: () => void;
 	var tap: (id: string) => void;
+	var heard: number;
 }
 export {};

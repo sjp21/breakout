@@ -92,6 +92,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 					},
 					{ room, cases: cases[room], UNSEEN },
 				);
+				assert(cases[room].length > 100, `only ${cases[room].length} kinds of move`);
 				assert.deepEqual(wrong, []);
 				assert.deepEqual(errors, []);
 			} finally {

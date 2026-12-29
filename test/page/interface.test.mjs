@@ -19,7 +19,10 @@ before(async () => {
 after(() => game.close());
 
 /** @param {string} id */
-const text = (id) => page.locator('#' + id).innerText();
+async function text(id) {
+	assert(await page.locator('#' + id).isVisible(), `#${id} can't be seen`);
+	return page.locator('#' + id).innerText();
+}
 /** @param {string} id */
 const press = (id) => page.evaluate((id) => tap(id), id);
 const situation = () => page.evaluate(() => window.game.now);
@@ -66,6 +69,14 @@ async function brightness() {
 		return sum / (data.length / 4);
 	}, png);
 }
+const spotsOutOfReach = () =>
+	page.locator('.sp').evaluateAll((all) =>
+		all.flatMap((spot) => {
+			const { x, y, width, height } = spot.getBoundingClientRect();
+			const top = document.elementFromPoint(x + width / 2, y + height / 2);
+			return top?.closest('.sp') === spot ? [] : [spot.id];
+		}),
+	);
 /** @param {RoomName} room @param {object} now */
 function shortest(room, now) {
 	const { best } =
@@ -118,15 +129,52 @@ describe('the page', () => {
 		assert(await page.locator('#it-torch').isEnabled());
 	});
 
-	test('clicks during a move are ignored', async () => {
+	test('the last of a supply leaves your hand', async () => {
+		for (const root of ROOTS.slice(0, 2)) await use('paste', root);
+		assert.equal((await counts()).paste, 'None left');
+		assert.equal(await page.locator('.it[aria-pressed=true]').count(), 0, 'you still hold something that is gone');
+	});
+
+	test('sound follows its button', async () => {
+		await page.evaluate(() => {
+			const { start } = AudioBufferSourceNode.prototype;
+			AudioBufferSourceNode.prototype.start = function (...when) {
+				window.heard++;
+				start.apply(this, when);
+			};
+		});
+		const heard = async () => {
+			await page.evaluate(() => (window.heard = 0));
+			await use('paste', 'chip');
+			return page.evaluate(() => window.heard > 0);
+		};
+		assert.deepEqual([await text('mute'), await heard()], ['Sound on', true]);
+		await page.click('#mute');
+		assert.deepEqual([await text('mute'), await heard()], ['Sound off', false]);
+		await page.click('#mute');
+		await begin(cell);
+		assert.deepEqual([await text('mute'), await heard()], ['Sound on', true]);
+	});
+
+	test('the computer calls for attention until you open it', async () => {
+		assert(await page.locator('#dot').isVisible());
+		await page.click('#open');
+		assert(await page.locator('#dot').isHidden());
+		await page.click('#close');
+		assert(await page.locator('#dot').isHidden());
+	});
+
+	test('clicks during a move are ignored, and there is nothing to click in the room', async () => {
 		await press('it-paste');
-		await page.evaluate((spot) => {
+		const spots = await page.evaluate((spot) => {
 			tap('sp-' + spot);
 			void window.game.use('torch', 'chip');
 			tap('it-torch');
 			tap('undo');
 			tap('again');
+			return document.querySelectorAll('.sp').length;
 		}, cell.holding);
+		assert.equal(spots, 0);
 		await finish();
 		assert.deepEqual(await situation(), told(cell, `paste>${cell.holding}`).now);
 	});
@@ -290,6 +338,7 @@ describe('the page', () => {
 			assert(now);
 			assert.equal(await page.evaluate(() => window.game.saved?.room), room, `${start} opens the wrong room`);
 			assert((await brightness()) > 12, `the ${room} is dark`);
+			assert.deepEqual(await spotsOutOfReach(), [], `spots of the ${room} can't be clicked`);
 			const best = shortest(room, now);
 			for (const { use: item, on } of best) await use(item, on);
 			assert(await page.locator('#card').isVisible(), 'no card at the end of the ' + room);
@@ -441,10 +490,11 @@ describe('the look', () => {
 });
 
 describe('the layout', () => {
-	for (const [width, height] of [
-		[937, 734],
-		[1440, 900],
-		[390, 844],
+	for (const [width, height, leastFree] of [
+		[937, 734, 0.7],
+		[1440, 900, 0.7],
+		[820, 600, 0.6],
+		[390, 844, 0.7],
 	])
 		test(`the room and every spot stay in view at ${width}x${height}`, async () => {
 			await page.setViewportSize({ width, height });
@@ -456,20 +506,13 @@ describe('the layout', () => {
 							/** @type {HTMLElement} */ (document.getElementById(id)).getBoundingClientRect(),
 						top = box('tools').bottom,
 						low = Math.min(box('cap').top, box('tray').top);
-					const covered = [.../** @type {NodeListOf<HTMLElement>} */ (document.querySelectorAll('.sp'))]
-						.filter((b) => {
-							const r = b.getBoundingClientRect();
-							return document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)?.closest('.sp') !== b;
-						})
-						.map((b) => b.dataset.k);
 					return {
 						free: (low - top) / innerHeight,
-						covered,
 						sideways: document.documentElement.scrollWidth > innerWidth,
 					};
 				});
-				assert(seen.free > 0.7, `only ${Math.round(seen.free * 100)}% of the height is free`);
-				assert.deepEqual(seen.covered, []);
+				assert(seen.free > leastFree, `only ${Math.round(seen.free * 100)}% of the height is free`);
+				assert.deepEqual(await spotsOutOfReach(), []);
 				assert(!seen.sideways, 'the page scrolls sideways');
 			}
 		});

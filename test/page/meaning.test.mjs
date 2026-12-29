@@ -59,6 +59,7 @@ test('in the cell: a wet sack is dark, a fallen sack lies on the floor, thread j
 				])) {
 					if (isTied && !joined(a, b)) say(`no thread from the ${a} to the ${b}`);
 				}
+				if (!ring && !hook && !cleat && lines.length) say('thread that is tied to nothing');
 				for (const k of ROOTS) {
 					const root = meshNamed(stage, 'root ' + k),
 						hot = root.material.emissiveIntensity > 0.5,

@@ -38,22 +38,29 @@ const numbersOfMaterial = (m) => {
 
 export const LOOSE = ['sparks', 'dust'];
 /** @param {Stage} stage */
+export const room = (stage) => things(stage, ['traveler', 'lamp', 'beam', ...LOOSE]);
+/** @param {Stage} stage */
 export async function picture(stage) {
 	await rest(stage);
-	return things(stage, ['traveler', 'lamp', 'beam', ...LOOSE]);
+	return room(stage);
 }
-// Puts everything exactly where it was heading, at the same moment on the clock.
+// Draws the scene as it is now, always at the same moment on the clock.
+/** @param {Stage} stage */
+export async function pose(stage) {
+	stage.time = 100;
+	const dice = Math.random;
+	Math.random = () => 0.25;
+	await still();
+	Math.random = dice;
+}
+// Puts everything exactly where it was heading.
 /** @param {Stage} stage */
 export async function rest(stage) {
 	for (const s of stage.set.motion.springs) {
 		if (Math.abs(s.x - s.target) > 0.05) throw Error('the scene never came to rest');
 		s.settle();
 	}
-	stage.time = 100;
-	const dice = Math.random;
-	Math.random = () => 0.25;
-	await still();
-	Math.random = dice;
+	await pose(stage);
 }
 /** @param {Object3D} o @returns {o is Mesh<BufferGeometry, MeshPhysicalMaterial>} */
 const isMesh = (o) => 'isMesh' in o;
