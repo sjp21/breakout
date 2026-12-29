@@ -6,7 +6,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { copiesIn } from '../tools/copies.mjs';
-import { verdictOf } from '../tools/mutate.mjs';
+import { partsOf, verdictOf } from '../tools/mutate.mjs';
 
 const original = `
 export function shelve(books, room) {
@@ -299,6 +299,18 @@ const CROSSINGS = [
 		code: `export const x = (stage) => (stage.forTests.time = 0);`,
 		says: /for the tests only/,
 	},
+	{
+		what: 'a room reaches the whole cave through a thing of its own',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `export const clear = (stone) => stone.parent?.clear();`,
+		says: /whoever put it there/,
+	},
+	{
+		what: 'a room walks up from a thing of its own',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `export const clear = (stone) => stone.traverseAncestors((all) => all.clear());`,
+		says: /whoever put it there/,
+	},
 	{ what: 'an error disappears', file: 'js/save.js', code: `try { close(); } catch {}`, says: /Empty block/ },
 	{ what: 'a new shared file has no part', file: 'js/new.js', code: `export const x = 1;`, says: /Add it to MODULES/ },
 ];
@@ -369,6 +381,13 @@ test('the rules have no clock and no dice of their own', async () => {
 test('a comment that excuses something is refused', async () => {
 	for (const excuse of ['a workaround until the rules are fixed', 'good enough for now', 'temporary, until round 3'])
 		assert.equal((await complaints('js/air.js', `export const x = 1; // ${excuse}`)).length, 1, excuse);
+});
+
+test('the parts of the mutation test break every file once, and share the work', () => {
+	const files = [264, 230, 34, 19, 6, 1].map((count) => ({ breaks: Array.from({ length: count }, (_, i) => i) }));
+	const sizes = partsOf(files, 3).map((part) => part.map(({ breaks }) => breaks.length));
+	assert.deepEqual(sizes, [[264], [230], [34, 19, 6, 1]]);
+	assert.deepEqual(new Set(partsOf(files, 2).flat()), new Set(files));
 });
 
 test('a break counts as caught only when a test or the game noticed it', async () => {

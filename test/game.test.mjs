@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../js/game.js';
 import { uses } from '../js/solver.js';
-import { everyMove, games, layouts, shortestWayOut, someLayouts } from './play.mjs';
+import { everyMove, games, inEveryRoom, layouts, shortestWayOut, someLayouts } from './play.mjs';
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
@@ -27,8 +27,7 @@ function savedAfterAnyMove(room, start) {
 }
 
 test('a saved game opens as it was, from every layout and after every move', () => {
-	for (const start of someLayouts.cell) savedAfterAnyMove(games.cell, start);
-	for (const start of someLayouts.clot) savedAfterAnyMove(games.clot, start);
+	inEveryRoom((room, starts) => starts.forEach((start) => savedAfterAnyMove(room, start)), someLayouts);
 });
 
 test('a saved game opens after something was taken back', () => {
@@ -67,6 +66,10 @@ test('there are three hints, and then no more', () => {
 		assert.equal(game.hints.length, shown);
 	}
 	assert(!game.hasMoreHints);
+	game.askHint();
+	assert.equal(game.hints.length, 3);
+	assert.equal(game.hintsAsked, 3);
+	assert(Game.resume(games.cell, game.progress), 'the saved game no longer opens');
 });
 
 test('undoing a move takes back the hints asked for since', () => {
@@ -122,6 +125,5 @@ function staysFinished(room, start) {
 }
 
 test('no move can follow the one that finishes a room', () => {
-	staysFinished(games.cell, cell);
-	staysFinished(games.clot, clot);
+	inEveryRoom((room, [start]) => staysFinished(room, start));
 });

@@ -30,9 +30,9 @@ const press = (id) => page.evaluate((id) => tap(id), id);
 const situation = () => page.evaluate(() => window.game.now);
 /** @param {Cell | Clot} now @returns {RoomName} */
 const roomOf = (now) => ('holding' in now ? 'cell' : 'clot');
-/** @param {Cell | Clot} now */
-async function begin(now) {
-	await page.evaluate(({ room, now }) => window.game.begin(room, now), { room: roomOf(now), now });
+/** @param {Kinds[RoomName]['now']} now */
+async function begin(now, room = roomOf(now)) {
+	await page.evaluate(({ room, now }) => window.game.begin(room, now), { room, now });
 	if (await page.locator('#ship').isVisible()) await press('close');
 }
 /** @returns {Promise<void>} */
@@ -421,11 +421,8 @@ describe('the page', () => {
 	});
 
 	test('starting again deals every layout sooner or later', async () => {
-		for (const [room, now] of /** @type {const} */ ([
-			['cell', cell],
-			['clot', clot],
-		])) {
-			await begin(now);
+		for (const room of namesIn(games)) {
+			await begin(layouts[room][0], room);
 			const dealt = await page.evaluate(() =>
 				Array.from({ length: 25 }, () => {
 					tap('again');
@@ -513,6 +510,15 @@ describe('the page', () => {
 			const best = shortest(room, now);
 			for (const move of best) await make(move);
 			assert(await page.locator('#card').isVisible(), 'no card at the end of the ' + room);
+			const [{ use: item, on }] = best.flatMap((move) => ('use' in move ? [move] : []));
+			const isStuck = await page.evaluate(
+				([item, on]) => {
+					window.game.use(item, on).catch(() => {});
+					return window.game.busy;
+				},
+				[item, on],
+			);
+			assert(!isStuck, 'a finished room starts another move');
 			assert.match(await text('card'), new RegExp(`${best.length} moves, 0 hints`));
 			assert(await page.locator('#' + next).isVisible());
 			assert.equal(await page.evaluate(() => Object.keys(localStorage).length), 0, 'a finished game is still saved');

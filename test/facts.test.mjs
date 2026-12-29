@@ -5,16 +5,18 @@ import { isDeepStrictEqual } from 'node:util';
 import { namesIn, pick } from '../js/lists.js';
 import { heated, loose, soaked, tied } from '../js/rooms.SPOILERS/cell/rules.js';
 import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
-import { after, playEveryMove, games, layouts, place, play, someLayouts } from './play.mjs';
+import { after, playEveryMove, games, inEveryRoom, layouts, place, play, someLayouts } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
 /** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
 /** @typedef {[moves: string, facts: { readonly [fact: string]: unknown }]} Row */
 
-/** @type {Record<string, (now: Cell, spot: string) => unknown>} */
+/** @template Now @typedef {Record<string, (now: Now, spot: string) => unknown>} Readers */
+/** @type {Readers<Cell>} */
 const IN_CELL = {
 	ring: (now) => tied(now).ring,
 	hook: (now) => tied(now).hook,
@@ -28,7 +30,7 @@ const IN_CELL = {
 	piece: (now) => now.piece,
 	root: (now, spot) => Object.entries(now.roots).find(([root]) => root === spot)?.[1],
 };
-/** @type {Record<string, (now: Clot, spot: string) => unknown>} */
+/** @type {Readers<Clot>} */
 const IN_CLOT = {
 	fed,
 	frozen: (now) => frozen(now, 'clot'),
@@ -44,9 +46,12 @@ const IN_CLOT = {
 	on: (now, spot) => (spot === 'clot' || VEINS.includes(spot) ? on(now, spot) : 'no such place'),
 };
 
+/** @type {{ readonly [N in RoomName]: Readers<Kinds[N]['now']> }} */
+const READERS = { cell: IN_CELL, clot: IN_CLOT };
+
 /**
  * @template {AnyKind} K @param {Playable<K>} game @param {readonly K['now'][]} starts @param {readonly Row[]} rows
- * @param {Record<string, (now: K['now'], spot: string) => unknown>} readers
+ * @param {Readers<K['now']>} readers
  */
 function check(game, starts, rows, readers) {
 	for (const start of starts) {
@@ -63,11 +68,10 @@ function check(game, starts, rows, readers) {
 	}
 }
 
-test('cell: every move does what it should, in every layout', () =>
-	check(games.cell, layouts.cell, scenarios.cell, IN_CELL));
-
-test('clot: every move does what it should, in every layout', () =>
-	check(games.clot, layouts.clot, scenarios.clot, IN_CLOT));
+inEveryRoom((game, starts, name) =>
+	test(`${name}: every move does what it should, in every layout`, () =>
+		check(game, starts, scenarios[name], READERS[name])),
+);
 
 test('each vein has one job, and each job one vein, in every layout', () => {
 	for (const now of layouts.clot) {
@@ -83,8 +87,7 @@ test('no move changes the situation it starts from, in any layout', () => {
 			for (const { before } of playEveryMove(game, start)) assert(Object.isFrozen(before));
 		}
 	};
-	playAll(games.cell, someLayouts.cell);
-	playAll(games.clot, someLayouts.clot);
+	inEveryRoom(playAll, someLayouts);
 });
 
 test('supplies run out, tools do not', () => {
@@ -121,8 +124,7 @@ test('the shuffle deals every layout, each as often, and always the same supplie
 		for (const layout of all)
 			assert.equal(dealt.filter((now) => isDeepStrictEqual(now, layout)).length, 60, 'some layouts come up more often');
 	};
-	dealsAll(games.cell, layouts.cell);
-	dealsAll(games.clot, layouts.clot);
+	inEveryRoom(dealsAll);
 });
 
 // Every word the player can read, written out for review. After changing words on purpose: npm run words
@@ -151,10 +153,11 @@ function transcript(room, game, start, rows) {
 
 test('captions, looks and hints read as reviewed', () => {
 	const file = new URL('./transcript.SPOILERS.txt', import.meta.url);
-	const lines = [
-		...transcript('cell', games.cell, layouts.cell[2], scenarios.cell),
-		...transcript('clot', games.clot, layouts.clot[2], scenarios.clot),
-	];
+	/** @type {string[]} */
+	const lines = [];
+	inEveryRoom((game, starts, name) =>
+		lines.push(...transcript(name, game, starts[2 % starts.length], scenarios[name])),
+	);
 	const now = lines.join('\n') + '\n';
 	if (process.env.UPDATE_WORDS) writeFileSync(file, now);
 	assert.equal(now, readFileSync(file, 'utf8'), 'the words changed');

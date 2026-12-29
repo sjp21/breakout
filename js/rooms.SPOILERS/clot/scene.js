@@ -9,12 +9,11 @@ import { Body } from './body.js';
 import { PlacedThings } from './placed.js';
 import { VEINS, frozen } from './rules.js';
 /** @import { Setting } from '../../cave.js' */
-/** @import { Hands } from '../../hands.js' */
 /** @import { Spring } from '../../motion.js' */
-/** @import { Scene, StageSet } from '../../room.ts' */
+/** @import { RoomHands, Scene, StageSet } from '../../room.ts' */
 /** @import { Clot, ClotKind, Vein } from './clot.ts' */
 
-/** @typedef {Hands<ClotKind>} ClotHands */
+/** @typedef {RoomHands<ClotKind>} ClotHands */
 /** @typedef {(hands: ClotHands, now: Clot) => Promise<void>} Play */
 
 /** @type {Setting} */

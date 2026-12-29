@@ -3,10 +3,9 @@ import { rules as cellRules, taut } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
-/** @import { Result, Said, Scene, StageSet, Stock } from '../js/room.ts' */
+/** @import { Result, RoomHands, Said, Scene, StageSet, Stock } from '../js/room.ts' */
 /** @import { Cell, CellKind, Rig, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
-/** @import { Hands } from '../js/hands.js' */
 /** @import { Stage } from '../js/stage.js' */
 
 const [cell] = cellRules.starts;
@@ -89,7 +88,7 @@ export const mistakes = () => ({
 	'a move with a result from outside the game': new Game(clotGame, clot).make({ move: melt, result: melted }),
 });
 
-/** @param {StageSet} set @param {Hands<CellKind>} hands */
+/** @param {StageSet} set @param {RoomHands<CellKind>} hands */
 export const mistakesInAScene = (set, hands) => ({
 	// @ts-expect-error
 	'a room that moves the clock': set.motion.frame(1),
@@ -117,6 +116,10 @@ export const mistakesInAScene = (set, hands) => ({
 	'a room that takes the cave away after adding to it': set.world.add().clear(),
 	// @ts-expect-error
 	'a room that throws away the item in the hand': hands.object.removeFromParent(),
+	// @ts-expect-error
+	'a room that brings the hands in itself': hands.reach(),
+	// @ts-expect-error
+	'a room that puts the hands away itself': hands.end(),
 });
 
 /** @param {Stage} stage */

@@ -105,6 +105,7 @@ export class Game {
 	}
 
 	askHint() {
+		if (!this.hasMoreHints) return;
 		this.#hintsAsked++;
 		this.#hintsShown++;
 	}

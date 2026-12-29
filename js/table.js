@@ -209,7 +209,8 @@ export class Table {
 
 	/** @param {string} item @param {string} spot */
 	async use(item, spot) {
-		const use = uses(this.#room, this.#game.now).find(({ use, on }) => use === item && on === spot);
+		const possible = this.isOver ? [] : uses(this.#room, this.#game.now);
+		const use = possible.find(({ use, on }) => use === item && on === spot);
 		if (!use) throw Error(`the player can't use ${item} on ${spot} now`);
 		await this.#move(use);
 	}

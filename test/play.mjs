@@ -1,5 +1,6 @@
 // Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
+import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
@@ -46,6 +47,16 @@ export const layouts = deepFreeze({
 export const someLayouts = process.env.QUICK
 	? { cell: layouts.cell.slice(0, 1), clot: layouts.clot.slice(0, 1) }
 	: layouts;
+
+/**
+ * What holds for every room is checked here, so that a new room can't be left out.
+ * @param {<N extends RoomName>(game: Playable<Kinds[N]>, starts: readonly Kinds[N]['now'][], name: N) => void} check
+ */
+export function inEveryRoom(check, starts = layouts) {
+	/** @template {RoomName} N @param {N} name */
+	const checkIn = (name) => check(games[name], starts[name], name);
+	namesIn(games).forEach(checkIn);
+}
 
 /** What tests call a spot whose place the shuffle decides. @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
 function nicknames(now) {
