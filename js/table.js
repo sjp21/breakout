@@ -45,7 +45,7 @@ export class Table {
 		this.#scene = stage.enter(room, game.now);
 		$('title').textContent = room.words.title;
 		this.#explain(null);
-		this.#tellWhatItLedTo(game.log.at(-1) ?? room.words.opening);
+		this.#tellAndWarn(game.log.at(-1) ?? room.words.opening);
 		computer.callAttention();
 		this.draw();
 	}
@@ -224,13 +224,13 @@ export class Table {
 		this.#busy = false;
 		const ranOut = this.#held !== null && !isAvailable(this.#room.rules.stock(this.#game.now, this.#held));
 		if (ranOut) this.#held = null;
-		this.#tellWhatItLedTo(result.said);
+		this.#tellAndWarn(result.said);
 		this.draw();
 		this.#onChange();
 	}
 
 	/** @param {Said} said */
-	#tellWhatItLedTo(said) {
+	#tellAndWarn(said) {
 		this.#computer.say(this.#game.isLost ? { ...said, effect: `${said.effect} ${NO_WAY_OUT}` } : said);
 	}
 
@@ -239,7 +239,7 @@ export class Table {
 		const undone = this.#game.undo();
 		if (!undone) return;
 		this.#scene.show(this.#game.now, 'at once');
-		this.#tellWhatItLedTo({
+		this.#tellAndWarn({
 			tried: `Undone: ${undone.tried}`,
 			effect: 'Everything is back to how it was before that move.',
 			spent: null,

@@ -1,4 +1,5 @@
 import { changedFiles, filesIn, gitIn, mergedTree } from '../git.mjs';
+import { REVIEWER } from '../reviews/change.mjs';
 import { changedInterface } from './interface.mjs';
 import { readPage } from './page.mjs';
 
@@ -8,7 +9,7 @@ import { readPage } from './page.mjs';
 
 export const SCRAP = 'SCRAP.md';
 const GATES =
-		/^(\.github\/|tools\/(designs|reviews)\/|tools\/(git|github|prose|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|reviews)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
+		/^(\.github\/|tools\/designs\/|tools\/(scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|reviews)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
 	PAGE = /^designs\/([a-z][a-z0-9]*)\.md$/,
 	SPOILERS = /^designs\/[a-z][a-z0-9]*\.SPOILERS\.md$/,
@@ -118,7 +119,7 @@ export function judge(repo, base, head) {
 					`designs/${room}.md promises a ${promise.kind} \`${promise.name}\` in \`${promise.file}\` for “${promise.rule}”, and it isn’t there`,
 				);
 
-	const gates = changed.filter((file) => GATES.test(file) && !allowed.has(file));
+	const gates = changed.filter((file) => (GATES.test(file) || REVIEWER.test(file)) && !allowed.has(file));
 	if (gates.length) ask.push(`It changes the checks themselves: ${named(gates)}`);
 
 	const result = (

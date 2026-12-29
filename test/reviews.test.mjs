@@ -212,19 +212,13 @@ async function statusesAndCommentsAfter(act, { commentsOfOthers = 0, approvals }
 		old = QUESTIONS.map(({ check }, i) => ({ id: 1 + i, user: byBot, body: `${markOf(check)} old` })),
 		quoted = { id: 50, user: { login: 'someone' }, body: `${markOf(duplicates.check)} quoted` },
 		others = Array.from({ length: commentsOfOthers }, (_, i) => ({ ...quoted, id: 100 + i }));
-	/** @type {Record<string, Record<string, string>>} */ const stateOf = {};
-	const { github, comments } = pretendGitHub({ latest: LATEST, comments: [...others, ...old, quoted], approvals });
-	await act(
-		{
-			...github,
-			post: async (path, body) => {
-				if (path.startsWith('/statuses/')) (stateOf[path.slice('/statuses/'.length)] ??= {})[body.context] = body.state;
-				else await github.post(path, body);
-			},
-		},
-		{ pull: 7, page: 'https://x/r', ...RUN },
-	);
-	return { stateOf, comments: comments.map((c) => c.body).slice(commentsOfOthers) };
+	const { github, statuses, comments } = pretendGitHub({
+		latest: LATEST,
+		comments: [...others, ...old, quoted],
+		approvals,
+	});
+	await act(github, { pull: 7, page: 'https://x/r', ...RUN });
+	return { stateOf: statuses, comments: comments.map((c) => c.body).slice(commentsOfOthers) };
 }
 /** @param {Record<string, Verdict> | null} verdicts @param {{ pushed?: string, commentsOfOthers?: number }} [when] */
 const reported = (verdicts, { pushed, commentsOfOthers } = {}) =>

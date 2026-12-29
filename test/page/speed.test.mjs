@@ -7,6 +7,13 @@ import { open } from './page.mjs';
 
 const LIMITS = { calls: 200, triangles: 280_000, programs: 38, kilobytes: 930 };
 
+/** @param {string} who @param {keyof typeof LIMITS} what @param {number} needed */
+const staysWithin = (who, what, needed) =>
+	assert(
+		needed <= LIMITS[what],
+		`${who} needs ${Math.round(needed)} ${what}, the limit is ${LIMITS[what]}. Make it lighter: raising a limit is a decision, not a fix`,
+	);
+
 /** @type {{ readonly [N in RoomName]: readonly [Kinds[N]['item'], Kinds[N]['spot']][] }} */
 const MOVES = {
 	cell: [
@@ -28,7 +35,7 @@ test('drawing and loading stay within the limits, and playing on never piles up 
 	const { page, sent, errors, close } = await open({ viewport: { width: 450, height: 320 } });
 	try {
 		const kilobytes = [...sent.values()].reduce((a, b) => a + b, 0) / 1000;
-		assert(kilobytes < LIMITS.kilobytes, `the game loads ${Math.round(kilobytes)} kB`);
+		staysWithin('the game', 'kilobytes', kilobytes);
 		const rounds = await page.evaluate(async (visits) => {
 			const { cost } = await import('/test/page/cost.js'),
 				rounds = [];
@@ -51,7 +58,7 @@ test('drawing and loading stay within the limits, and playing on never piles up 
 		}, VISITS);
 		for (const r of rounds)
 			for (const what of /** @type {const} */ (['calls', 'triangles', 'programs']))
-				assert(r[what] <= LIMITS[what], `the ${r.room} needs ${r[what]} ${what}, the limit is ${LIMITS[what]}`);
+				staysWithin(`the ${r.room}`, what, r[what]);
 		const again = rounds.slice(VISITS.length, 2 * VISITS.length);
 		const later = rounds.slice(2 * VISITS.length);
 		for (const what of /** @type {const} */ (['geometries', 'textures']))

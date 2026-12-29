@@ -93,10 +93,10 @@ export const verdictOf = (cwd, file, seconds = 10) =>
 
 /** @param {string} desk @param {string} [broken] */
 async function verdictOfAll(desk, broken = '') {
-	const likeliestToNotice = `test/${basename(broken, '.js')}.test.mjs`;
+	const testOfItsOwn = `test/${basename(broken, '.js')}.test.mjs`;
 	/** @type {Verdict} */
 	let verdict = 'no test noticed';
-	for (const file of TESTS.toSorted((a, b) => Number(b === likeliestToNotice) - Number(a === likeliestToNotice))) {
+	for (const file of TESTS.toSorted((a, b) => Number(b === testOfItsOwn) - Number(a === testOfItsOwn))) {
 		const next = await verdictOf(desk, file);
 		if (isCaught(next)) return next;
 		if (next !== 'no test noticed') verdict = next;

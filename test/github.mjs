@@ -28,7 +28,7 @@ export function pretendGitHub({ latest = '', comments = [], approvals = [APPROVE
 			return kept.slice((Number(path.split('&page=')[1]) - 1) * 100).slice(0, 100);
 		},
 		post: async (path, body) => {
-			if (path.startsWith('/statuses/')) statuses[path.slice('/statuses/'.length)] = body;
+			if (path.startsWith('/statuses/')) (statuses[path.slice('/statuses/'.length)] ??= {})[body.context] = body.state;
 			else kept.push({ id: 1000 + kept.length, user: { login: 'github-actions[bot]' }, body: body.body });
 		},
 		remove: async (path) => {

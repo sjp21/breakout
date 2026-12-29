@@ -131,8 +131,8 @@ test('the verdict lands on the commit that was judged, and no verdict blocks', a
 	await report(github, WHERE, { head: 'abc', state: 'pending', summary: 'Waits' }, 'other');
 	await report(github, WHERE, null, 'broken');
 	assert.deepEqual(Object.keys(statuses), ['abc', 'broken']);
-	assert.deepEqual([statuses.abc.context, statuses.abc.state], [CHECK, 'pending']);
-	assert.equal(statuses.broken.state, 'error');
+	assert.deepEqual(statuses.abc, { [CHECK]: 'pending' });
+	assert.equal(statuses.broken[CHECK], 'error');
 });
 
 test('only the owner’s own approval of this run opens the gate', async () => {
@@ -142,7 +142,7 @@ test('only the owner’s own approval of this run opens the gate', async () => {
 		await assert.rejects(approve(github, WHERE, { ...waiting, state }));
 	assert.deepEqual(statuses, {});
 	await approve(github, WHERE, waiting);
-	assert.equal(statuses.abc.state, 'success');
+	assert.equal(statuses.abc[CHECK], 'success');
 	for (const approvals of NOT_APPROVED) {
 		const refusing = pretendGitHub({ approvals });
 		await assert.rejects(approve(refusing.github, WHERE, waiting));
@@ -182,11 +182,11 @@ test('the workflow’s own commands judge, show the page and wait for the owner'
 			const post = (/** @type {object} */ more) =>
 				run(process.execPath, [tool('designs/post.mjs')], { env: { ...env, ...more } });
 			await post({ VERDICT: stdout });
-			assert.equal(statuses[head].state, 'pending');
+			assert.equal(statuses[head][CHECK], 'pending');
 			await post({ VERDICT: stdout, ANSWERED: 'yes' });
-			assert.equal(statuses[head].state, 'success');
+			assert.equal(statuses[head][CHECK], 'success');
 			await post({ HEAD: 'broken' });
-			assert.equal(statuses.broken.state, 'error');
+			assert.equal(statuses.broken[CHECK], 'error');
 		});
 	} finally {
 		server.close();
