@@ -6,7 +6,7 @@ import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 import { solve, uses } from '../js/solver.js';
-/** @import { Move, Result, Use } from '../js/room.ts' */
+/** @import { Result, Use } from '../js/room.ts' */
 /** @import { Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
@@ -133,7 +133,7 @@ export function* playEveryMove(game, start) {
 const waysOutByStart = new Map();
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export function shortestWayOut(game, start) {
-	const known = /** @type {Move<K>[] | undefined} */ (waysOutByStart.get(start)) ?? solve(game, start).best;
+	const known = /** @type {Use<K>[] | undefined} */ (waysOutByStart.get(start)) ?? solve(game, start).best;
 	assert(known, 'there is no way out');
 	waysOutByStart.set(start, known);
 	return known;
