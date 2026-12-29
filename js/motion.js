@@ -1,4 +1,4 @@
-/** @import { How } from './room.ts' */
+/** @typedef {'at once' | 'moving'} How */
 
 export const liveliness = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
 

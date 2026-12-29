@@ -6,8 +6,8 @@ import { relief } from '../../rock.js';
 import { clamp, ease, fbm, mesh, noise, reshape, rough, vec } from '../../shape.js';
 import { RootModel } from './roots.js';
 import { ROOTS, heated, loose, pulling, taut } from './rules.js';
-/** @import { How } from '../../room.ts' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { How } from '../../motion.js' */
+/** @import { StageSet } from '../../room.ts' */
 /** @import { Cell, Root } from './cell.ts' */
 
 /** @type {{ readonly [R in Root]: number }} */

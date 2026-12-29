@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
@@ -192,6 +195,30 @@ const CROSSINGS = [
 		says: /no particular room/,
 	},
 	{
+		what: 'the interface names the stage, which builds on it',
+		file: 'js/room.ts',
+		code: `import type { Stage } from './stage.js';`,
+		says: /not the stage/,
+	},
+	{
+		what: 'shared graphics name a type of the interface',
+		file: 'js/motion.js',
+		code: `/** @import { Kind } from './room.ts' */`,
+		says: /know no room/,
+	},
+	{
+		what: 'shared graphics name a type of the stage',
+		file: 'js/hands.js',
+		code: `/** @import { Stage } from './stage.js' */`,
+		says: /know no room/,
+	},
+	{
+		what: 'graphics name a type of what builds on them',
+		file: 'js/shape.js',
+		code: `/** @import { Tissue } from './rock.js' */`,
+		says: /builds on it/,
+	},
+	{
 		what: 'the page goes around the stage',
 		file: 'js/table.js',
 		code: `import { Hands } from './hands.js';`,
@@ -259,6 +286,7 @@ const CROSSINGS = [
 		code: `import { Stage } from '../js/stage.js';`,
 		says: /running page/,
 	},
+	{ what: 'an error disappears', file: 'js/save.js', code: `try { close(); } catch {}`, says: /Empty block/ },
 	{ what: 'a new shared file has no part', file: 'js/new.js', code: `export const x = 1;`, says: /Add it to MODULES/ },
 ];
 for (const { what, file, code, says } of CROSSINGS) {
@@ -269,8 +297,35 @@ for (const { what, file, code, says } of CROSSINGS) {
 	});
 }
 
+/** @type {Record<string, string>} */
+const WAYS_TO_IMPORT = {
+	'over several lines': `import {\n\tx,\n} from './NEXT.js';`,
+	'after something else on the line': `/* first */ import { x } from './NEXT.js';`,
+	'while running': `function later() {\n\tconst x = 1;\n\treturn import('./NEXT.js');\n}`,
+	'as a type': `/** @import { X } from './NEXT.js' */`,
+	'as a type inside another type': `/** @type {import('./NEXT.js').X[]} */ export const x = [];`,
+};
+for (const [how, code] of Object.entries(WAYS_TO_IMPORT)) {
+	test(`noticed: three files import each other ${how}`, async () => {
+		const cwd = mkdtempSync(join(tmpdir(), 'circle-'));
+		const room = 'js/rooms.SPOILERS/new';
+		mkdirSync(join(cwd, room), { recursive: true });
+		for (const [file, next] of ['ab', 'bc', 'ca'])
+			writeFileSync(join(cwd, room, `${file}.js`), code.replace('NEXT', next));
+		const overrideConfigFile = fileURLToPath(new URL('../eslint.config.mjs', import.meta.url));
+		const files = await new ESLint({ cwd, overrideConfigFile }).lintFiles([room]);
+		rmSync(cwd, { recursive: true });
+		assert.equal(files.length, 3);
+		for (const { filePath, messages } of files)
+			assert.ok(
+				messages.some(({ message }) => /in a circle/.test(message)),
+				filePath,
+			);
+	});
+}
+
 test('a new room, its rules and its tests can use what they need', async () => {
-	const scene = `import * as THREE from 'three';\nimport { vec } from '../../shape.js';\nimport { rules } from './rules.js';\n/** @import { Set } from '../../stage.js' */`;
+	const scene = `import * as THREE from 'three';\nimport { vec } from '../../shape.js';\nimport { rules } from './rules.js';\n/** @import { StageSet } from '../../room.ts' */`;
 	assert.deepEqual(await complaints('js/rooms.SPOILERS/new/scene.js', scene), []);
 	assert.deepEqual(
 		await complaints(

@@ -3,10 +3,12 @@ import { glow } from './light.js';
 import { discardButMaterials, ease, vec } from './shape.js';
 import { sound } from './sound.js';
 /** @import * as THREE from 'three' */
-/** @import { Kind } from './room.ts' */
+/** @import { Air } from './air.js' */
+/** @import { View } from './layout.js' */
+/** @import { Motion } from './motion.js' */
 /** @import { Prop } from './props.js' */
-/** @import { StageSet } from './stage.js' */
 /** @import { Triple } from './shape.js' */
+/** @import { Traveler } from './traveler.js' */
 
 export class Flame {
 	/** @type {{ from: () => THREE.Vector3, to: THREE.Vector3 } | null} */
@@ -28,7 +30,7 @@ export class Flame {
 		sound('torchOff');
 	}
 
-	/** @param {number} seconds @param {StageSet['air']} air */
+	/** @param {number} seconds @param {Air} air */
 	frame(seconds, { sparks }) {
 		if (!this.#jet) {
 			this.light.intensity *= Math.exp(-seconds * 9);
@@ -66,7 +68,7 @@ export class Flame {
 	}
 }
 
-/** @template {Kind} K */
+/** @template {{ item: string, spot: string }} K */
 export class Hands {
 	#set;
 	#home;
@@ -75,7 +77,8 @@ export class Hands {
 	#turn;
 
 	/**
-	 * @param {StageSet} set @param {Prop} prop
+	 * @param {{ world: THREE.Group, motion: Motion, air: Air, view: View, flame: Flame, traveler: Traveler }} set
+	 * @param {Prop} prop
 	 * @param {{ item: K['item'], spot: K['spot'], spotAt: THREE.Vector3, worksAt: THREE.Vector3 }} move
 	 */
 	constructor(set, prop, { item, spot, spotAt, worksAt }) {

@@ -1,8 +1,11 @@
-import type { Vector3 } from 'three';
-import type { Hands } from './hands.js';
-import type { Setting } from './cave.js';
+import type { Group, Vector3 } from 'three';
+import type { Air } from './air.js';
+import type { Cave, Setting } from './cave.js';
+import type { Flame, Hands } from './hands.js';
+import type { View } from './layout.js';
+import type { How, Motion } from './motion.js';
 import type { Prop } from './props.js';
-import type { StageSet } from './stage.js';
+import type { Traveler } from './traveler.js';
 
 /** What survives being saved and loaded. A Map or a class would silently lose what it holds. */
 type Plain = string | number | boolean | readonly Plain[] | Facts;
@@ -11,7 +14,6 @@ export type Facts = { readonly [name: string]: Plain };
 export type Kind = { now: Facts; item: string; spot: string; event: string; ending: string };
 
 export type Frozen<T> = T extends object ? { readonly [K in keyof T]: Frozen<T[K]> } : T;
-export type AllNames<T extends string> = { includes(name: string): name is T } & readonly T[];
 
 export type Said = { readonly tried: string; readonly effect: string; readonly spent: string | null };
 
@@ -60,7 +62,16 @@ export type Words<K extends Kind> = {
 	readonly files: readonly { readonly title: string; readonly text: string }[];
 };
 
-export type How = 'at once' | 'moving';
+/** What the stage puts up around every room, for its scene to build on. */
+export type StageSet = {
+	readonly world: Group;
+	readonly motion: Motion;
+	readonly air: Air;
+	readonly view: View;
+	readonly flame: Flame;
+	readonly traveler: Traveler;
+	readonly cave: Cave;
+};
 
 export type Scene<K extends Kind> = {
 	/** Draws any situation by itself. An animation may only end where show() would have put things. */

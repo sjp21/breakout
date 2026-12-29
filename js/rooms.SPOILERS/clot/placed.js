@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { discardButMaterials, ease, vec } from '../../shape.js';
 import { DRY_MOSS, mossTuft, props } from './props.js';
 import { SPOTS, on } from './rules.js';
-/** @import { How } from '../../room.ts' */
+/** @import { How } from '../../motion.js' */
 /** @import { Clot, ClotKind } from './clot.ts' */
 
 /** @typedef {ClotKind['spot']} Spot */

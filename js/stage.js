@@ -8,15 +8,9 @@ import { namesIn, recordOf } from './lists.js';
 import { Motion } from './motion.js';
 import { discardButMaterials } from './shape.js';
 import { Traveler } from './traveler.js';
-/** @import { How, Kind, Move, Result, Room } from './room.ts' */
-
-/** @typedef {{ top: number, bottom: number }} Bars */
-/**
- * @typedef {{
- *   readonly world: THREE.Group, readonly motion: Motion, readonly air: Air, readonly view: View,
- *   readonly flame: Flame, readonly traveler: Traveler, readonly cave: Cave,
- * }} StageSet
- */
+/** @import { Bars } from './layout.js' */
+/** @import { How } from './motion.js' */
+/** @import { Kind, Move, Result, Room, StageSet } from './room.ts' */
 
 /** @template {Kind} K */
 class RoomOnStage {

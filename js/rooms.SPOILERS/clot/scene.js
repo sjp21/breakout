@@ -11,8 +11,7 @@ import { VEINS, frozen } from './rules.js';
 /** @import { Setting } from '../../cave.js' */
 /** @import { Hands } from '../../hands.js' */
 /** @import { Spring } from '../../motion.js' */
-/** @import { Scene } from '../../room.ts' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { Scene, StageSet } from '../../room.ts' */
 /** @import { Clot, ClotKind, Vein } from './clot.ts' */
 
 /** @typedef {Hands<ClotKind>} ClotHands */

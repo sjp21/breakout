@@ -9,8 +9,7 @@ import { CLEAT, HOOK, Rig } from './rig.js';
 import { ROOTS, taut } from './rules.js';
 /** @import { Setting } from '../../cave.js' */
 /** @import { Hands } from '../../hands.js' */
-/** @import { Scene } from '../../room.ts' */
-/** @import { StageSet } from '../../stage.js' */
+/** @import { Scene, StageSet } from '../../room.ts' */
 /** @import { Cell, CellKind } from './cell.ts' */
 /** @import { Cut } from './roots.js' */
 
