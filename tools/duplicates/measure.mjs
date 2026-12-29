@@ -5,7 +5,8 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { NotReviewed, gitIn, readChange } from './change.mjs';
+import { gitIn } from '../git.mjs';
+import { NotReviewed, readChange } from './change.mjs';
 import { askClaude } from './claude.mjs';
 import { findDuplicates } from './verdict.mjs';
 /** @import { Change } from './change.mjs' */
