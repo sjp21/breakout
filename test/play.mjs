@@ -6,7 +6,7 @@ import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 import { solve, uses } from '../js/solver.js';
-/** @import { Result, Use } from '../js/room.ts' */
+/** @import { Move, Result, Use } from '../js/room.ts' */
 /** @import { Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
@@ -129,24 +129,35 @@ export function* playEveryMove(game, start) {
 	}
 }
 
-/** @type {Map<unknown, unknown>} */
-const waysOutByStart = new Map();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-export function shortestWayOut(game, start) {
-	const known = /** @type {Use<K>[] | undefined} */ (waysOutByStart.get(start)) ?? solve(game, start).best;
-	assert(known, 'there is no way out');
-	waysOutByStart.set(start, known);
-	return known;
+/**
+ * @template {object} G @template {object} S @template {readonly unknown[]} T
+ * @param {(game: G, start: S) => T} workOut @returns {(game: G, start: S) => T}
+ */
+function remembered(workOut) {
+	/** @type {WeakMap<G, WeakMap<S, T>>} */
+	const answers = new WeakMap();
+	return (game, start) => {
+		const ofGame = answers.get(game) ?? new WeakMap();
+		answers.set(game, ofGame);
+		const answer = ofGame.get(start) ?? workOut(game, start);
+		ofGame.set(start, answer);
+		return answer;
+	};
 }
 
-/** @type {Map<unknown, unknown>} */
-const movesByStart = new Map();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-export function everyMove(game, start) {
-	const known = /** @type {Played<K>[] | undefined} */ (movesByStart.get(start)) ?? [...playEveryMove(game, start)];
-	movesByStart.set(start, known);
-	return known;
-}
+export const shortestWayOut = remembered(
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {readonly Move<K>[]} */
+	(game, start) => {
+		const { best } = solve(game, start);
+		assert(best, 'there is no way out');
+		return best;
+	},
+);
+
+export const everyMove = remembered(
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {readonly Played<K>[]} */
+	(game, start) => [...playEveryMove(game, start)],
+);
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export function earlyAndLateMoves(game, start) {

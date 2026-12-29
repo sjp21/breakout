@@ -7,6 +7,7 @@ import { winnable } from '../../js/solver.js';
 import { after as situationAfter, everyMove, games, layouts, play, shortestWayOut } from '../play.mjs';
 import { open } from './page.mjs';
 /** @import { Particle } from '../../js/air.js' */
+/** @import { Move } from '../../js/room.ts' */
 /** @import { Cell } from '../../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot } from '../../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
@@ -36,6 +37,12 @@ async function begin(now, room = roomOf(now)) {
 }
 /** @returns {Promise<void>} */
 const finish = () => page.evaluate(() => finish());
+/** @param {Move<Kinds[RoomName]>} move */
+async function make(move) {
+	if ('use' in move) return use(move.use, move.on);
+	await press('sp-' + move.from);
+	await finish();
+}
 /** @param {string} item @param {string} spot */
 async function use(item, spot) {
 	if ((await page.locator('#it-' + item).getAttribute('aria-pressed')) !== 'true') await press('it-' + item);
@@ -79,6 +86,48 @@ const spotsOutOfReach = () =>
 	);
 /** @template {RoomName} N @param {N} room @param {object} now */
 const shortest = (room, now) => shortestWayOut(games[room], /** @type {Kinds[N]['now']} */ (now));
+/** @type {Map<string, boolean>} */
+const known = new Map();
+/** @param {Clot} now */
+function canWin(now) {
+	const situation = JSON.stringify(now);
+	const answer = known.get(situation) ?? winnable(games.clot, now);
+	known.set(situation, answer);
+	return answer;
+}
+const warned = async () => [
+	/can’t find a way out/.test(await text('effect')),
+	await page.locator('#again').evaluate((b) => b.classList.contains('call')),
+];
+/** Counts the noises from here on, and the ones that go on until they are stopped. */
+async function listen() {
+	await game.reload();
+	await page.evaluate(() => {
+		const { start, stop } = AudioBufferSourceNode.prototype;
+		window.heard = window.hissing = 0;
+		const { resume } = AudioContext.prototype;
+		AudioContext.prototype.resume = function () {
+			if (window.event instanceof KeyboardEvent) window.wokenBy = window.event.key;
+			return resume.call(this);
+		};
+		AudioBufferSourceNode.prototype.start = function (...when) {
+			window.heard++;
+			window.speaker = this.context;
+			if (this.loop) window.hissing++;
+			start.apply(this, when);
+		};
+		AudioBufferSourceNode.prototype.stop = function (...when) {
+			if (this.loop) window.hissing--;
+			stop.apply(this, when);
+		};
+	});
+}
+/** The browser starts and stops the speaker a moment after it is asked to. */
+const speakerIs = () =>
+	page.evaluate(async () => {
+		await new Promise((done) => setTimeout(done, 300));
+		return window.speaker.state;
+	});
 const counts = () =>
 	page
 		.locator('.it')
@@ -131,13 +180,9 @@ describe('the page', () => {
 	});
 
 	test('sound follows its button', async () => {
-		await page.evaluate(() => {
-			const { start } = AudioBufferSourceNode.prototype;
-			AudioBufferSourceNode.prototype.start = function (...when) {
-				window.heard++;
-				start.apply(this, when);
-			};
-		});
+		await listen();
+		await begin(cell);
+		await page.mouse.click(1, 1);
 		const heard = async () => {
 			await page.evaluate(() => (window.heard = 0));
 			await use('paste', 'chip');
@@ -149,6 +194,48 @@ describe('the page', () => {
 		await page.click('#mute');
 		await begin(cell);
 		assert.deepEqual([await text('mute'), await heard()], ['Sound on', true]);
+	});
+
+	test('the torch falls silent when it goes out, also while the sound is off', async () => {
+		await listen();
+		await begin(cell);
+		await page.mouse.click(1, 1);
+		await press('it-torch');
+		await press('sp-chip');
+		await page.evaluate(() => run(0.7));
+		assert.equal(await page.evaluate(() => window.hissing), 1, 'the torch can’t be heard');
+		await page.click('#mute');
+		await finish();
+		await page.click('#mute');
+		assert.equal(await page.evaluate(() => window.hissing), 0, 'the torch still hisses');
+	});
+
+	test('a key pressed while the sound is off does not bring it back', async () => {
+		await listen();
+		await begin(cell);
+		await page.mouse.click(1, 1);
+		await use('paste', 'chip');
+		assert.equal(await speakerIs(), 'running');
+		await page.click('#mute');
+		await page.keyboard.press('a');
+		assert.equal(await speakerIs(), 'suspended');
+	});
+
+	test('a player without a mouse hears the game too, whatever key comes first', async () => {
+		await listen();
+		await page.keyboard.press('Escape');
+		const enter = async (/** @type {string} */ id) => {
+			await page.locator('#' + id).focus();
+			await page.keyboard.press('Enter');
+		};
+		for (const id of ['go-cell', 'it-paste', 'sp-chip']) await enter(id);
+		await finish();
+		assert(await page.evaluate(() => window.heard > 0));
+		assert.equal(
+			await page.evaluate(() => window.wokenBy),
+			'Enter',
+			'browsers refuse sound on Escape, so ask again later',
+		);
 	});
 
 	test('the computer calls for attention until you open it', async () => {
@@ -318,20 +405,16 @@ describe('the page', () => {
 	});
 
 	test('the computer warns when there is no way out any more, and only then', async () => {
-		const warned = async () => [
-			/can’t find a way out/.test(await text('effect')),
-			await page.locator('#again').evaluate((b) => b.classList.contains('call')),
-		];
 		const spends = everyMove(games.clot, clot).flatMap(({ before, move, result }) =>
-			'now' in result && result.said.spent ? [{ before, move, canWin: winnable(games.clot, result.now) }] : [],
+			'now' in result && result.said.spent ? [{ before, move, now: result.now }] : [],
 		);
-		const fine = spends.find((m) => m.canWin),
-			lost = spends.find((m) => !m.canWin && winnable(games.clot, m.before));
+		const fine = spends.find(({ now }) => canWin(now)),
+			lost = spends.find(({ before, now }) => canWin(before) && !canWin(now));
 		assert(lost && fine);
-		for (const { before, move, canWin } of [fine, lost]) {
+		for (const { before, move } of [fine, lost]) {
 			await begin(before);
 			await use(move.use, move.on);
-			assert.deepEqual(await warned(), [!canWin, !canWin]);
+			assert.deepEqual(await warned(), [move === lost.move, move === lost.move]);
 		}
 		await press('undo');
 		assert.deepEqual(await warned(), [false, false]);
@@ -350,6 +433,67 @@ describe('the page', () => {
 		}
 	});
 
+	test('the computer does not warn while taking something back still leads out', async () => {
+		const { rules, words } = games.clot;
+		const neverTaking = { words, rules: { ...rules, takeBack: () => null } };
+		const stuck = everyMove(games.clot, clot).find(({ result }) => {
+			if (!('now' in result) || !result.said.spent || winnable(neverTaking, result.now)) return false;
+			return rules.spots(result.now).some((spot) => {
+				const back = rules.takeBack(result.now, spot);
+				const next = back && rules.act(result.now, back);
+				return next && 'now' in next && winnable(neverTaking, next.now);
+			});
+		});
+		assert(stuck && 'now' in stuck.result);
+		await begin(stuck.before);
+		await make(stuck.move);
+		assert.deepEqual(await warned(), [false, false]);
+		for (const move of shortest('clot', stuck.result.now)) await make(move);
+		assert(await page.locator('#card').isVisible(), 'the way out leads nowhere');
+	});
+
+	test('the computer warns when the last way out is lost, also when nothing was used up', async () => {
+		const lost = everyMove(games.clot, clot).find(
+			({ before, result }) => 'now' in result && !result.said.spent && canWin(before) && !canWin(result.now),
+		);
+		assert(lost);
+		await begin(lost.before);
+		await make(lost.move);
+		assert.deepEqual(await warned(), [true, true]);
+	});
+
+	test('the warning stays until there is a way out again, also after undoing and reloading', async () => {
+		const all = everyMove(games.clot, clot);
+		/** @type {Map<string, typeof all[number]>} */
+		const reached = new Map();
+		for (const played of all) {
+			const now = 'now' in played.result ? JSON.stringify(played.result.now) : '';
+			if (now && !reached.has(now)) reached.set(now, played);
+		}
+		/** @param {Clot} now @returns {Move<Kinds[RoomName]>[]} */
+		const wayTo = (now) => {
+			const last = now !== clot && reached.get(JSON.stringify(now));
+			return last ? [...wayTo(last.before), last.move] : [];
+		};
+		const further = all.find(({ before, result }) => {
+			const last = before !== clot && reached.get(JSON.stringify(before));
+			return last && canWin(last.before) && !canWin(before) && 'now' in result && !result.said.spent;
+		});
+		assert(further);
+		await begin(clot);
+		for (const move of wayTo(further.before)) await make(move);
+		assert.deepEqual(await warned(), [true, true]);
+		await make(further.move);
+		assert.deepEqual(await warned(), [true, true], 'after another move');
+		await press('undo');
+		assert.deepEqual(await warned(), [true, true], 'after undoing that move');
+		await game.reload();
+		await page.click('#go-on');
+		assert.deepEqual(await warned(), [true, true], 'after opening the saved game');
+		await press('undo');
+		assert.deepEqual(await warned(), [false, false], 'after undoing the move that lost the way out');
+	});
+
 	test('every room can be played from the first screen to the last card', async () => {
 		await game.reload();
 		const rooms = namesIn(games);
@@ -364,9 +508,9 @@ describe('the page', () => {
 			assert((await brightness()) > 12, `the ${room} is dark`);
 			assert.deepEqual(await spotsOutOfReach(), [], `spots of the ${room} can't be clicked`);
 			const best = shortest(room, now);
-			for (const { use: item, on } of best) await use(item, on);
+			for (const move of best) await make(move);
 			assert(await page.locator('#card').isVisible(), 'no card at the end of the ' + room);
-			const [{ use: item, on }] = best;
+			const [{ use: item, on }] = best.flatMap((move) => ('use' in move ? [move] : []));
 			const isStuck = await page.evaluate(
 				([item, on]) => {
 					window.game.use(item, on).catch(() => {});

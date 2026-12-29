@@ -1,7 +1,7 @@
 import { around } from './air.js';
 import { glow } from './light.js';
 import { discardButMaterials, ease, vec } from './shape.js';
-import { sound } from './sound.js';
+import { silenceTorch, sound } from './sound.js';
 /** @import * as THREE from 'three' */
 /** @import { Air } from './air.js' */
 /** @import { View } from './layout.js' */
@@ -27,7 +27,7 @@ export class Flame {
 
 	stop() {
 		this.#jet = null;
-		sound('torchOff');
+		silenceTorch();
 	}
 
 	/** @param {number} seconds @param {Air} air */

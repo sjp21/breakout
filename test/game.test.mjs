@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../js/game.js';
-import { uses } from '../js/solver.js';
+import { uses, winnable } from '../js/solver.js';
 import { everyMove, games, inEveryRoom, layouts, shortestWayOut, someLayouts } from './play.mjs';
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Playable } from '../js/solver.js' */
@@ -121,9 +121,24 @@ function staysFinished(room, start) {
 	const [another] = uses(room, game.now);
 	assert.throws(() => game.make(another), /already finished/);
 	assert(game.isOver);
+	assert(!game.isLost, 'a finished game counts as lost');
 	assert.equal(game.log.length, best.length);
 }
 
 test('no move can follow the one that finishes a room', () => {
 	inEveryRoom((room, [start]) => staysFinished(room, start));
+});
+
+test('a game is lost with the move that loses the last way out, until that move is undone', () => {
+	const canWin = (/** @type {Clot} */ now) => winnable(games.clot, now);
+	const fatal = everyMove(games.clot, clot).find(
+		({ before, result }) => 'now' in result && canWin(before) && !canWin(result.now),
+	);
+	assert(fatal);
+	const game = new Game(games.clot, fatal.before);
+	assert(!game.isLost);
+	game.make(fatal.move);
+	assert(game.isLost);
+	game.undo();
+	assert(!game.isLost);
 });
