@@ -1,4 +1,4 @@
-import type { Frozen } from '../../room.ts';
+import type { Frozen, Left } from '../../room.ts';
 
 export type Root = 'top' | 'ur' | 'lr' | 'bot' | 'left';
 export type RootCondition = 'whole' | 'coated' | 'cut';
@@ -14,7 +14,7 @@ export type Cell = Frozen<{
 	holding: Root;
 	roots: Record<Root, RootCondition>;
 	rig: Rig;
-	water: 0 | 1 | 2;
+	water: Left;
 	piece: Piece;
 }>;
 

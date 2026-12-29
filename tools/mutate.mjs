@@ -22,7 +22,17 @@ const show = process.argv.includes('--show');
 const every = process.argv.includes('--every') ? Number(process.argv[process.argv.indexOf('--every') + 1]) : 1;
 
 /** @type {Record<string, string>} */
-const OPPOSITE = { '===': '!==', '!==': '===', '<': '<=', '>': '>=', '&&': '||', '||': '&&', '+': '-', '-': '+' };
+const OPPOSITE = {
+	'===': '!==',
+	'!==': '===',
+	'<': '<=',
+	'>': '>=',
+	'&&': '||',
+	'||': '&&',
+	'+': '-',
+	'-': '+',
+	'*': '/',
+};
 /** @typedef {{ file: string, line: number, kind: string, was: string, code: string }} Break */
 
 /** @param {string} file @returns {Break[]} */
@@ -54,6 +64,7 @@ function breaksIn(file) {
 			for (const change of node.properties.slice(1)) add(change, 'skip change', '...{}');
 		}
 	});
+	if (!breaks.length) throw Error(`${file} has nothing to break, so its tests can't be judged`);
 	return breaks;
 }
 

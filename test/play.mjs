@@ -6,8 +6,7 @@ import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 import { uses } from '../js/solver.js';
 /** @import { Result, Use } from '../js/room.ts' */
-/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
-/** @import { Clot, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 

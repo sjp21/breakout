@@ -1,4 +1,4 @@
-import type { Group, Vector3 } from 'three';
+import type { Object3D, Vector3 } from 'three';
 import type { Air } from './air.js';
 import type { Cave, Setting } from './cave.js';
 import type { Flame, Hands } from './hands.js';
@@ -65,7 +65,7 @@ type Particles = { readonly [P in 'sparks' | 'dust']: Pick<Air[P], 'emit' | 'bur
 
 /** What a room may do on the stage. */
 export type StageSet = {
-	readonly world: Pick<Group, 'add'>;
+	readonly world: { add(...things: Object3D[]): void };
 	readonly motion: Pick<Motion, 'spring' | 'tween' | 'wait'>;
 	readonly air: Pick<Air, 'puff' | 'grit'> & Particles;
 	readonly view: Pick<View, 'shake'>;

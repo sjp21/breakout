@@ -41,7 +41,7 @@ To add a room:
 
 1. Make its folder next to the others. Its rules go in `rules.js`, its words in `words.js`, and `room.js` puts everything together in the shape of `js/room.ts`.
 2. Add it to `rooms.js`: its import, its types and its place in the order of play.
-3. `npm run types` now names the lists in `test/` and `tools/` that miss the room. After that, the page tests, `look.mjs` and `compare` cover it by themselves.
+3. `npm run types` now names the lists in `test/` and `tools/` that miss the room. After that, `rooms`, `interface` and `speed` in `test/page/`, `look.mjs` and `compare` cover it by themselves. `meaning` and `moments` check what one room must make visible, so add what is special about yours.
 4. Add it to `scenarios.SPOILERS.mjs`, `facts`, `promises` and `solver`. `npm run mutate` fails until these tests notice when its rules break.
 
 Read `HANDOFF.md` before continuing the work.

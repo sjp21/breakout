@@ -110,6 +110,7 @@ const ALL = [
 ];
 
 /** @typedef {{ uses: string[], names?: string[], ownRoom?: string[], instead: string }} Border */
+const TESTS_ONLY = 'Only the tests use window.game. Take what you need from what you are given.';
 const RULES_ONLY =
 	'Rules know nothing of graphics, sound, the page or the browser. Return what happened, and let the scene or the page show it.';
 const NO_ROOM = 'Shared graphics know no room, rules or page. Let the caller pass in what this needs.';
@@ -224,7 +225,8 @@ function crossing(from, to, asType) {
 }
 
 /** Every way to import, also inside a function or a type comment. @param {string} text */
-const pathsIn = (text) => [...text.matchAll(/\b(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map(([, path]) => path);
+const pathsIn = (text) =>
+	[...text.matchAll(/\b(?:from|import)(?:[\s(*]|\/\*[^]*?\*\/|\/\/.*)*['"]([^'"]+)['"]/g)].map(([, path]) => path);
 
 /** @param {string} root @param {string} file */
 const importsOf = (root, file) =>
@@ -310,12 +312,26 @@ export default defineConfig(
 	{ files: ['test/**', 'tools/**', '*.mjs'], languageOptions: { globals: globals.node } },
 	{ files: ['js/**'], ignores: RULES, languageOptions: { globals: globals.browser } },
 	{
+		files: ['js/**'],
+		ignores: [...RULES, 'js/main.js'],
+		rules: {
+			'no-restricted-properties': [
+				'error',
+				...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'game', message: TESTS_ONLY })),
+			],
+		},
+	},
+	{
 		files: RULES,
 		rules: {
 			'no-restricted-globals': ['error', ...['globalThis', 'Date'].map((name) => ({ name, message: RULES_ONLY }))],
 			'no-restricted-properties': [
 				'error',
-				{ object: 'Math', property: 'random', message: 'Use the dice that start() gets.' },
+				{
+					object: 'Math',
+					property: 'random',
+					message: 'Rules have no dice. List every situation the room can begin with in starts.',
+				},
 			],
 		},
 	},

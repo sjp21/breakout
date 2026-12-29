@@ -112,6 +112,8 @@ export const mistakesInAScene = (set, hands) => ({
 	// @ts-expect-error
 	'a room that takes the cave away': set.world.clear(),
 	// @ts-expect-error
+	'a room that takes the cave away after adding to it': set.world.add().clear(),
+	// @ts-expect-error
 	'a room that throws away the item in the hand': hands.object.removeFromParent(),
 });
 

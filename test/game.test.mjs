@@ -30,6 +30,32 @@ test('a saved game opens as it was, from every layout and after every move', () 
 	for (const start of layouts.clot) savedAfterAnyMove(games.clot, start);
 });
 
+test('a saved game opens after something was taken back', () => {
+	const { rules } = games.clot;
+	const taken = uses(games.clot, clot).flatMap((move) => {
+		const result = rules.act(clot, move);
+		const back = 'now' in result ? rules.takeBack(result.now, move.on) : null;
+		return back && 'take' in back ? [[move, back]] : [];
+	});
+	assert(taken.length, 'nothing can be taken back');
+	for (const moves of taken) {
+		const game = new Game(games.clot, clot);
+		for (const move of moves) game.make(move);
+		assert.deepEqual(Game.resume(games.clot, game.progress)?.now, game.now);
+	}
+});
+
+test('undoing a move takes back the hints asked for since', () => {
+	const game = new Game(games.cell, cell);
+	const [first] = uses(games.cell, cell);
+	game.make(first);
+	game.askHint();
+	assert.equal(game.hints.length, 1);
+	game.undo();
+	assert.deepEqual(game.hints, []);
+	assert.equal(game.hintsAsked, 1);
+});
+
 test('a saved game that no player could have reached is not opened', () => {
 	const good = { start: cell, moves: [pour], hintsAsked: 2, hintsShown: 1 };
 	assert(Game.resume(games.cell, good));

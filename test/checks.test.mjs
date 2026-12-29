@@ -287,6 +287,12 @@ const CROSSINGS = [
 		code: `import { Stage } from '../js/stage.js';`,
 		says: /running page/,
 	},
+	{
+		what: 'a room uses what is there for the tests',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `window.game.stage.set.view.shake(1);`,
+		says: /Only the tests/,
+	},
 	{ what: 'an error disappears', file: 'js/save.js', code: `try { close(); } catch {}`, says: /Empty block/ },
 	{ what: 'a new shared file has no part', file: 'js/new.js', code: `export const x = 1;`, says: /Add it to MODULES/ },
 ];
@@ -304,6 +310,8 @@ const WAYS_TO_IMPORT = {
 	'after something else on the line': `/* first */ import { x } from './NEXT.js';`,
 	'while running': `function later() {\n\tconst x = 1;\n\treturn import('./NEXT.js');\n}`,
 	'as a type': `/** @import { X } from './NEXT.js' */`,
+	'as a type on a line of its own': `/**\n * @import { X } from\n * './NEXT.js'\n */`,
+	'around a comment': `import { x } from /* the next */ './NEXT.js';`,
 	'as a type inside another type': `/** @type {import('./NEXT.js').X[]} */ export const x = [];`,
 };
 for (const [how, code] of Object.entries(WAYS_TO_IMPORT)) {
