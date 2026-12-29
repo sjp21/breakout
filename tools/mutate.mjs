@@ -10,6 +10,7 @@ import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 import { namesIn } from '../js/lists.js';
 import { games } from '../test/play.mjs';
+import { waitInLine } from './queue.mjs';
 
 const LEAST_CAUGHT = 0.95;
 const TESTS = ['facts', 'promises', 'game', 'solver'].map((name) => `test/${name}.test.mjs`);
@@ -135,6 +136,7 @@ async function main() {
 		},
 	});
 	const { show } = values;
+	await waitInLine('mutate');
 	const files = filesIn(values.part);
 	const queue = files.flatMap(({ breaks }) => breaks).filter((_, i) => i % Number(values.every) === 0);
 	if (!queue.length) throw Error('there is nothing to break');

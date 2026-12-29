@@ -1,13 +1,17 @@
 // Opens the real game in a browser with its clock and its dice under our control, so every run is the same.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
-import { extname, join, normalize } from 'node:path';
+import { basename, extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright';
+import { waitInLine } from '../../tools/queue.mjs';
 
 /** @type {Record<string, string>} */
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
 export const here = fileURLToPath(new URL('../..', import.meta.url));
+
+// Before the first test starts, so waiting never counts as test time. A single picture from tools/look.mjs is light and doesn't wait.
+if (process.argv[1]?.startsWith(import.meta.dirname)) await waitInLine(`page test ${basename(process.argv[1])}`);
 
 // Serves the game from `root`. The test helpers always come from this folder, so an older game can be opened with today's helpers.
 /** @param {string} root */
