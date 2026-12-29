@@ -3,7 +3,7 @@
 /** @import { BufferAttribute, BufferGeometry, Light, Mesh, MeshPhysicalMaterial, Object3D } from 'three' */
 /** @import { Tissue } from '../../js/rock.js' */
 /** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
-/** @import { Stage } from '../../js/stage.js' */
+/** @typedef {import('../../js/stage.js').Stage['forTests']} Stage */
 /** @typedef {{ kind: string, box?: import('three').Box3, numbers: number[] }} Thing */
 /** @type {WeakMap<BufferGeometry, { version: number, numbers: number[] }>} */
 const shape = new WeakMap();

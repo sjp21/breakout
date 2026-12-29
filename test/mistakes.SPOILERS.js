@@ -2,9 +2,11 @@ import { Game } from '../js/game.js';
 import { rules as cellRules, taut } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
-/** @import { Result, Said, Scene } from '../js/room.ts' */
+/** @import { Result, Said, Scene, StageSet } from '../js/room.ts' */
 /** @import { Cell, CellKind, Rig, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Hands } from '../js/hands.js' */
+/** @import { Stage } from '../js/stage.js' */
 
 const cell = cellRules.start(Math.random);
 const clot = clotRules.start(Math.random);
@@ -74,6 +76,42 @@ export const mistakes = () => ({
 	'an unknown event': result({ event: 'explode', now: cell, said: { tried: '', effect: '', spent: null } }),
 	// @ts-expect-error
 	'one room with the words of another': new Game({ rules: clotRules, words: cellWords }, clot),
+});
+
+/** @param {StageSet} set @param {Hands<CellKind>} hands */
+export const mistakesInAScene = (set, hands) => ({
+	// @ts-expect-error
+	'a room that moves the clock': set.motion.frame(1),
+	// @ts-expect-error
+	'a room that stops what others move': (set.motion.springs.length = 0),
+	// @ts-expect-error
+	'a room that gives a spring another strength for good': (set.motion.spring(0, 1, 1).stiffness = 5),
+	// @ts-expect-error
+	'a room that empties the air': (set.air.dust.particles.length = 0),
+	// @ts-expect-error
+	'a room that makes wind while the way out is shut': (set.air.windy = true),
+	// @ts-expect-error
+	'a room that turns the light beyond the way out up by itself': (set.cave.beyond.intensity = 60),
+	// @ts-expect-error
+	'a room that moves the camera': set.view.camera.position.set(0, 0, 0),
+	// @ts-expect-error
+	'a room that lights the torch without holding it': set.flame.stop(),
+	// @ts-expect-error
+	'a room that moves the traveler': set.traveler.object.position.set(0, 0, 0),
+	// @ts-expect-error
+	'a room that takes the cave away': set.world.clear(),
+	// @ts-expect-error
+	'a room that throws away the item in the hand': hands.object.removeFromParent(),
+});
+
+/** @param {Stage} stage */
+export const mistakesOnThePage = (stage) => ({
+	// @ts-expect-error
+	'a page that moves the clock': (stage.time = 0),
+	// @ts-expect-error
+	'a page that stops the drawing': (stage.drawing = false),
+	// @ts-expect-error
+	'a page that reaches into the room': stage.set,
 });
 
 // @ts-expect-error

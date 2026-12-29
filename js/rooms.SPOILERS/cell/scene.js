@@ -30,7 +30,7 @@ export const setting = {
 
 /** @param {StageSet} set @param {Cell} start @returns {Scene<CellKind>} */
 export function build(set, start) {
-	const { motion, air, view } = set;
+	const { motion, air, view, cave } = set;
 	const door = new Door(set, start);
 	const rig = new Rig(set, start);
 	const piece = new LoosePiece(set, setting.wall);
@@ -76,7 +76,7 @@ export function build(set, start) {
 	/** @param {CellHands} hands */
 	const heatThread = (hands) =>
 		hands.torch(0.9, (t) => {
-			hands.object.position.copy(rig.alongThread(door.knotAt, 0.2 + t * 0.6));
+			hands.moveTo(rig.alongThread(door.knotAt, 0.2 + t * 0.6));
 		});
 
 	/** @type {Scene<CellKind>['at']} */
@@ -262,8 +262,7 @@ export function build(set, start) {
 				await door.tear();
 				hands.bang(0.6);
 				door.crumble(120);
-				set.cave.beyond.intensity = 60;
-				air.windy = true;
+				cave.openDoorway(60);
 				rig.letGo();
 				await door.fall((t) => rig.lowerSack(Math.min(1, t * t * 2)));
 				hands.bang(0.7);

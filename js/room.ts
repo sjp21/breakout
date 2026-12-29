@@ -5,7 +5,6 @@ import type { Flame, Hands } from './hands.js';
 import type { View } from './layout.js';
 import type { How, Motion } from './motion.js';
 import type { Prop } from './props.js';
-import type { Traveler } from './traveler.js';
 
 /** What survives being saved and loaded. A Map or a class would silently lose what it holds. */
 type Plain = string | number | boolean | readonly Plain[] | Facts;
@@ -62,15 +61,16 @@ export type Words<K extends Kind> = {
 	readonly files: readonly { readonly title: string; readonly text: string }[];
 };
 
-/** What the stage puts up around every room, for its scene to build on. */
+type Particles = { readonly [P in 'sparks' | 'dust']: Pick<Air[P], 'emit' | 'burst'> };
+
+/** What a room may do on the stage. */
 export type StageSet = {
-	readonly world: Group;
-	readonly motion: Motion;
-	readonly air: Air;
-	readonly view: View;
-	readonly flame: Flame;
-	readonly traveler: Traveler;
-	readonly cave: Cave;
+	readonly world: Pick<Group, 'add'>;
+	readonly motion: Pick<Motion, 'spring' | 'tween' | 'wait'>;
+	readonly air: Pick<Air, 'puff' | 'grit'> & Particles;
+	readonly view: Pick<View, 'shake'>;
+	readonly flame: Pick<Flame, 'burning'>;
+	readonly cave: Pick<Cave, 'openDoorway'>;
 };
 
 export type Scene<K extends Kind> = {

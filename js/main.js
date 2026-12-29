@@ -117,7 +117,7 @@ addEventListener('keydown', ({ key }) => {
 });
 
 window.game = {
-	stage,
+	stage: stage.forTests,
 	get busy() {
 		return playing?.table.busy ?? false;
 	},

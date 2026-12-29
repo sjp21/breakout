@@ -10,7 +10,7 @@ import { discardButMaterials } from './shape.js';
 import { Traveler } from './traveler.js';
 /** @import { Bars } from './layout.js' */
 /** @import { How } from './motion.js' */
-/** @import { Kind, Move, Result, Room, StageSet } from './room.ts' */
+/** @import { Kind, Move, Result, Room } from './room.ts' */
 
 /** @template {Kind} K */
 class RoomOnStage {
@@ -22,27 +22,20 @@ class RoomOnStage {
 	/** @param {Room<K>} room @param {K['now']} now @param {{ air: Air, view: View, light: Light, time: number }} shared */
 	constructor(room, now, { air, view, light, time }) {
 		const { setting } = room;
+		const world = new THREE.Group();
+		const cave = new Cave(setting);
+		const flame = new Flame();
 		const traveler = new Traveler(setting.traveler, time);
-		/** @type {StageSet} */
-		this.set = {
-			world: new THREE.Group(),
-			motion: new Motion(),
-			air,
-			view,
-			flame: new Flame(),
-			traveler,
-			cave: new Cave(setting),
-		};
-		const { world, cave, flame } = this.set;
+		const set = { world, motion: new Motion(), air, view, flame, traveler, cave };
+		this.set = set;
 		this.#room = room;
 		this.#light = light;
 		this.#lamp = new HelmetLamp(setting.lamp);
 		world.add(cave.object, traveler.object, air.sparks.object, air.dust.object, flame.light);
 		this.#lamp.addTo(world);
-		air.enter();
 		view.enter();
 		light.enter(world, setting.fog);
-		this.#scene = room.build(this.set, now);
+		this.#scene = room.build(set, now);
 		this.#scene.show(now, 'at once');
 	}
 
@@ -94,7 +87,7 @@ class RoomOnStage {
 	frame(seconds, time) {
 		const { motion, cave, traveler, flame, air, view } = this.set;
 		motion.frame(seconds);
-		cave.frame(time);
+		cave.frame(time, air);
 		this.#scene.frame(seconds, time);
 		traveler.frame(seconds, time);
 		this.#lamp.follow(traveler);
@@ -122,8 +115,8 @@ class Sharpness {
 }
 
 export class Stage {
-	time = 0;
-	drawing = true;
+	#time = 0;
+	#drawing = true;
 	#air = new Air();
 	#view = new View();
 	#sharpness = new Sharpness();
@@ -138,19 +131,27 @@ export class Stage {
 		this.#measure = measure;
 	}
 
-	get renderer() {
-		return this.#light.renderer;
-	}
-
-	get set() {
-		if (!this.#room) throw Error('there is no room on the stage');
-		return this.#room.set;
-	}
-
-	/** @param {string} spot */
-	at(spot) {
-		if (!this.#room) throw Error('there is no room on the stage');
-		return this.#room.at(spot);
+	/** The page tests set the clock, skip the drawing and look behind the scenes here. The game never does. */
+	get forTests() {
+		const stage = this;
+		const room = () => {
+			if (!stage.#room) throw Error('there is no room on the stage');
+			return stage.#room;
+		};
+		return {
+			set time(/** @type {number} */ time) {
+				stage.#time = time;
+			},
+			set drawing(/** @type {boolean} */ drawing) {
+				stage.#drawing = drawing;
+			},
+			get set() {
+				return room().set;
+			},
+			at: (/** @type {string} */ spot) => room().at(spot),
+			frame: (/** @type {number} */ seconds) => stage.frame(seconds),
+			renderer: stage.#light.renderer,
+		};
 	}
 
 	/** @template {Kind} K @param {Pick<Room<K>, 'props'>} room @returns {{ readonly [I in K['item']]: string }} */
@@ -158,10 +159,10 @@ export class Stage {
 		return recordOf(namesIn(props), (/** @type {K['item']} */ item) => this.#light.photograph(props[item]));
 	}
 
-	/** @template {Kind} K @param {Room<K>} room @param {K['now']} now */
+	/** @template {Kind} K @param {Room<K>} room @param {K['now']} now @returns {Pick<RoomOnStage<K>, 'show' | 'play' | 'onPage'>} */
 	enter(room, now) {
 		if (this.#room) discardButMaterials(this.#room.set.world);
-		const next = new RoomOnStage(room, now, { air: this.#air, view: this.#view, light: this.#light, time: this.time });
+		const next = new RoomOnStage(room, now, { air: this.#air, view: this.#view, light: this.#light, time: this.#time });
 		this.#room = next;
 		return next;
 	}
@@ -176,8 +177,8 @@ export class Stage {
 	frame(seconds) {
 		if (this.#sharpness.lowerIfSlow(seconds)) this.fit();
 		const step = Math.min(seconds, 0.05);
-		this.time += step;
-		this.#room?.frame(step, this.time);
-		if (this.drawing) this.#light.draw(step, this.time);
+		this.#time += step;
+		this.#room?.frame(step, this.#time);
+		if (this.#drawing) this.#light.draw(step, this.#time);
 	}
 }
