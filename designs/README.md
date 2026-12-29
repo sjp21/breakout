@@ -31,6 +31,6 @@ What a reviewer who took no part tried to break, and what changed because of it.
 
 `None.` is allowed where a part has nothing. Every rule names a `type`, a `test` or a `check`. A rule that only a comment or an instruction would hold can't be written down here.
 
-A design comes in a pull request of its own and reaches `main` only when the owner approves it. After that, the room may be built, in as many pull requests as it takes. They may change only the files listed, and `eslint.config.mjs` too if it is on the list. The room can be added to `rooms.js` once everything the page promises exists. A design that has to change goes the same way again.
+A design comes in a pull request of its own and reaches `main` only when the owner approves it. After that, the room may be built, in as many pull requests as it takes. They may change only the shared files listed, and `eslint.config.mjs` too if it is on the list. The room can be added to `rooms.js` once everything the page promises exists. A design that has to change goes the same way again.
 
 `npm run designs -- origin/main HEAD` says whether a branch needs approval. `npm run scrap -- ropes` makes a throwaway copy to sketch in.

@@ -4,7 +4,16 @@ import { posix } from 'node:path';
 /** @typedef {{ rule: string, kind: string, name: string, file: string }} Enforced */
 /** @typedef {{ mayChange: string[], promises: Enforced[], problems: string[] }} Page */
 
-const FILE = /^- `([^`]+)`: \S/,
+/** @type {readonly Section[]} */
+const SECTIONS = [
+	'How it plays',
+	'New modules',
+	'Shared files that may change',
+	'What enforces each rule',
+	'What the independent review found',
+];
+const HIDEABLE = /<[a-z!/?]/i,
+	FILE = /^- `([^`]+)`: \S/,
 	PROMISE = /^- (?<rule>.+): (?<kind>type|test|check) `(?<name>[^`]+)` in `(?<file>[^`]+)`$/;
 
 /** @param {string} text @returns {Page} */
@@ -17,6 +26,10 @@ export function readPage(text) {
 				return [title.trim(), lines.map((line) => line.trimEnd()).filter(Boolean)];
 			}),
 		);
+	const titles = parts.map((part) => part.split('\n')[0].trim());
+	if (titles.length !== bodies.size || titles.some((title) => !SECTIONS.some((section) => section === title)))
+		problems.push(`It has other parts than these, each once: ${SECTIONS.join(', ')}`);
+	if (HIDEABLE.test(text)) problems.push('HTML and comments can hide something from the owner');
 	const linesOf = (/** @type {Section} */ section) => {
 		const lines = bodies.get(section) ?? [];
 		if (!lines.length) problems.push(`“${section}” is missing or empty`);

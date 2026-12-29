@@ -48,6 +48,10 @@ test('a design that leaves something open isn’t ready for the owner', async ()
 		['test `ropes stay` in `test/ropes.test.mjs`', 'check `ropes stay` in `designs/ropes.md`'],
 		['## What the independent review found\n\nNothing.\n', ''],
 		['You climb.\n', ''],
+		['Nothing.\n', 'Nothing.\n\n<!--\n- `js/air.js`: unseen\n-->\n'],
+		['Nothing.\n', 'Nothing.\n\n<p hidden>unseen</p>\n'],
+		['Nothing.\n', 'Nothing.\n\n## Shared files that may change\n\n- `js/air.js`: a second list\n'],
+		['Nothing.\n', 'Nothing.\n\n## Also\n\nMore.\n'],
 	]) {
 		assert(PAGE.includes(from), from);
 		assert.equal(await stateOf(GAME, { 'designs/ropes.md': PAGE.replace(from, to) }), 'failure', to || from);
@@ -80,6 +84,9 @@ test('the checks can’t be changed without the owner', async () => {
 		'eslint.config.mjs',
 		'package.json',
 		'.gitattributes',
+		'package-lock.json',
+		'npm-shrinkwrap.json',
+		'.npmrc',
 		'designs/README.md',
 	])
 		assert.equal(await stateOf(GAME, { [file]: 'x\n' }), 'pending', file);

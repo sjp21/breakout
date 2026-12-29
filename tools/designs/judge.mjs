@@ -9,14 +9,28 @@ import { readPage } from './page.mjs';
 
 export const SCRAP = 'SCRAP.md';
 const GATES =
-		/^(\.github\/|tools\/(designs|duplicates)\/|tools\/(git|github|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|duplicates)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|\.gitattributes)$)/,
+		/^(\.github\/|tools\/(designs|duplicates)\/|tools\/(git|github|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|duplicates)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
 	PAGE = /^designs\/([a-z0-9-]+)\.md$/,
 	SPOILERS = /^designs\/[a-z0-9-]+\.SPOILERS\.md$/,
 	ROOMS = 'js/rooms.SPOILERS/',
 	IN_ROOM = /^js\/rooms\.SPOILERS\/([^/]+)\//,
 	LIST_OF_ROOMS = `${ROOMS}rooms.js`,
-	GAME = /^(js|vendor)\/|^(game\.css|index\.html)$/;
+	GAME = /^(js|vendor)\/|^(game\.css|index\.html)$/,
+	STYLE = 'game.css';
+
+/** The list of rooms as it would be without some of them, whatever its layout. @param {string} list @param {string[]} rooms */
+const listWithout = (list, rooms) =>
+	rooms
+		.reduce(
+			(rest, room) =>
+				rest
+					.replaceAll(new RegExp(`^import \\{ ${room} \\} from '\\./${room}/room\\.js';$`, 'gm'), '')
+					.replaceAll(new RegExp(`^/\\*\\* @import \\{ \\w+ \\} from '\\./${room}/[\\w-]+\\.ts' \\*/$`, 'gm'), '')
+					.replaceAll(new RegExp(`(?<=[{,]\\s*)${room}(: [A-Z]\\w*)?\\s*(?=[,}])`, 'g'), ''),
+			list,
+		)
+		.replaceAll(/[\s,]/g, '');
 
 /** @param {string} repo @param {string} version */
 function at(repo, version) {
@@ -26,6 +40,7 @@ function at(repo, version) {
 	const listed = read(LIST_OF_ROOMS);
 	return {
 		read,
+		listed,
 		has: (/** @type {string} */ file) => files.has(file),
 		hasRoom: (/** @type {string} */ room) => [...files].some((file) => file.startsWith(`${ROOMS}${room}/`)),
 		isPlayable: (/** @type {string} */ room) => listed.includes(`./${room}/room.js`),
@@ -72,7 +87,7 @@ export function judge(repo, base, head) {
 	}
 
 	const rooms = [...new Set(changed.flatMap((file) => IN_ROOM.exec(file)?.[1] ?? []))],
-		withoutDesign = rooms.filter((room) => !before.hasRoom(room) && !before.page(room));
+		withoutDesign = rooms.filter((room) => !before.hasRoom(room) && !before.designs.includes(room));
 	for (const room of withoutDesign)
 		wrong.push(`The room \`${room}\` has no approved design. \`designs/${room}.md\` has to be on main first`);
 
@@ -88,12 +103,12 @@ export function judge(repo, base, head) {
 	else if (unlisted.length) {
 		const isNewOrGone = (/** @type {string} */ file) => before.has(file) !== after.has(file),
 			changedOutside = changedInterface(repo, base, tree),
-			connections = unlisted.filter((file) => isNewOrGone(file) || changedOutside(file));
+			connections = unlisted.filter((file) => isNewOrGone(file) || (file !== STYLE && changedOutside(file)));
 		if (connections.length) ask.push(`It changes how shared modules connect: ${named(connections)}`);
 	}
 
 	const opened = unfinished.filter(after.isPlayable);
-	if (changed.includes(LIST_OF_ROOMS) && !opened.length)
+	if (listWithout(after.listed, opened) !== listWithout(before.listed, opened))
 		ask.push(`It changes the list of rooms: ${named([LIST_OF_ROOMS])}`);
 
 	for (const room of after.designs.filter(after.isPlayable))

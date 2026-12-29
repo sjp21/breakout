@@ -12,6 +12,13 @@ test('a new room can’t come in before its design', async () => {
 		'failure',
 		'renamed',
 	);
+	for (const [room, file] of [
+		['README', 'designs/README.md'],
+		['ropes.SPOILERS', 'designs/ropes.SPOILERS.md'],
+	]) {
+		const start = { ...GAME, [file]: 'x\n' };
+		assert.equal(await stateOf(start, { [`js/rooms.SPOILERS/${room}/rules.js`]: 'export {};\n' }), 'failure', room);
+	}
 });
 
 test('the list of rooms can’t take in a room any other way', async () => {
@@ -22,6 +29,33 @@ test('the list of rooms can’t take in a room any other way', async () => {
 		`import { ropes } from './ropes/door.js';\n${list}`,
 	])
 		assert.equal(await stateOf(APPROVED, { 'js/rooms.SPOILERS/rooms.js': change }), 'pending', change);
+});
+
+test('a room that opens changes nothing else in the list of rooms', async () => {
+	const LIST = 'js/rooms.SPOILERS/rooms.js',
+		opened = PLAYABLE[LIST],
+		start = { ...APPROVED, 'js/rooms.SPOILERS/cell/room.js': 'export const cell = 1;\nexport const knots = 1;\n' };
+	for (const [from, to] of [
+		['{ cell }', '{ cell, knots }'],
+		['{ cell, ropes }', '{ ropes }'],
+		["from './ropes/room.js';", "from './ropes/room.js'; import { knots } from './cell/room.js';"],
+		['{ cell, ropes }', '{ cell: ropes, ropes }'],
+		['{ ropes }', '{ ropes, knots }'],
+	]) {
+		assert(opened.includes(from), from);
+		assert.equal(await stateOf(start, { ...PLAYABLE, ...KEPT, [LIST]: opened.replace(from, to) }), 'pending', to);
+	}
+	const typed = "/** @import { CellKind } from './cell/cell.ts' */\n/** @typedef {{ cell: CellKind }} Kinds */\n",
+		withTypes = typed
+			.replace('\n', "\n/** @import { RopesKind } from './ropes/ropes.ts' */\n")
+			.replace('cell: CellKind', 'cell: CellKind, ropes: RopesKind');
+	assert.equal(
+		await stateOf(
+			{ ...APPROVED, [LIST]: GAME[LIST] + typed },
+			{ ...PLAYABLE, ...KEPT, [LIST]: opened.replace('{ cell, ropes }', '{\n	cell,\n	ropes,\n}') + withTypes },
+		),
+		'success',
+	);
 });
 
 test('a room that is being built changes only the shared files its design lists', async () => {
@@ -53,6 +87,9 @@ test('changing how shared modules connect waits for the owner, also without a ro
 		{ 'js/room.ts': 'export type Room = { readonly name: string; readonly climbs: boolean };\n' },
 	];
 	for (const change of changes) assert.equal(await stateOf(GAME, change), 'pending', JSON.stringify(change));
+	const page = { ...GAME, 'index.html': '<p></p>\n', 'vendor/three.js': 'export const x = 1;\n' };
+	assert.equal(await stateOf(page, { 'index.html': '<script src="rounds/ropes.js"></script>\n' }), 'pending');
+	assert.equal(await stateOf(page, { 'vendor/three.js': 'export const x = 2;\n' }), 'pending');
 	assert.equal(await stateOf(APPROVED, GRIP), 'success');
 	assert.equal(await stateOf({ ...APPROVED, ...PLAYABLE, ...KEPT }, GRIP), 'pending', 'the round is finished');
 });
@@ -71,6 +108,8 @@ test('order, comments and the value of a constant are no connections', async () 
 			'/** More air. */\nexport const puff = () => 2;\nexport const FLOOR = -2.35;\nexport class Dust {\n	#speed = 1;\n	fall() {\n		this.#speed++;\n	}\n}\n',
 	};
 	assert.equal(await stateOf(start, change), 'success');
+	const words = start['js/air.js'].replace('-2.3', "'low'");
+	assert.equal(await stateOf(start, { 'js/air.js': words }), 'pending', 'a number became a word');
 });
 
 test('a room becomes playable only when everything its design promises exists', async () => {
