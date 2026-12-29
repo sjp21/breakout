@@ -1,5 +1,3 @@
-// The repository on GitHub, as a workflow sees it.
-
 /** @typedef {{ read(path: string): Promise<unknown>, post(path: string, body: Record<string, string>): Promise<void>, remove(path: string): Promise<void> }} GitHub */
 /** @typedef {{ state: string, user: { login: string }, environments: { name: string }[] }} Approval */
 

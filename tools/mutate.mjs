@@ -1,4 +1,3 @@
-// Breaks the rules on purpose, one small change at a time, and fails if the tests miss too many of them in any file.
 // Run: node tools/mutate.mjs [--every N] [--part 1/3] [--show]     --show prints the missed code, which contains spoilers
 import { execFile } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -92,12 +91,12 @@ export const verdictOf = (cwd, file, seconds = 10) =>
 		});
 	});
 
-/** The tests of the broken file go first, because they are the likeliest to notice. @param {string} desk @param {string} [broken] */
+/** @param {string} desk @param {string} [broken] */
 async function verdictOfAll(desk, broken = '') {
-	const own = `test/${basename(broken, '.js')}.test.mjs`;
+	const testOfItsOwn = `test/${basename(broken, '.js')}.test.mjs`;
 	/** @type {Verdict} */
 	let verdict = 'no test noticed';
-	for (const file of TESTS.toSorted((a, b) => Number(b === own) - Number(a === own))) {
+	for (const file of TESTS.toSorted((a, b) => Number(b === testOfItsOwn) - Number(a === testOfItsOwn))) {
 		const next = await verdictOf(desk, file);
 		if (isCaught(next)) return next;
 		if (next !== 'no test noticed') verdict = next;

@@ -1,0 +1,142 @@
+diff --git a/README.md b/README.md
+index 87107f8..24b9366 100644
+--- a/README.md
++++ b/README.md
+@@ -25,7 +25,7 @@ All but the last run on every pull request. There, Claude also reads the change
+ | `js/room.ts` | What every room provides: its rules, words, setting, item models and scene. Start here. The browser never loads the `.ts` files. |
+ | `js/rooms.SPOILERS/` | One folder per room, and `rooms.js`, which lists them. **Contains solutions.** |
+ | `js/turn.js`, `js/solver.js`, `js/game.js` | Refereeing a move, finding a way out, and one game with its log, undo and hints. No graphics. |
+-| `js/stage.js` | The only way from the page to the 3D scene. It uses `hands`, `traveler`, `cave`, `light`, `air`, `layout`, `motion`, `props`, `rock` and `shape`. |
++| `js/stage.js` | The only way from the page to the 3D scene. It uses `hands`, `traveler`, `cave`, `light`, `air`, `layout`, `motion`, `props`, `rock`, `shape` and `spot`. |
+ | `js/main.js`, `js/table.js`, `js/computer.js`, `js/save.js` | Menus, item tray and spots, ship's computer, saving |
+ | `js/sound.js` | Synthesized sound effects |
+ | `eslint.config.mjs` | The borders between these parts. A new shared file has to be added there. |
+diff --git a/eslint.config.mjs b/eslint.config.mjs
+index b6be473..81a80c8 100644
+--- a/eslint.config.mjs
++++ b/eslint.config.mjs
+@@ -93,7 +93,20 @@ const MODULES_FROM_THE_BOTTOM_UP = {
+ 	lists: ['lists'],
+ 	rules: ['turn', 'solver', 'game'],
+ 	sound: ['sound'],
+-	graphics: ['motion', 'shape', 'places', 'air', 'props', 'rock', 'light', 'traveler', 'cave', 'layout', 'hands'],
++	graphics: [
++		'motion',
++		'shape',
++		'places',
++		'air',
++		'props',
++		'rock',
++		'light',
++		'traveler',
++		'cave',
++		'layout',
++		'spot',
++		'hands',
++	],
+ 	stage: ['stage'],
+ 	page: ['page', 'computer', 'save', 'table', 'main'],
+ 	interface: ['room'],
+diff --git a/js/hands.js b/js/hands.js
+index a4d3642..cfb07b7 100644
+--- a/js/hands.js
++++ b/js/hands.js
+@@ -2,6 +2,7 @@ import { around } from './air.js';
+ import { glow } from './light.js';
+ import { discardButMaterials, ease, vec } from './shape.js';
+ import { sound } from './sound.js';
++import { GlowingSpot } from './spot.js';
+ /** @import * as THREE from 'three' */
+ /** @import { Kind } from './room.ts' */
+ /** @import { Prop } from './props.js' */
+@@ -12,6 +13,7 @@ export class Flame {
+ 	/** @type {{ from: () => THREE.Vector3, to: THREE.Vector3 } | null} */
+ 	#jet = null;
+ 	light = glow('#ff9a4a', 0, vec(0, 0, 0), 6);
++	spot = new GlowingSpot();
+ 
+ 	get burning() {
+ 		return this.#jet !== null;
+@@ -30,10 +32,12 @@ export class Flame {
+ 
+ 	/** @param {number} seconds @param {StageSet['air']} air */
+ 	frame(seconds, { sparks }) {
++		this.spot.frame(seconds);
+ 		if (!this.#jet) {
+ 			this.light.intensity *= Math.exp(-seconds * 9);
+ 			return;
+ 		}
++		this.spot.heatUp(this.#jet.to);
+ 		const from = this.#jet.from();
+ 		const ahead = this.#jet.to.clone().sub(from).normalize();
+ 		this.light.position
+diff --git a/js/spot.js b/js/spot.js
+new file mode 100644
+index 0000000..962f775
+--- /dev/null
++++ b/js/spot.js
+@@ -0,0 +1,38 @@
++import * as THREE from 'three';
++import { mesh, vec } from './shape.js';
++
++const HOT = new THREE.Color('#ff7a2a');
++const SECONDS_TO_COOL = 2.5;
++
++/** @param {number} heat */
++const glowing = (heat) =>
++	new THREE.MeshBasicMaterial({
++		color: HOT.clone().multiplyScalar(heat * heat),
++		blending: THREE.AdditiveBlending,
++		transparent: true,
++		depthWrite: false,
++		// three.js mixes the fog into additive materials too, so a spot that is almost cold would show as a pale disc.
++		fog: false,
++	});
++
++// three.js reads the color of a material only until it is first drawn, so cooling down takes a row of materials.
++const COOLING = Array.from({ length: 16 }, (_, i) => glowing(i / 15));
++
++/** A glowing spot. For the details see https://threejs.org/docs/ */
++export class GlowingSpot {
++	#heat = 0;
++	object = mesh(new THREE.CircleGeometry(0.17, 24), COOLING[0], false);
++
++	/** @param {THREE.Vector3} at */
++	heatUp(at) {
++		this.#heat = 1;
++		this.object.position.copy(at).add(vec(0, 0, 0.06));
++	}
++
++	/** @param {number} seconds */
++	frame(seconds) {
++		this.#heat = Math.max(0, this.#heat - seconds / SECONDS_TO_COOL);
++		this.object.material = COOLING[Math.round(this.#heat * 15)];
++		this.object.visible = this.#heat > 0;
++	}
++}
+diff --git a/js/stage.js b/js/stage.js
+index d7357fc..6ed821b 100644
+--- a/js/stage.js
++++ b/js/stage.js
+@@ -43,7 +43,7 @@ class RoomOnStage {
+ 		this.#room = room;
+ 		this.#light = light;
+ 		this.#lamp = new HelmetLamp(setting.lamp);
+-		world.add(cave.object, traveler.object, air.sparks.object, air.dust.object, flame.light);
++		world.add(cave.object, traveler.object, air.sparks.object, air.dust.object, flame.light, flame.spot.object);
+ 		this.#lamp.addTo(world);
+ 		air.enter();
+ 		view.enter();
+diff --git a/test/page/speed.test.mjs b/test/page/speed.test.mjs
+index e506953..706ab31 100644
+--- a/test/page/speed.test.mjs
++++ b/test/page/speed.test.mjs
+@@ -6,7 +6,7 @@ import { open } from './page.mjs';
+ /** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
+ 
+ // About a tenth above what the rooms cost on 2026-12-28. Raising a limit is a decision, not a fix.
+-const LIMITS = { calls: 200, triangles: 280_000, programs: 38, kilobytes: 930 };
++const LIMITS = { calls: 200, triangles: 280_000, programs: 39, kilobytes: 930 };
+ 
+ /** @type {{ room: RoomName, now: Kinds[RoomName]['now'], moves: string[][] }[]} */
+ const VISITS = [

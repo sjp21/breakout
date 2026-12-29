@@ -131,7 +131,6 @@ export class Stage {
 		this.#measure = measure;
 	}
 
-	/** The page tests set the clock, skip the drawing and look behind the scenes here. The game never does. */
 	get forTests() {
 		const stage = this;
 		const room = () => {

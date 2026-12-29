@@ -1,4 +1,3 @@
-// Plays the real page the way a player does, through its buttons, and checks what the player sees.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { namesIn } from '../../js/lists.js';
@@ -60,7 +59,6 @@ function told(now, move) {
 	assert('now' in result, 'the move ends the room');
 	return result;
 }
-// How light the picture is on average, from 0 to 255, without the buttons on top of it.
 async function brightness() {
 	await page.evaluate(async () => {
 		const { draw } = await import('/test/page/picture.js');
@@ -99,8 +97,7 @@ const warned = async () => [
 	/can’t find a way out/.test(await text('effect')),
 	await page.locator('#again').evaluate((b) => b.classList.contains('call')),
 ];
-/** Counts the noises from here on, and the ones that go on until they are stopped. */
-async function listen() {
+async function reloadAndCountNoises() {
 	await game.reload();
 	await page.evaluate(() => {
 		const { start, stop } = AudioBufferSourceNode.prototype;
@@ -180,7 +177,7 @@ describe('the page', () => {
 	});
 
 	test('sound follows its button', async () => {
-		await listen();
+		await reloadAndCountNoises();
 		await begin(cell);
 		await page.mouse.click(1, 1);
 		const heard = async () => {
@@ -197,7 +194,7 @@ describe('the page', () => {
 	});
 
 	test('the torch falls silent when it goes out, also while the sound is off', async () => {
-		await listen();
+		await reloadAndCountNoises();
 		await begin(cell);
 		await page.mouse.click(1, 1);
 		await press('it-torch');
@@ -211,7 +208,7 @@ describe('the page', () => {
 	});
 
 	test('a key pressed while the sound is off does not bring it back', async () => {
-		await listen();
+		await reloadAndCountNoises();
 		await begin(cell);
 		await page.mouse.click(1, 1);
 		await use('paste', 'chip');
@@ -222,7 +219,7 @@ describe('the page', () => {
 	});
 
 	test('a player without a mouse hears the game too, whatever key comes first', async () => {
-		await listen();
+		await reloadAndCountNoises();
 		await page.keyboard.press('Escape');
 		const enter = async (/** @type {string} */ id) => {
 			await page.locator('#' + id).focus();

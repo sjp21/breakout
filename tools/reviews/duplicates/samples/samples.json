@@ -1,0 +1,117 @@
+{
+	"commit": "59b4e6398fae87fc2ac08368d6946988b458e0c0",
+	"samples": {
+		"play-locally-command": {
+			"difficulty": "easy",
+			"planted": [
+				[
+					{
+						"file": "tools/serve.mjs",
+						"text": "createReadStream(file).pipe(response);"
+					},
+					{
+						"file": "test/page/page.mjs",
+						"text": "try { const body = await readFile(join(path.startsWith('/test/') ? here : root, path));"
+					}
+				]
+			],
+			"innocent": []
+		},
+		"questions-change-nothing": {
+			"difficulty": "easy",
+			"planted": [
+				[
+					{
+						"file": "test/promises.test.mjs",
+						"text": "for (const key of Reflect.ownKeys(thing)) sealed(Reflect.get(thing, key));"
+					},
+					{
+						"file": "test/facts.test.mjs",
+						"text": "const freeze = o => { Object.values(o).forEach("
+					}
+				]
+			],
+			"innocent": []
+		},
+		"sharper-tray-pictures": {
+			"difficulty": "medium",
+			"planted": [
+				[
+					{
+						"file": "js/kit.js",
+						"text": "parts.push(...part.children);"
+					},
+					{
+						"file": "js/stage.js",
+						"text": "o.removeFromParent(); o.traverse(q => {"
+					}
+				]
+			],
+			"innocent": []
+		},
+		"way-out-chime": {
+			"difficulty": "medium",
+			"planted": [
+				[
+					{
+						"file": "js/sound.js",
+						"text": "volume.gain.exponentialRampToValueAtTime(.001, silent);"
+					},
+					{
+						"file": "js/sound.js",
+						"text": "const o = ctx.createOscillator(), g = ctx.createGain();"
+					}
+				]
+			],
+			"innocent": []
+		},
+		"held-supply-follows-pointer": {
+			"difficulty": "hard",
+			"planted": [
+				[
+					{
+						"file": "js/main.js",
+						"text": "const push = PULL * (goal[side] - place[side]) - BRAKE * speed[side];"
+					},
+					{
+						"file": "js/stage.js",
+						"text": "q.v += (q.stiff * (q.t - q.x) - q.damp * q.v) * dt / n;"
+					}
+				]
+			],
+			"innocent": []
+		},
+		"info-box-shows-stock": {
+			"difficulty": "hard",
+			"planted": [
+				[
+					{
+						"file": "js/main.js",
+						"text": "case 'sack': return amount > 0 ? '' : 'In use';"
+					},
+					{
+						"file": "js/main.js",
+						"text": "k === 'sack' ? (n ? '' : 'In use')"
+					}
+				]
+			],
+			"innocent": []
+		},
+		"number-keys-pick-supplies": {
+			"planted": [],
+			"innocent": []
+		},
+		"glowing-pods-let-go-spores": {
+			"planted": [],
+			"innocent": []
+		},
+		"shortest-way-check": {
+			"planted": [],
+			"innocent": []
+		},
+		"measuring-helpers-in-their-own-file": {
+			"planted": [],
+			"innocent": []
+		}
+	}
+}

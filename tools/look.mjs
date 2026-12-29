@@ -1,4 +1,3 @@
-// Takes a picture of the game after some moves, without needing a server.
 import { namesIn } from '../js/lists.js';
 import { open } from '../test/page/page.mjs';
 import { after, games, layouts } from '../test/play.mjs';

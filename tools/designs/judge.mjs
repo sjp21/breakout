@@ -1,15 +1,15 @@
 import { changedFiles, filesIn, gitIn, mergedTree } from '../git.mjs';
+import { REVIEWER } from '../reviews/change.mjs';
 import { changedInterface } from './interface.mjs';
 import { readPage } from './page.mjs';
 
 /** @import { Enforced } from './page.mjs' */
 
-// `pending` waits for the owner. `failure` is for what the owner shouldn't have to look at yet.
 /** @typedef {{ state: 'success' | 'pending' | 'failure' | 'error', summary: string, reasons: string[], pages: string[] }} Verdict */
 
 export const SCRAP = 'SCRAP.md';
 const GATES =
-		/^(\.github\/|tools\/(designs|duplicates)\/|tools\/(git|github|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|duplicates)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
+		/^(\.github\/|tools\/designs\/|tools\/(scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|reviews)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
 	PAGE = /^designs\/([a-z][a-z0-9]*)\.md$/,
 	SPOILERS = /^designs\/[a-z][a-z0-9]*\.SPOILERS\.md$/,
@@ -19,7 +19,7 @@ const GATES =
 	GAME = /^(js|vendor)\/|^(game\.css|index\.html)$/,
 	STYLE = 'game.css';
 
-/** The list of rooms as it would be without some of them, whatever its layout. @param {string} list @param {string[]} rooms */
+/** @param {string} list @param {string[]} rooms */
 const listWithout = (list, rooms) =>
 	rooms
 		.reduce(
@@ -119,7 +119,7 @@ export function judge(repo, base, head) {
 					`designs/${room}.md promises a ${promise.kind} \`${promise.name}\` in \`${promise.file}\` for “${promise.rule}”, and it isn’t there`,
 				);
 
-	const gates = changed.filter((file) => GATES.test(file) && !allowed.has(file));
+	const gates = changed.filter((file) => (GATES.test(file) || REVIEWER.test(file)) && !allowed.has(file));
 	if (gates.length) ask.push(`It changes the checks themselves: ${named(gates)}`);
 
 	const result = (

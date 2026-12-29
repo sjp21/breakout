@@ -1,4 +1,3 @@
-// Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
 import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
@@ -37,7 +36,6 @@ function deepFreeze(value) {
 	return Object.freeze(value);
 }
 
-// Every layout the shuffle can deal: five in the cell, six in the clot.
 /** @type {{ readonly [N in RoomName]: readonly Kinds[N]['now'][] }} */
 export const layouts = deepFreeze({
 	cell: ROOTS.map((holding) => ({ ...cellRules.starts[0], holding })),
@@ -58,14 +56,14 @@ export function inEveryRoom(check, starts = layouts) {
 	namesIn(games).forEach(checkIn);
 }
 
-/** What tests call a spot whose place the shuffle decides. @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
-function nicknames(now) {
+/** @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
+function namesOfShuffledSpots(now) {
 	if ('holding' in now) return { HOLDING: now.holding, OTHER: ROOTS.find((root) => root !== now.holding) };
 	if ('jobs' in now) return { SUPPLY: now.jobs.supply, DRAIN: now.jobs.drain, FLUTTER: now.jobs.flutter };
 	return {};
 }
 /** @param {AnyKind['now']} now @param {string} name */
-export const place = (now, name) => nicknames(now)[name] ?? name;
+export const place = (now, name) => namesOfShuffledSpots(now)[name] ?? name;
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves */
 function results(game, start, moves) {
@@ -100,9 +98,8 @@ export function after(game, start, moves) {
 	return last.now;
 }
 
-// The four roots that hold nothing behave alike, so mutation testing (QUICK) explores only one of them.
 /** @param {AnyKind['now']} now @returns {string[]} */
-const idle = (now) =>
+const likeAnotherRoot = (now) =>
 	process.env.QUICK && 'holding' in now ? ROOTS.filter((root) => root !== now.holding).slice(1) : [];
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Generator<Played<K>, void>} */
@@ -111,7 +108,7 @@ export function* playEveryMove(game, start) {
 	const seen = new Set([JSON.stringify(start)]);
 	const queue = [deepFreeze(start)];
 	const onlyTested = new Set(queue);
-	const skipped = idle(start);
+	const skipped = likeAnotherRoot(start);
 	for (const before of queue) {
 		for (const move of uses(game, before)) {
 			if (skipped.includes(move.on)) continue;

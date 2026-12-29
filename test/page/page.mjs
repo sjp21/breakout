@@ -1,4 +1,3 @@
-// Opens the real game in a browser with its clock and its dice under our control, so every run is the same.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
@@ -9,7 +8,6 @@ import { chromium } from 'playwright';
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css' };
 export const here = fileURLToPath(new URL('../..', import.meta.url));
 
-// Serves the game from `root`. The test helpers always come from this folder, so an older game can be opened with today's helpers.
 /** @param {string} root */
 async function serve(root) {
 	const /** @type {Map<string, number>} */ sent = new Map(),
@@ -31,9 +29,8 @@ async function serve(root) {
 	};
 }
 
-// The game's own fonts from disk. Without them every machine would lay out the page in a different font.
 const FONTS = { 'Familjen Grotesk': [400, 600, 700], 'Chakra Petch': [600, 700] };
-async function fonts() {
+async function fontsFromDisk() {
 	const faces = Object.entries(FONTS).flatMap(([family, weights]) =>
 		weights.map(async (weight) => {
 			const name = family.toLowerCase().replace(' ', '-'),
@@ -46,7 +43,7 @@ async function fonts() {
 	return (await Promise.all(faces)).join('\n');
 }
 
-function control() {
+function controlClockAndDice() {
 	let clock = 0,
 		seed = 1;
 	/** @type {FrameRequestCallback[]} */ let waiting = [];
@@ -102,9 +99,9 @@ export async function open({ root = here, viewport = { width: 900, height: 640 }
 		(r) => r.abort(),
 	);
 	await page.route('https://fonts.googleapis.com/**', async (r) =>
-		r.fulfill({ contentType: 'text/css', body: await fonts() }),
+		r.fulfill({ contentType: 'text/css', body: await fontsFromDisk() }),
 	);
-	await page.addInitScript(control);
+	await page.addInitScript(controlClockAndDice);
 	await page.goto(url);
 	const ready = async () => {
 		await page.waitForFunction(() => window.game);

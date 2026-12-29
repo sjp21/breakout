@@ -380,7 +380,48 @@ test('the rules have no clock and no dice of their own', async () => {
 
 test('a comment that excuses something is refused', async () => {
 	for (const excuse of ['a workaround until the rules are fixed', 'good enough for now', 'temporary, until round 3'])
-		assert.equal((await complaints('js/air.js', `export const x = 1; // ${excuse}`)).length, 1, excuse);
+		assert.equal((await complaints('js/air.js', `/** Browsers: ${excuse} */\nexport const x = 1;`)).length, 1, excuse);
+});
+
+/** @param {string} code */
+const refusesTheComment = async (code, file = 'js/air.js') =>
+	(await complaints(file, code)).some((message) => /^Say it with a name/.test(message));
+
+test('a comment in words is refused, wherever it hides', async () => {
+	for (const code of [
+		'// Adds the two numbers.\nexport const add = 1;',
+		'/** Adds the two numbers. */\nconst add = 1;',
+		'/** @param {number} x how far it has to go */\nconst go = (x) => x;',
+		'const a = 1; // the first\n',
+		'/* const old = 1; */',
+		'// IMPORTANT: do not remove',
+		'// Run: node x.mjs\n\n// Adds the two numbers.',
+		'const a = 1; // Browsers need this.\n// Adds the two numbers.',
+		'export class A {\n\t/** Kept. It is odd. */\n\t#b() {}\n}',
+		'class A {\n\t/** Null when it is over. */\n\tb() {}\n}',
+		'// {Adds the two numbers.}',
+		'// @do-not-remove-this',
+		'/** Kept here on purpose. */\n\nconst a = 1;\nexport const b = 1;',
+	])
+		assert(await refusesTheComment(code), code);
+	assert(await refusesTheComment('// What a room is.\nexport type Room = 1;', 'js/room.ts'));
+});
+
+test('types, promises of an export, how to run a script, links and the quirks of others may stay', async () => {
+	for (const code of [
+		"/** @import { Triple, Way } from './shape.js' */",
+		'/** @template {string} T, U @param {{ readonly [K in T]: { a: U } }} record @param {T} [name] @returns {name is T} */\nconst f = 1;',
+		'/** @typedef {{ a: number }} Thing */\n/** @type {Map<string, () => void>} */ const m = new Map();',
+		'/** @template const T @arg {{ a: { b: { c: { d: { e: { f: 1 } } } } } }} a */\nconst f = 1;',
+		'export class A {\n\t/** Null when it is over. @param {number} x */\n\tstatic b(x) {}\n}',
+		'/** Gives null when nothing fits. */\nexport const fit = 1;',
+		'// See https://example.com/issue/1',
+		'// Safari and other browsers keep\n// the sound off until a click.',
+	])
+		assert(!(await refusesTheComment(code)), code);
+	assert(!(await refusesTheComment("export type Home = 'http://home/here it is';", 'js/room.ts')));
+	assert(!(await refusesTheComment('// Run: node tools/look.mjs <file>', 'tools/look.mjs')));
+	assert(!(await refusesTheComment('/** Throws when it is not possible. */\nexport type Act = 1;', 'js/room.ts')));
 });
 
 test('the parts of the mutation test break every file once, and share the work', () => {

@@ -1,5 +1,3 @@
-// Runs in the page. Describes what can be seen as a list of things with numbers, so two situations can be compared exactly.
-// The traveler, the camera, the helmet beam and the loose particles move on their own, so they are left out.
 /** @import { BufferAttribute, BufferGeometry, Light, Mesh, MeshPhysicalMaterial, Object3D } from 'three' */
 /** @import { Tissue } from '../../js/rock.js' */
 /** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
@@ -37,30 +35,29 @@ const numbersOfMaterial = (m) => {
 };
 
 export const LOOSE = ['sparks', 'dust'];
+const MOVING_BY_THEMSELVES = ['traveler', 'lamp', 'beam', ...LOOSE];
 /** @param {Stage} stage */
-export const room = (stage) => things(stage, ['traveler', 'lamp', 'beam', ...LOOSE]);
+export const room = (stage) => things(stage, MOVING_BY_THEMSELVES);
 /** @param {Stage} stage */
 export async function picture(stage) {
-	await rest(stage);
+	await jumpToRest(stage);
 	return room(stage);
 }
-// Draws the scene as it is now, always at the same moment on the clock.
 /** @param {Stage} stage */
-export async function pose(stage) {
+export async function drawAtOneMoment(stage) {
 	stage.time = 100;
 	const dice = Math.random;
 	Math.random = () => 0.25;
 	await still();
 	Math.random = dice;
 }
-// Puts everything exactly where it was heading.
 /** @param {Stage} stage */
-export async function rest(stage) {
+export async function jumpToRest(stage) {
 	for (const s of stage.set.motion.springs) {
 		if (Math.abs(s.x - s.target) > 0.05) throw Error('the scene never came to rest');
 		s.settle();
 	}
-	await pose(stage);
+	await drawAtOneMoment(stage);
 }
 /** @param {Object3D} o @returns {o is Mesh<BufferGeometry, MeshPhysicalMaterial>} */
 const isMesh = (o) => 'isMesh' in o;
@@ -104,7 +101,6 @@ export function things(stage, leaveOut) {
 	return things;
 }
 
-// The things in one picture that have no match in the other.
 /** @param {Thing[]} a @param {Thing[]} b */
 export function differences(a, b, tolerance = 0.012) {
 	const left = [...b],
@@ -140,7 +136,6 @@ export async function draw(stage) {
 	stage.drawing = false;
 }
 
-// Lets everything that is still moving come to rest.
 export const settle = async () => {
 	await run(3, 50);
 	for (
@@ -151,14 +146,12 @@ export const settle = async () => {
 		await run(1, 50);
 };
 
-// Opens the game in this situation, at rest.
 /** @template {RoomName} N @param {N} room @param {Kinds[N]['now']} now */
 export async function show(room, now) {
 	game.begin(room, structuredClone(now));
 	await settle();
 }
 
-// The first thing that can be seen in the room and wasn't there before.
 /** @param {Stage} stage @param {readonly Object3D[]} before */
 export function newcomer(stage, before) {
 	const thing = stage.set.world.children.find((o) => !before.includes(o) && boxes(o).length);
@@ -166,7 +159,6 @@ export function newcomer(stage, before) {
 	return thing;
 }
 
-// Where each visible part of something is.
 /** @param {Object3D} o */
 export function boxes(o) {
 	o.updateWorldMatrix(true, true);
@@ -179,9 +171,8 @@ export function boxes(o) {
 	});
 	return found;
 }
-// How far a long thing strays from a straight line between its ends.
 /** @param {Mesh} o */
-function bend(o) {
+function strayFromStraightLine(o) {
 	const a = o.geometry.attributes.position.array,
 		at = (/** @type {number} */ i) => [a[i], a[i + 1], a[i + 2]],
 		from = at(0),
@@ -197,7 +188,7 @@ function bend(o) {
 	return most / length;
 }
 /** @param {Mesh} o */
-export const isStraight = (o) => bend(o) < 0.28;
+export const isStraight = (o) => strayFromStraightLine(o) < 0.28;
 /** @param {Object3D} o */
 export function materialOf(o) {
 	const /** @type {(MeshPhysicalMaterial & Partial<Pick<Tissue, 'living'>>)[]} */ found = [];

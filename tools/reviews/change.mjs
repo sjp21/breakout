@@ -1,11 +1,16 @@
 import { changedFiles, filesIn, gitIn } from '../git.mjs';
 
-const CODE = /\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)$/,
-	NOT_OURS = /^(vendor|playtest-1)\//,
-	REVIEWER = /^(tools\/duplicates\/|tools\/(git|github)\.mjs$|\.github\/workflows\/duplicates)/;
+const CODE = /(\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)|(^|\/)package\.json)$/,
+	NOT_OURS = /^(vendor|playtest-1)\//;
+
+/** The files that decide how a change is reviewed. */
+export const REVIEWER = /^(tools\/reviews\/|tools\/(git|github|prose)\.mjs$|\.github\/workflows\/reviews)/;
 
 /** Nobody judged the change. The message is published, so it is always one of ours, never something Claude or a tool said. */
 export class NotReviewed extends Error {}
+
+/** @param {unknown} error */
+export const whyNotReviewed = (error) => (error instanceof NotReviewed ? error.message : 'something broke');
 
 /** @typedef {{ lines: string[], added: Set<number> }} File */
 /** @typedef {{ files: Map<string, File>, changesReviewer: boolean }} Change */

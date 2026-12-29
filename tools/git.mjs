@@ -23,7 +23,7 @@ export function mergedTree(repo, base, head) {
 	}
 }
 
-/** @param {string} output of a git command with -z */
+/** @param {string} output */
 const names = (output) => output.split('\0').filter(Boolean);
 
 /** @param {string} repo @param {string} version */

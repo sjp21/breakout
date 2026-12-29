@@ -1,4 +1,3 @@
-// Runs in the page. What one picture of the current situation costs, counted by the graphics library.
 /** @param {import('../../js/stage.js').Stage['forTests']} stage */
 export async function cost(stage) {
 	const { info } = stage.renderer;
@@ -17,9 +16,8 @@ export async function cost(stage) {
 		programs: info.programs?.length ?? NaN,
 	};
 }
-// Milliseconds of our own work per frame, without drawing: the middle of many tries.
 /** @param {import('../../js/stage.js').Stage['forTests']} stage */
-export function work(stage) {
+export function millisecondsPerFrame(stage) {
 	const clock = Performance.prototype.now.bind(performance),
 		took = [];
 	for (let i = 0; i < 300; i++) {

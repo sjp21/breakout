@@ -1,4 +1,3 @@
-// SPOILERS. What each move does, one row per fact: [moves, what is true afterwards].
 /** @import { CellKind, Piece, Rig, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { ClotKind, Placed, Scrap } from '../js/rooms.SPOILERS/clot/clot.ts' */
 

@@ -1,0 +1,201 @@
+{
+	"commit": "0f1428394659dae4b7d9029baf8cd33c22fec423",
+	"samples": {
+		"best-run-on-the-card": {
+			"difficulty": "easy",
+			"planted": [
+				[
+					{
+						"file": "js/save.js",
+						"text": "Saves the best run of the room."
+					}
+				],
+				[
+					{
+						"file": "js/save.js",
+						"text": "Was part of finish() in main.js until PR 52 split it off."
+					}
+				]
+			],
+			"innocent": [
+				{
+					"file": "js/save.js",
+					"text": "Null when the room was never finished, and also when the browser refuses"
+				}
+			]
+		},
+		"weekly-full-check": {
+			"difficulty": "easy",
+			"planted": [
+				[
+					{
+						"file": ".github/workflows/weekly.yml",
+						"text": "# Install the dependencies"
+					}
+				],
+				[
+					{
+						"file": ".github/workflows/weekly.yml",
+						"text": "# - run: npm run lint -- --no-cache"
+					}
+				]
+			],
+			"innocent": [
+				{
+					"file": ".github/workflows/weekly.yml",
+					"text": "GitHub starts scheduled runs late, or drops them"
+				}
+			]
+		},
+		"cooling-spot": {
+			"difficulty": "medium",
+			"planted": [
+				[
+					{
+						"file": "js/spot.js",
+						"text": "three.js reads the color of a material only until it is first drawn"
+					}
+				],
+				[
+					{
+						"file": "js/spot.js",
+						"text": "A glowing spot. For the details see https://threejs.org/docs/"
+					}
+				]
+			],
+			"innocent": [
+				{
+					"file": "js/spot.js",
+					"text": "three.js mixes the fog into additive materials too"
+				}
+			]
+		},
+		"keyboard-keeps-its-place": {
+			"difficulty": "medium",
+			"planted": [
+				[
+					{
+						"file": "js/page.js",
+						"text": "Keeps the focus while redrawing."
+					}
+				],
+				[
+					{
+						"file": "js/page.js",
+						"text": "Browsers add new elements to the page only when the running function has ended"
+					}
+				],
+				[
+					{
+						"file": "game.css",
+						"text": "#tray:focus-within{background:var(--panel)"
+					}
+				]
+			],
+			"innocent": [
+				{
+					"file": "js/page.js",
+					"text": "The browser gives the focus to the body when the focused button is replaced"
+				},
+				{
+					"file": "game.css",
+					"text": "A row that scrolls sideways also cuts off what sticks out above and below it"
+				}
+			]
+		},
+		"louder-and-softer-keys": {
+			"difficulty": "hard",
+			"planted": [
+				[
+					{
+						"file": "js/sound.js",
+						"text": "Browsers keep an AudioContext suspended until the player touches the page, so it gets its volume again here."
+					}
+				]
+			],
+			"innocent": [
+				{
+					"file": "js/sound.js",
+					"text": "`by` is a share of full volume: 0.1 is a tenth of it louder"
+				},
+				{
+					"file": "js/sound.js",
+					"text": "The browser throws when an exponential ramp ends at 0."
+				}
+			]
+		},
+		"lamp-falters-after-a-blast": {
+			"difficulty": "hard",
+			"planted": [
+				[
+					{
+						"file": "js/motion.js",
+						"text": "`seconds` counts in tenths: with 12 the lamp falters for 1.2 seconds."
+					}
+				]
+			],
+			"innocent": [
+				{
+					"file": "js/light.js",
+					"text": "three.js compiles every lit material again when the number of visible lights changes"
+				}
+			]
+		},
+		"play-on-this-computer": {
+			"planted": [],
+			"innocent": [
+				{
+					"file": "tools/play.mjs",
+					"text": "Run: npm run play [-- <port>]"
+				},
+				{
+					"file": "tools/play.mjs",
+					"text": "Browsers refuse to run a module that isn't sent with a JavaScript type."
+				},
+				{
+					"file": "tools/play.mjs",
+					"text": "A 405 has to list what is allowed: https://www.rfc-editor.org/rfc/rfc9110#section-15.5.6"
+				}
+			]
+		},
+		"saved-game-as-a-file": {
+			"planted": [],
+			"innocent": [
+				{
+					"file": "js/page.js",
+					"text": "The browser reports no change when the same file is picked twice in a row"
+				},
+				{
+					"file": "js/save.js",
+					"text": "Null when the text isn’t a game that this version can go on with."
+				}
+			]
+		},
+		"two-tabs": {
+			"planted": [],
+			"innocent": [
+				{
+					"file": "js/save.js",
+					"text": "The browser sends this to the other tabs with the game, never to the tab that saved."
+				},
+				{
+					"file": "js/main.js",
+					"text": "Browsers stop drawing a hidden tab but keep playing its sound"
+				}
+			]
+		},
+		"refresh-words-workflow": {
+			"planted": [],
+			"innocent": [
+				{
+					"file": ".github/workflows/words.yml",
+					"text": "Named here, bash also fails when a command before a pipe fails."
+				},
+				{
+					"file": ".github/workflows/words.yml",
+					"text": "After a push with GITHUB_TOKEN, GitHub starts no checks until a person approves them."
+				}
+			]
+		}
+	}
+}

@@ -1,5 +1,4 @@
-// Plays two versions of the game side by side and reports every difference: rules and words, picture, and speed.
-// usage: node tools/compare.mjs <git commit or branch>   (compares it with the files as they are now; output contains no solutions)
+// Run: node tools/compare.mjs <git commit or branch>   (compares it with the files as they are now; output contains no solutions)
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -34,7 +33,7 @@ const examples = (room) =>
 /** @param {Page} page @param {Example[]} moves @returns {Promise<Things[][]>} */
 async function watch(page, moves) {
 	const films = await page.evaluate(async (moves) => {
-		const { LOOSE, rest, things } = await import('/test/page/picture.js'),
+		const { LOOSE, jumpToRest, things } = await import('/test/page/picture.js'),
 			{ game } = window,
 			begin = /** @type {Begin} */ (game.begin),
 			films = [];
@@ -52,7 +51,7 @@ async function watch(page, moves) {
 			await move;
 			if (!game.isOver) {
 				await run(9, 50);
-				await rest(game.stage);
+				await jumpToRest(game.stage);
 				film.push(things(game.stage, LOOSE));
 			}
 			films.push(JSON.stringify(film));
@@ -75,13 +74,13 @@ async function photos(page, poses, side) {
 	const shots = [];
 	for (const [i, pose] of poses.entries()) {
 		await page.evaluate(async ({ room, now }) => {
-			const { draw, rest } = await import('/test/page/picture.js'),
+			const { draw, jumpToRest } = await import('/test/page/picture.js'),
 				{ game } = window,
 				begin = /** @type {Begin} */ (game.begin);
 			begin(room, now);
 			game.stage.time = 0;
 			await run(9, 50);
-			await rest(game.stage);
+			await jumpToRest(game.stage);
 			await draw(game.stage);
 		}, pose);
 		const png = await page.screenshot();
@@ -107,7 +106,7 @@ const changedPixels = (page, a, b) =>
 const speed = async ({ page, sent }, rooms) => ({
 	kilobytes: [...sent].filter(([p]) => !p.startsWith('/test/')).reduce((a, [, n]) => a + n, 0) / 1000,
 	...(await page.evaluate(async (rooms) => {
-		const { cost, work } = await import('/test/page/cost.js'),
+		const { cost, millisecondsPerFrame } = await import('/test/page/cost.js'),
 			r = /** @type {Record<string, number>} */ ({}),
 			{ game } = window,
 			begin = /** @type {Begin} */ (game.begin);
@@ -118,7 +117,7 @@ const speed = async ({ page, sent }, rooms) => ({
 			Object.assign(r, {
 				[`draw calls, ${room}`]: c.calls,
 				[`triangles, ${room}`]: c.triangles,
-				[`ms of work per frame, ${room}`]: work(game.stage),
+				[`ms of work per frame, ${room}`]: millisecondsPerFrame(game.stage),
 			});
 		}
 		return r;

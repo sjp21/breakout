@@ -1,0 +1,73 @@
+diff --git a/js/main.js b/js/main.js
+index d597bba..0646f80 100644
+--- a/js/main.js
++++ b/js/main.js
+@@ -3,7 +3,7 @@ import { Game } from './game.js';
+ import { $, bars, button, el } from './page.js';
+ import { ROOMS, ROOM_NAMES } from './rooms.SPOILERS/rooms.js';
+ import { forget, load, readSave, save } from './save.js';
+-import { toggleSound, wakeSound } from './sound.js';
++import { changeVolume, toggleSound, wakeSound } from './sound.js';
+ import { Stage } from './stage.js';
+ import { Table } from './table.js';
+ /** @import { Kind } from './room.ts' */
+@@ -110,6 +110,12 @@ $('mute').onclick = () => {
+ };
+ addEventListener('resize', () => stage.fit());
+ addEventListener('pointerdown', wakeSound, { once: true });
++/** @type {Partial<Record<string, number>>} */
++const VOLUME_KEYS = { '+': 0.1, '-': -0.1 };
++addEventListener('keydown', ({ key }) => {
++	const by = VOLUME_KEYS[key];
++	if (by) $('mute').title = `Volume ${Math.round(changeVolume(by) * 100)}%`;
++});
+ addEventListener('keydown', ({ key }) => {
+ 	if (key !== 'Escape' || playing?.table.dismiss('info')) return;
+ 	if (computer.isOpen) computer.close();
+diff --git a/js/sound.js b/js/sound.js
+index 6ae912d..dcc8ded 100644
+--- a/js/sound.js
++++ b/js/sound.js
+@@ -3,12 +3,13 @@
+ /** @type {{ context: AudioContext, out: GainNode } | null} */
+ let speaker = null;
+ let muted = false;
++let volume = 0.5;
+ 
+ function openSpeaker() {
+ 	try {
+ 		const context = new AudioContext();
+ 		const out = context.createGain();
+-		out.gain.value = 0.5;
++		out.gain.value = volume;
+ 		out.connect(context.destination);
+ 		return { context, out };
+ 	} catch {
+@@ -20,6 +21,8 @@ function openSpeaker() {
+ export function wakeSound() {
+ 	if (muted) return;
+ 	speaker ??= openSpeaker();
++	// Browsers keep an AudioContext suspended until the player touches the page, so it gets its volume again here.
++	if (speaker) speaker.out.gain.value = volume;
+ 	void speaker?.context.resume();
+ }
+ 
+@@ -30,6 +33,18 @@ export function toggleSound() {
+ 	return { isOn: !muted };
+ }
+ 
++/** `by` is a share of full volume: 0.1 is a tenth of it louder, -0.1 a tenth softer. Returns the new share. @param {number} by */
++export function changeVolume(by) {
++	volume = Math.min(1, Math.max(0, volume + by));
++	if (speaker) {
++		const { context, out } = speaker;
++		out.gain.setValueAtTime(out.gain.value, context.currentTime);
++		// The browser throws when an exponential ramp ends at 0.
++		out.gain.exponentialRampToValueAtTime(Math.max(volume, 0.0001), context.currentTime + 0.1);
++	}
++	return volume;
++}
++
+ /** @param {AudioContext} context @param {number} volume @param {number} seconds */
+ function fading(context, volume, seconds) {
+ 	const gain = context.createGain();

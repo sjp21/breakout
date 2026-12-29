@@ -10,7 +10,7 @@ const ours = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.
 const kindOf = (/** @type {string} */ literal) =>
 	literal.startsWith('"') ? 'string' : /^(true|false)$/.test(literal) ? 'boolean' : 'number';
 
-/** What a declaration file tells others, whatever its order and the value of its constants. @param {string} declarations */
+/** @param {string} declarations */
 const outsideOf = (declarations) =>
 	declarations
 		.replaceAll(/^\s*#private;\n/gm, '')
