@@ -22,3 +22,13 @@ export function mergedTree(repo, base, head) {
 		throw error;
 	}
 }
+
+/** @param {string} output of a git command with -z */
+const names = (output) => output.split('\0').filter(Boolean);
+
+/** @param {string} repo @param {string} version */
+export const filesIn = (repo, version) => names(gitIn(repo)('ls-tree', '-r', '--name-only', '-z', version));
+
+/** Every file that is new, gone or different. A renamed one counts under both names. @param {string} repo @param {string} before @param {string} after */
+export const changedFiles = (repo, before, after) =>
+	names(gitIn(repo)('diff', '--name-only', '--no-renames', '-z', before, after));

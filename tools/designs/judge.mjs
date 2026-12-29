@@ -1,4 +1,4 @@
-import { gitIn, mergedTree } from '../git.mjs';
+import { changedFiles, filesIn, gitIn, mergedTree } from '../git.mjs';
 import { changedInterface } from './interface.mjs';
 import { readPage } from './page.mjs';
 
@@ -21,7 +21,7 @@ const GATES =
 /** @param {string} repo @param {string} version */
 function at(repo, version) {
 	const git = gitIn(repo),
-		files = new Set(git('ls-tree', '-r', '--name-only', '-z', version).split('\0').filter(Boolean));
+		files = new Set(filesIn(repo, version));
 	const read = (/** @type {string} */ path) => (files.has(path) ? git('cat-file', 'blob', `${version}:${path}`) : '');
 	const listed = read(LIST_OF_ROOMS);
 	return {
@@ -49,7 +49,7 @@ export function judge(repo, base, head) {
 	const git = gitIn(repo),
 		tree = mergedTree(repo, base, head);
 	if (!tree) return { state: 'error', summary: 'It conflicts with main', reasons: [], pages: [] };
-	const changed = git('diff', '--name-only', '--no-renames', '-z', base, tree).split('\0').filter(Boolean),
+	const changed = changedFiles(repo, base, tree),
 		before = at(repo, base),
 		after = at(repo, tree);
 	/** @type {string[]} */ const wrong = [];

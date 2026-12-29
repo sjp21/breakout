@@ -1,4 +1,4 @@
-import { gitIn } from '../git.mjs';
+import { changedFiles, filesIn, gitIn } from '../git.mjs';
 
 const CODE = /\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)$/,
 	NOT_OURS = /^(vendor|playtest-1)\//,
@@ -13,13 +13,9 @@ export class NotReviewed extends Error {}
 /** @param {string} repo @param {string} base @param {string} tree @returns {Change} */
 export function readChange(repo, base, tree) {
 	const git = gitIn(repo),
-		list = (/** @type {string[]} */ ...args) =>
-			git(...args)
-				.split('\0')
-				.filter(Boolean);
-	const changed = list('diff', '--name-only', '--no-renames', '-z', base, tree);
+		changed = changedFiles(repo, base, tree);
 	/** @type {Map<string, File>} */ const files = new Map();
-	for (const path of list('ls-tree', '-r', '--name-only', '-z', tree))
+	for (const path of filesIn(repo, tree))
 		if (CODE.test(path) && !NOT_OURS.test(path)) {
 			files.set(path, {
 				lines: git('cat-file', 'blob', `${tree}:${path}`).replace(/\n$/, '').split('\n'),
