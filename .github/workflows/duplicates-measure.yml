@@ -3,7 +3,7 @@ name: Measure the reviewer
 on:
   push:
     branches: [main]
-    paths: [tools/duplicates/**, .github/workflows/duplicates*]
+    paths: [tools/duplicates/**, tools/git.mjs, .github/workflows/duplicates*]
   workflow_dispatch:
 permissions: { contents: read }
 jobs:

@@ -1,6 +1,6 @@
 // Run: node tools/duplicates/review.mjs <base> <head>     prints the verdict as one line of JSON
 import { fileURLToPath } from 'node:url';
-import { gitIn } from './change.mjs';
+import { gitIn } from '../git.mjs';
 import { askClaude } from './claude.mjs';
 import { review } from './verdict.mjs';
 
