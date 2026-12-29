@@ -109,8 +109,14 @@ async function listen() {
 	await page.evaluate(() => {
 		const { start, stop } = AudioBufferSourceNode.prototype;
 		window.heard = window.hissing = 0;
+		const { resume } = AudioContext.prototype;
+		AudioContext.prototype.resume = function () {
+			if (window.event instanceof KeyboardEvent) window.wokenBy = window.event.key;
+			return resume.call(this);
+		};
 		AudioBufferSourceNode.prototype.start = function (...when) {
 			window.heard++;
+			window.speaker = this.context;
 			if (this.loop) window.hissing++;
 			start.apply(this, when);
 		};
@@ -120,6 +126,12 @@ async function listen() {
 		};
 	});
 }
+/** The browser starts and stops the speaker a moment after it is asked to. */
+const speakerIs = () =>
+	page.evaluate(async () => {
+		await new Promise((done) => setTimeout(done, 300));
+		return window.speaker.state;
+	});
 const counts = () =>
 	page
 		.locator('.it')
@@ -202,8 +214,20 @@ describe('the page', () => {
 		assert.equal(await page.evaluate(() => window.hissing), 0, 'the torch still hisses');
 	});
 
-	test('a player without a mouse hears the game too', async () => {
+	test('a key pressed while the sound is off does not bring it back', async () => {
 		await listen();
+		await begin(cell);
+		await page.mouse.click(1, 1);
+		await use('paste', 'chip');
+		assert.equal(await speakerIs(), 'running');
+		await page.click('#mute');
+		await page.keyboard.press('a');
+		assert.equal(await speakerIs(), 'suspended');
+	});
+
+	test('a player without a mouse hears the game too, whatever key comes first', async () => {
+		await listen();
+		await page.keyboard.press('Escape');
 		const enter = async (/** @type {string} */ id) => {
 			await page.locator('#' + id).focus();
 			await page.keyboard.press('Enter');
@@ -211,6 +235,11 @@ describe('the page', () => {
 		for (const id of ['go-cell', 'it-paste', 'sp-chip']) await enter(id);
 		await finish();
 		assert(await page.evaluate(() => window.heard > 0));
+		assert.equal(
+			await page.evaluate(() => window.wokenBy),
+			'Enter',
+			'browsers refuse sound on Escape, so ask again later',
+		);
 	});
 
 	test('the computer calls for attention until you open it', async () => {

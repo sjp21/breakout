@@ -6,5 +6,7 @@ declare global {
 	var tap: (id: string) => void;
 	var heard: number;
 	var hissing: number;
+	var speaker: BaseAudioContext;
+	var wokenBy: string;
 }
 export {};
