@@ -2,7 +2,7 @@ import { posix } from 'node:path';
 
 /** @typedef {'How it plays' | 'New modules' | 'Shared files that may change' | 'What enforces each rule' | 'What the independent review found'} Section */
 /** @typedef {{ rule: string, kind: string, name: string, file: string }} Enforced */
-/** @typedef {{ shared: Set<string>, promises: Enforced[], problems: string[] }} Page */
+/** @typedef {{ mayChange: string[], promises: Enforced[], problems: string[] }} Page */
 
 const FILE = /^- `([^`]+)`: \S/,
 	PROMISE = /^- (?<rule>.+): (?<kind>type|test|check) `(?<name>[^`]+)` in `(?<file>[^`]+)`$/;
@@ -30,14 +30,18 @@ export function readPage(text) {
 			return found ? [found] : [];
 		});
 	linesOf('How it plays');
-	listOf('New modules', FILE, '- `file`: its one job');
-	const shared = listOf('Shared files that may change', FILE, '- `file`: why').map(([, file]) => file);
+	const mayChange = [
+		...listOf('New modules', FILE, '- `file`: its one job'),
+		...listOf('Shared files that may change', FILE, '- `file`: why'),
+	].map(([, file]) => file);
 	const promises = listOf('What enforces each rule', PROMISE, '- the rule: type, test or check `name` in `file`').map(
 		({ groups }) => /** @type {Enforced} */ ({ ...groups }),
 	);
 	if (!promises.length) problems.push('No rule says what enforces it');
+	if (promises.some(({ kind, file }) => (kind === 'test') !== file.startsWith('test/') || file.startsWith('designs/')))
+		problems.push('A test has to be in test/, a type or a check outside it, and nothing in designs/');
 	linesOf('What the independent review found');
-	if (shared.some((file) => file !== posix.normalize(file) || file.includes('*')))
-		problems.push('Shared files have to be named one by one');
-	return { shared: new Set(shared), promises, problems };
+	if (mayChange.some((file) => file !== posix.normalize(file) || file.includes('*')))
+		problems.push('Files have to be named one by one');
+	return { mayChange, promises, problems };
 }

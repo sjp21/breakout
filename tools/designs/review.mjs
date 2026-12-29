@@ -1,10 +1,9 @@
 // Run: node tools/designs/review.mjs <base> <head>     says why, and prints the verdict as one line of JSON
 import { appendFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-import { gitIn } from '../duplicates/change.mjs';
+import { gitIn } from '../git.mjs';
 import { judge } from './judge.mjs';
 
-const repo = fileURLToPath(new URL('../..', import.meta.url)),
+const repo = process.cwd(),
 	[base, head] = process.argv.slice(2),
 	{ state, summary, reasons, pages } = judge(repo, base, head),
 	{ NOTES, PULL_PAGE } = process.env;

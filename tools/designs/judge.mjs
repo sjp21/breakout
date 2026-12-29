@@ -1,12 +1,15 @@
-import { gitIn, mergedTree } from '../duplicates/change.mjs';
-import { changedInterfaces } from './interface.mjs';
+import { gitIn, mergedTree } from '../git.mjs';
+import { changedInterface } from './interface.mjs';
 import { readPage } from './page.mjs';
+
+/** @import { Enforced } from './page.mjs' */
 
 // `pending` waits for the owner. `failure` is for what the owner shouldn't have to look at yet.
 /** @typedef {{ state: 'success' | 'pending' | 'failure' | 'error', summary: string, reasons: string[], pages: string[] }} Verdict */
 
 export const SCRAP = 'SCRAP.md';
-const GATES = /^(\.github\/|tools\/(designs|duplicates)\/|tools\/(github|scrap)\.mjs$|designs\/README\.md$)/,
+const GATES =
+		/^(\.github\/|tools\/(designs|duplicates)\/|tools\/(git|github|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|duplicates)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|\.gitattributes)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
 	PAGE = /^designs\/([a-z0-9-]+)\.md$/,
 	SPOILERS = /^designs\/[a-z0-9-]+\.SPOILERS\.md$/,
@@ -23,12 +26,21 @@ function at(repo, version) {
 	const listed = read(LIST_OF_ROOMS);
 	return {
 		read,
+		has: (/** @type {string} */ file) => files.has(file),
 		hasRoom: (/** @type {string} */ room) => [...files].some((file) => file.startsWith(`${ROOMS}${room}/`)),
 		isPlayable: (/** @type {string} */ room) => listed.includes(`./${room}/room.js`),
 		designs: [...files].flatMap((file) => PAGE.exec(file)?.[1] ?? []),
 		page: (/** @type {string} */ room) => read(`designs/${room}.md`),
 	};
 }
+
+/** @param {Enforced} promise @param {{ read(file: string): string }} version */
+const isKept = ({ kind, name, file }, { read }) => {
+	const text = read(file);
+	if (kind === 'test') return ['"', "'", '`'].some((quote) => text.includes(`test(${quote}${name}${quote}`));
+	if (kind === 'type') return ['type ', 'interface ', 'class ', '} '].some((word) => text.includes(`${word}${name} `));
+	return text.includes(name);
+};
 
 const named = (/** @type {string[]} */ files) => files.map((file) => `\`${file}\``).join(', ');
 
@@ -43,7 +55,7 @@ export function judge(repo, base, head) {
 	/** @type {string[]} */ const wrong = [];
 	/** @type {string[]} */ const ask = [];
 
-	if (git('log', '--format=%H', '--full-history', `${base}..${head}`, '--', SCRAP) || after.read(SCRAP))
+	if (git('log', '--format=%H', '--full-history', `${base}..${head}`, '--', SCRAP))
 		wrong.push('It contains a sketch. Sketches are thrown away: start a new branch from main and write it again');
 
 	const designs = changed.filter((file) => DESIGN.test(file)),
@@ -65,27 +77,34 @@ export function judge(repo, base, head) {
 		wrong.push(`The room \`${room}\` has no approved design. \`designs/${room}.md\` has to be on main first`);
 
 	const unfinished = before.designs.filter((room) => !before.isPlayable(room)),
-		allowed = new Set(unfinished.flatMap((room) => [...readPage(before.page(room)).shared])),
+		building = rooms.filter((room) => unfinished.includes(room)),
+		allowed = new Set(
+			(building.length ? building : unfinished).flatMap((room) => readPage(before.page(room)).mayChange),
+		),
 		shared = changed.filter((file) => GAME.test(file) && !IN_ROOM.test(file) && file !== LIST_OF_ROOMS),
-		unlisted = shared.filter((file) => !allowed.has(file)),
-		building = rooms.filter((room) => unfinished.includes(room));
+		unlisted = shared.filter((file) => !allowed.has(file));
 	if (building.length && unlisted.length)
 		wrong.push(`The approved design doesn’t list these shared files: ${named(unlisted)}`);
-	else if (unlisted.some((file) => file.startsWith('js/'))) {
-		const outside = changedInterfaces(repo, base, tree),
-			connections = unlisted.filter((file) => outside.has(file.replace(/\.[jt]s$/, '')));
+	else if (unlisted.length) {
+		const isNewOrGone = (/** @type {string} */ file) => before.has(file) !== after.has(file),
+			changedOutside = changedInterface(repo, base, tree),
+			connections = unlisted.filter((file) => isNewOrGone(file) || changedOutside(file));
 		if (connections.length) ask.push(`It changes how shared modules connect: ${named(connections)}`);
 	}
 
+	const opened = unfinished.filter(after.isPlayable);
+	if (changed.includes(LIST_OF_ROOMS) && !opened.length)
+		ask.push(`It changes the list of rooms: ${named([LIST_OF_ROOMS])}`);
+
 	for (const room of after.designs.filter(after.isPlayable))
-		for (const { rule, kind, name, file } of readPage(after.page(room)).promises)
-			if (!after.read(file).includes(name) && (!before.isPlayable(room) || before.read(file).includes(name)))
+		for (const promise of readPage(after.page(room)).promises)
+			if (!isKept(promise, after) && (opened.includes(room) || rooms.includes(room) || isKept(promise, before)))
 				wrong.push(
-					`designs/${room}.md promises a ${kind} \`${name}\` in \`${file}\` for “${rule}”, and it isn’t there`,
+					`designs/${room}.md promises a ${promise.kind} \`${promise.name}\` in \`${promise.file}\` for “${promise.rule}”, and it isn’t there`,
 				);
 
-	const gates = changed.filter((file) => GATES.test(file));
-	if (gates.length) ask.push(`It changes the gates themselves: ${named(gates)}`);
+	const gates = changed.filter((file) => GATES.test(file) && !allowed.has(file));
+	if (gates.length) ask.push(`It changes the checks themselves: ${named(gates)}`);
 
 	const result = (
 		/** @type {Verdict['state']} */ state,

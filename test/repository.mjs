@@ -12,7 +12,9 @@ import { dirname, join } from 'node:path';
  * @param {(repo: string) => T | Promise<T>} use
  */
 export async function withChange({ start, change, meanwhile = {} }, use) {
-	const repo = mkdtempSync(join(tmpdir(), 'review-test-'));
+	const folder = mkdtempSync(join(tmpdir(), 'review-test-')),
+		repo = join(folder, 'repository');
+	mkdirSync(repo);
 	const git = (/** @type {string[]} */ ...args) =>
 		execFileSync(
 			'git',
@@ -37,6 +39,6 @@ export async function withChange({ start, change, meanwhile = {} }, use) {
 		commit(meanwhile);
 		return await use(repo);
 	} finally {
-		rmSync(repo, { recursive: true, force: true });
+		rmSync(folder, { recursive: true, force: true });
 	}
 }

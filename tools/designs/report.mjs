@@ -1,4 +1,4 @@
-import { ownerApproved, setStatus } from '../github.mjs';
+import { requireOwner, setStatus } from '../github.mjs';
 /** @import { GitHub } from '../github.mjs' */
 
 export const CHECK = 'design-approved';
@@ -17,7 +17,6 @@ export const report = (github, { runPage }, judged, head) =>
 /** @param {GitHub} github @param {Where} where @param {Judged} judged */
 export async function approve(github, { run, runPage, owner }, { head, state }) {
 	if (state !== 'pending') throw Error('There is nothing to approve');
-	if (!(await ownerApproved(github, run, owner)))
-		throw Error('The owner did not approve this. Check that owner-accepts has them as required reviewer');
+	await requireOwner(github, run, owner);
 	await setStatus(github, head, { check: CHECK, state: 'success', summary: 'Approved by the owner', runPage });
 }

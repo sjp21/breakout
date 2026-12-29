@@ -24,13 +24,17 @@ export const github = {
 	remove: async (path) => void (await call('DELETE', path)),
 };
 
-/** Whether the owner approved this run. GitHub lets a run through unasked if the environment is missing or has no reviewer, so waiting for it proves nothing. @param {GitHub} github @param {string} run @param {string} owner */
-export async function ownerApproved(github, run, owner) {
+/** Stops unless the owner approved this run. GitHub lets a run through unasked if the environment is missing or has no reviewer, so waiting for it proves nothing. @param {GitHub} github @param {string} run @param {string} owner */
+export async function requireOwner(github, run, owner) {
 	const approvals = /** @type {Approval[]} */ (await github.read(`/actions/runs/${run}/approvals`));
-	return approvals.some(
+	const approved = approvals.some(
 		({ state, user, environments }) =>
 			state === 'approved' && user.login === owner && environments.some(({ name }) => name === 'owner-accepts'),
 	);
+	if (!approved)
+		throw Error(
+			'The owner did not approve this. Check that the environment owner-accepts has them as required reviewer',
+		);
 }
 
 /** @param {GitHub} github @param {string} commit @param {{ check: string, state: 'success' | 'pending' | 'failure' | 'error', summary: string, runPage: string }} status */
