@@ -1,20 +1,22 @@
 // Breaks the rules on purpose, one small change at a time, and fails if the tests miss too many of them in any file.
 // Run: node tools/mutate.mjs [--every N] [--part 1/3] [--show]     --show prints the missed code, which contains spoilers
 import { execFile } from 'node:child_process';
-import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
+import { namesIn } from '../js/lists.js';
+import { games } from '../test/play.mjs';
 
 const LEAST_CAUGHT = 0.95;
 const TESTS = ['facts', 'promises', 'game', 'solver'].map((name) => `test/${name}.test.mjs`);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const FILES = [
-	...globSync('js/rooms.SPOILERS/*/rules.js', { cwd: root }).sort(),
+	...namesIn(games).map((room) => `js/rooms.SPOILERS/${room}/rules.js`),
 	'js/solver.js',
 	'js/turn.js',
 	'js/lists.js',

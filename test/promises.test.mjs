@@ -144,6 +144,7 @@ test('what the clot shows about its veins always agrees with what the player has
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 function takesBack(game, start) {
 	const { rules } = game;
+	let checked = 0;
 	for (const { before, move, result } of everyMove(game, start)) {
 		if ('ending' in result) continue;
 		const { event, now } = result;
@@ -155,6 +156,7 @@ function takesBack(game, start) {
 		const back = rules.takeBack(now, spot);
 		assert(back, `can't take back ${move.use} from ${spot}`);
 		assert.equal('take' in back ? back.take : back.use, move.use);
+		checked++;
 		const undone = rules.act(now, back);
 		assert('now' in undone && undone.said.tried && undone.said.effect);
 		assert.equal(undone.event, event === 'tie' ? 'tie' : 'take');
@@ -163,6 +165,7 @@ function takesBack(game, start) {
 			same(lasting(undone.now), lasting(before), `taking back ${move.use} left a trace`);
 		}
 	}
+	assert(checked, `nothing was placed in ${game.words.title}`);
 }
 
 test('anything placed can be taken back, and nothing else can', () => {

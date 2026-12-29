@@ -73,11 +73,14 @@ export type StageSet = {
 	readonly cave: Pick<Cave, 'openDoorway'>;
 };
 
+/** The hands while a room uses them. The stage brings them there and puts them away. */
+export type RoomHands<K extends Kind> = Omit<Hands<K>, 'reach' | 'end'>;
+
 export type Scene<K extends Kind> = {
 	/** Draws any situation by itself. An animation may only end where show() would have put things. */
 	show(now: K['now'], how: How): void;
-	readonly play: { readonly [E in K['event']]: (hands: Hands<K>, now: K['now']) => Promise<void> };
-	readonly escape: { readonly [E in K['ending']]: (hands: Hands<K>) => Promise<void> };
+	readonly play: { readonly [E in K['event']]: (hands: RoomHands<K>, now: K['now']) => Promise<void> };
+	readonly escape: { readonly [E in K['ending']]: (hands: RoomHands<K>) => Promise<void> };
 	frame(seconds: number, time: number): void;
 	readonly at: { readonly [S in K['spot']]: () => Vector3 };
 	worksAt(move: Move<K>): Vector3;
