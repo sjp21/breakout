@@ -34,7 +34,6 @@ export class Table {
 	/** @type {{ spot: K['spot'], element: HTMLElement }[]} */
 	#buttons = [];
 	#busy = false;
-	#isDeadEnd = false;
 
 	/** @param {{ room: Room<K>, game: Game<K>, stage: Stage, computer: Computer, onChange: () => void }} parts */
 	constructor({ room, game, stage, computer, onChange }) {
@@ -61,6 +60,10 @@ export class Table {
 
 	get busy() {
 		return this.#busy;
+	}
+
+	get #isDeadEnd() {
+		return !this.#game.isOver && !this.#game.isWinnable;
 	}
 
 	draw() {
@@ -231,7 +234,6 @@ export class Table {
 
 	/** Tells what happened, with a warning for as long as there is no way out. @param {Said} said */
 	#tell(said) {
-		this.#isDeadEnd = !this.#game.isOver && !this.#game.isWinnable;
 		this.#computer.say(this.#isDeadEnd ? { ...said, effect: `${said.effect} ${NO_WAY_OUT}` } : said);
 	}
 

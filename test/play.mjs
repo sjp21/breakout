@@ -118,24 +118,30 @@ export function* playEveryMove(game, start) {
 	}
 }
 
-/** @type {Map<unknown, unknown>} */
-const waysOutByStart = new Map();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-export function shortestWayOut(game, start) {
-	const known = /** @type {Move<K>[] | undefined} */ (waysOutByStart.get(start)) ?? solve(game, start).best;
-	assert(known, 'there is no way out');
-	waysOutByStart.set(start, known);
-	return known;
+/** @typedef {WeakMap<object, WeakMap<object, unknown>>} Answers by game, then by start */
+
+/** @template T @param {Answers} answers @param {object} game @param {object} start @param {() => T} workOut */
+function once(answers, game, start, workOut) {
+	const ofGame = answers.get(game) ?? new WeakMap();
+	answers.set(game, ofGame);
+	if (!ofGame.has(start)) ofGame.set(start, workOut());
+	return /** @type {T} */ (ofGame.get(start));
 }
 
-/** @type {Map<unknown, unknown>} */
-const movesByStart = new Map();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-export function everyMove(game, start) {
-	const known = /** @type {Played<K>[] | undefined} */ (movesByStart.get(start)) ?? [...playEveryMove(game, start)];
-	movesByStart.set(start, known);
-	return known;
-}
+/** @type {Answers} */
+const waysOut = new WeakMap();
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Move<K>[]} */
+export const shortestWayOut = (game, start) =>
+	once(waysOut, game, start, () => {
+		const { best } = solve(game, start);
+		assert(best, 'there is no way out');
+		return best;
+	});
+
+/** @type {Answers} */
+const moves = new WeakMap();
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Played<K>[]} */
+export const everyMove = (game, start) => once(moves, game, start, () => [...playEveryMove(game, start)]);
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export function earlyAndLateMoves(game, start) {
