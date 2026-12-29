@@ -52,7 +52,7 @@ jobs:
     if: ${{ !cancelled() && (!inputs.accept || needs.accept.result == 'success') && (github.event.workflow_run.pull_requests[0] || inputs.pull_request) }}
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions: { contents: read, statuses: write, pull-requests: write }
+    permissions: { contents: read, actions: read, statuses: write, pull-requests: write }
     steps:
       - uses: actions/checkout@v7
         with: { ref: main, persist-credentials: false }

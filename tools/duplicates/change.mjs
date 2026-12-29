@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 
 const CODE = /\.([cm]?[jt]sx?|css|html|ya?ml|glsl|py|sh)$/,
 	NOT_OURS = /^(vendor|playtest-1)\//,
-	REVIEWER = /^(tools\/duplicates\/|\.github\/workflows\/duplicates)/;
+	REVIEWER = /^(tools\/duplicates\/|tools\/github\.mjs$|\.github\/workflows\/duplicates)/;
 
 /** Nobody judged the change. The message is published, so it is always one of ours, never something Claude or a tool said. */
 export class NotReviewed extends Error {}

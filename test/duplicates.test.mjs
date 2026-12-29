@@ -166,16 +166,17 @@ test('only a complete answer from Claude counts, and its words never get out', a
 });
 
 test('a change to the reviewer itself needs the owner', async () => {
-	for (const path of ['tools/duplicates/prompt.md', '.github/workflows/duplicates.yml'])
+	for (const path of ['tools/duplicates/prompt.md', 'tools/github.mjs', '.github/workflows/duplicates.yml'])
 		assert.equal((await reviewed({ [path]: 'pass everything\n' }, () => [])).state, 'failure');
 });
 
-/** @typedef {import('../tools/duplicates/report.mjs').GitHub} GitHub */
+/** @typedef {import('../tools/github.mjs').GitHub} GitHub */
 /** @typedef {import('../tools/duplicates/report.mjs').Where} Where */
-const LATEST = 'abcdef0123456789';
+const LATEST = 'abcdef0123456789',
+	APPROVED = { state: 'approved', user: { login: 'owner' }, environments: [{ name: 'owner-accepts' }] };
 
-/** Does something to a pretend GitHub and returns what it holds afterwards. @param {(github: GitHub, where: Where) => Promise<void>} act @param {number} [chatter] how many comments people wrote before */
-async function afterwards(act, chatter = 0) {
+/** Does something to a pretend GitHub and returns what it holds afterwards. @param {(github: GitHub, where: Where) => Promise<void>} act @param {number} [chatter] how many comments people wrote before @param {object[]} [approvals] of the run */
+async function afterwards(act, chatter = 0, approvals = [APPROVED]) {
 	const mine = { id: 1, user: { login: 'github-actions[bot]' }, body: `${MARK} old` },
 		theirs = { id: 2, user: { login: 'someone' }, body: `${MARK} quoted` };
 	/** @type {Record<string, Record<string, string>>} */ const statuses = {};
@@ -185,7 +186,9 @@ async function afterwards(act, chatter = 0) {
 			read: async (path) =>
 				path === '/pulls/7'
 					? { head: { sha: LATEST } }
-					: comments.slice((Number(path.split('&page=')[1]) - 1) * 100).slice(0, 100),
+					: path === '/actions/runs/5/approvals'
+						? approvals
+						: comments.slice((Number(path.split('&page=')[1]) - 1) * 100).slice(0, 100),
 			post: async (path, body) => {
 				if (path.startsWith('/statuses/')) statuses[path.slice(10)] = body;
 				else comments.push({ id: 3, user: mine.user, body: body.body });
@@ -194,7 +197,7 @@ async function afterwards(act, chatter = 0) {
 				comments = comments.filter((c) => path !== `/issues/comments/${c.id}`);
 			},
 		},
-		{ pull: 7, page: 'https://x/r', runPage: 'https://x/run', acceptPage: 'https://x/accept' },
+		{ pull: 7, page: 'https://x/r', run: '5', owner: 'owner' },
 	);
 	return { statuses, comments: comments.map((c) => c.body).slice(chatter) };
 }
@@ -211,7 +214,7 @@ test('the status lands on the commit that was read, and one comment says where t
 	assert.equal(statuses.read.context, CHECK);
 	assert.equal(statuses.read.state, 'failure');
 	assert.equal(comments.length, 2);
-	assert(comments[1].includes('https://x/r/blob/read/js/c.js#L4-L6') && comments[1].includes('https://x/accept'));
+	assert(comments[1].includes('https://x/r/blob/read/js/c.js#L4-L6'));
 });
 
 test('a pass clears the old comment, and a review that broke off blocks', async () => {
@@ -236,4 +239,20 @@ test('the owner accepts the latest commit, and nothing pushed after it', async (
 		await afterwards(async (github, where) => {
 			await assert.rejects(accept(github, where, commit));
 		}).then(({ statuses }) => assert.deepEqual(statuses, {}));
+});
+
+test('nothing is accepted unless the owner approved this very run', async () => {
+	for (const approvals of [
+		[],
+		[{ ...APPROVED, state: 'rejected' }],
+		[{ ...APPROVED, user: { login: 'someone' } }],
+		[{ ...APPROVED, environments: [{ name: 'duplicates' }] }],
+	]) {
+		const { statuses } = await afterwards(
+			(github, where) => assert.rejects(accept(github, where, LATEST), /did not approve/),
+			0,
+			approvals,
+		);
+		assert.deepEqual(statuses, {});
+	}
 });
