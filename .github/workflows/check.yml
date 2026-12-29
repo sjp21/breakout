@@ -25,6 +25,8 @@ jobs:
       - run: npm ci
       - run: npm run types
       - run: npm run lint
+      - run: npm run copies
+      - run: npm run format:check
       - run: mkdir reports && npm test 2>&1 | tee reports/rules.SPOILERS.txt | grep -E "$VERDICTS"
       - uses: actions/upload-artifact@v7
         if: failure()
