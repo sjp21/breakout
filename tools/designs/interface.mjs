@@ -1,8 +1,9 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unpack } from '../git.mjs';
 
 const ours = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -26,8 +27,7 @@ function interfaces(repo, tree) {
 	const folder = mkdtempSync(join(tmpdir(), 'interface-')),
 		out = join(folder, 'out');
 	try {
-		const code = execFileSync('git', ['-C', repo, 'archive', tree, 'js'], { maxBuffer: 1 << 28 });
-		execFileSync('tar', ['-x', '-C', folder], { input: code });
+		unpack(repo, tree, folder, 'js');
 		symlinkSync(ours('../../node_modules'), join(folder, 'node_modules'));
 		writeFileSync(
 			join(folder, 'tsconfig.json'),
