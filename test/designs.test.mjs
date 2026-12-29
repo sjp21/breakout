@@ -4,13 +4,14 @@ import { existsSync, readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { join } from 'node:path';
 import test from 'node:test';
+import { json } from 'node:stream/consumers';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
 import { judge } from '../tools/designs/judge.mjs';
 import { CHECK, approve, report } from '../tools/designs/report.mjs';
+import { NOT_APPROVED, RUN, pretendGitHub } from './github.mjs';
 import { withChange } from './repository.mjs';
 import { APPROVED, FASTER, GAME, GRIP, PAGE, ROPES, judged, stateOf } from './ropes.mjs';
-/** @import { GitHub } from '../tools/github.mjs' */
 /** @import { Judged } from '../tools/designs/report.mjs' */
 
 const run = promisify(execFile);
@@ -95,10 +96,7 @@ test('npm run scrap makes a copy whose work can’t get in', async () => {
 	await withChange({ start: APPROVED, change: [FASTER] }, (repo) => {
 		const sketch = join(repo, '..', 'scrap-ropes-test');
 		const git = (/** @type {string} */ folder, /** @type {string[]} */ ...args) =>
-			execFileSync('git', ['-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { stdio: 'pipe' });
-		git(repo, 'config', 'user.name', 't');
-		git(repo, 'config', 'user.email', 't@t');
-		git(repo, 'config', 'commit.gpgsign', 'false');
+			execFileSync('git', ['-C', folder, ...args], { stdio: 'pipe' });
 		execFileSync(process.execPath, [tool('scrap.mjs'), 'ropes-test'], { cwd: repo, stdio: 'pipe' });
 		assert(existsSync(join(sketch, 'js/hands.js')));
 		git(sketch, 'rm', '-q', 'SCRAP.md');
@@ -110,51 +108,39 @@ test('npm run scrap makes a copy whose work can’t get in', async () => {
 	});
 });
 
-const WHERE = { run: '5', runPage: 'https://x/run', owner: 'boss' };
-const YES = { state: 'approved', user: { login: 'boss' }, environments: [{ name: 'owner-accepts' }] };
-/** Does something to a pretend GitHub and returns the statuses it holds afterwards. @param {(github: GitHub) => Promise<void>} act @param {object[]} [approvals] */
-async function statusesAfter(act, approvals = []) {
-	/** @type {Record<string, Record<string, string>>} */ const statuses = {};
-	await act({
-		read: async (path) => (path === '/actions/runs/5/approvals' ? approvals : assert.fail(path)),
-		post: async (path, body) => {
-			statuses[path.slice('/statuses/'.length)] = body;
-		},
-		remove: async (path) => assert.fail(path),
-	});
-	return statuses;
-}
+const WHERE = { ...RUN, runPage: 'https://x/run' };
 
 test('the verdict lands on the commit that was judged, and no verdict blocks', async () => {
-	const waiting = { head: 'abc', state: /** @type {const} */ ('pending'), summary: 'Waits' };
-	const { abc } = await statusesAfter((github) => report(github, WHERE, waiting, 'other'));
-	assert.deepEqual([abc.context, abc.state], [CHECK, 'pending']);
-	assert.equal((await statusesAfter((github) => report(github, WHERE, null, 'other'))).other.state, 'error');
+	const { github, statuses } = pretendGitHub();
+	await report(github, WHERE, { head: 'abc', state: 'pending', summary: 'Waits' }, 'other');
+	await report(github, WHERE, null, 'broken');
+	assert.deepEqual(Object.keys(statuses), ['abc', 'broken']);
+	assert.deepEqual([statuses.abc.context, statuses.abc.state], [CHECK, 'pending']);
+	assert.equal(statuses.broken.state, 'error');
 });
 
 test('only the owner’s own approval of this run opens the gate', async () => {
 	/** @type {Judged} */ const waiting = { head: 'abc', state: 'pending', summary: 'Waits' };
-	assert.equal((await statusesAfter((github) => approve(github, WHERE, waiting), [YES])).abc.state, 'success');
-	for (const approvals of [
-		[],
-		[{ ...YES, state: 'rejected' }],
-		[{ ...YES, user: { login: 'someone' } }],
-		[{ ...YES, environments: [{ name: 'other' }] }],
-	])
-		await statusesAfter((github) => assert.rejects(approve(github, WHERE, waiting)), approvals);
+	const { github, statuses } = pretendGitHub();
 	for (const state of /** @type {const} */ (['failure', 'error']))
-		await statusesAfter((github) => assert.rejects(approve(github, WHERE, { ...waiting, state })), [YES]);
+		await assert.rejects(approve(github, WHERE, { ...waiting, state }));
+	assert.deepEqual(statuses, {});
+	await approve(github, WHERE, waiting);
+	assert.equal(statuses.abc.state, 'success');
+	for (const approvals of NOT_APPROVED) {
+		const refusing = pretendGitHub({ approvals });
+		await assert.rejects(approve(refusing.github, WHERE, waiting));
+		assert.deepEqual(refusing.statuses, {});
+	}
 });
 
 test('the workflow’s own commands judge, show the page and wait for the owner', async () => {
-	/** @type {string[]} */ const told = [];
-	const server = createServer((request, response) => {
-		let body = '';
-		request.on('data', (part) => (body += part));
-		request.on('end', () => {
-			if (request.method === 'POST') told.push(`${request.url?.split('/').at(-1)} ${JSON.parse(body).state}`);
-			response.end(JSON.stringify(request.method === 'GET' ? [YES] : {}));
-		});
+	const { github, statuses } = pretendGitHub();
+	const server = createServer(async (request, response) => {
+		const path = request.url?.replace('/repos/x/y', '') ?? '';
+		if (request.method === 'GET') return response.end(JSON.stringify(await github.read(path)));
+		await github.post(path, /** @type {Record<string, string>} */ (await json(request)));
+		response.end('{}');
 	});
 	await new Promise((done) => server.listen(0, '127.0.0.1', () => done(null)));
 	const address = server.address();
@@ -180,9 +166,11 @@ test('the workflow’s own commands judge, show the page and wait for the owner'
 			const post = (/** @type {object} */ more) =>
 				run(process.execPath, [tool('designs/post.mjs')], { env: { ...env, ...more } });
 			await post({ VERDICT: stdout });
+			assert.equal(statuses[head].state, 'pending');
 			await post({ VERDICT: stdout, ANSWERED: 'yes' });
-			await post({ HEAD: 'other' });
-			assert.deepEqual(told, [`${head} pending`, `${head} success`, 'other error']);
+			assert.equal(statuses[head].state, 'success');
+			await post({ HEAD: 'broken' });
+			assert.equal(statuses.broken.state, 'error');
 		});
 	} finally {
 		server.close();

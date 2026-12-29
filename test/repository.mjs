@@ -15,12 +15,7 @@ export async function withChange({ start, change, meanwhile = {} }, use) {
 	const folder = mkdtempSync(join(tmpdir(), 'review-test-')),
 		repo = join(folder, 'repository');
 	mkdirSync(repo);
-	const git = (/** @type {string[]} */ ...args) =>
-		execFileSync(
-			'git',
-			['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args],
-			{ stdio: 'pipe' },
-		);
+	const git = (/** @type {string[]} */ ...args) => execFileSync('git', ['-C', repo, ...args], { stdio: 'pipe' });
 	const commit = (/** @type {Files} */ files) => {
 		for (const [path, text] of Object.entries(files)) {
 			mkdirSync(dirname(join(repo, path)), { recursive: true });
@@ -32,6 +27,9 @@ export async function withChange({ start, change, meanwhile = {} }, use) {
 	};
 	try {
 		git('init', '-q', '-b', 'main');
+		git('config', 'user.name', 't');
+		git('config', 'user.email', 't@t');
+		git('config', 'commit.gpgsign', 'false');
 		commit(start);
 		git('checkout', '-q', '-b', 'change');
 		change.forEach(commit);
