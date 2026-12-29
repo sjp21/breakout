@@ -1,4 +1,3 @@
-// A throwaway line to try the design gate.
 // Small synthesized sounds, so there are no audio files to load.
 
 /** @type {{ context: AudioContext, out: GainNode } | null} */
