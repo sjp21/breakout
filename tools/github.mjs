@@ -3,6 +3,7 @@
 /** @typedef {{ read(path: string): Promise<unknown>, post(path: string, body: Record<string, string>): Promise<void>, remove(path: string): Promise<void> }} GitHub */
 /** @typedef {{ state: string, user: { login: string }, environments: { name: string }[] }} Approval */
 
+const LONGEST_STATUS = 140;
 const { GITHUB_TOKEN, GITHUB_API_URL, GITHUB_REPOSITORY } = process.env;
 
 /** @param {string} method @param {string} path @param {object} [body] */
@@ -31,3 +32,12 @@ export async function ownerApproved(github, run, owner) {
 			state === 'approved' && user.login === owner && environments.some(({ name }) => name === 'owner-accepts'),
 	);
 }
+
+/** @param {GitHub} github @param {string} commit @param {{ check: string, state: 'success' | 'pending' | 'failure' | 'error', summary: string, runPage: string }} status */
+export const setStatus = (github, commit, { check, state, summary, runPage }) =>
+	github.post(`/statuses/${commit}`, {
+		context: check,
+		state,
+		description: summary.slice(0, LONGEST_STATUS),
+		target_url: runPage,
+	});

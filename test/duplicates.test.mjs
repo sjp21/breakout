@@ -1,50 +1,25 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { NotReviewed } from '../tools/duplicates/change.mjs';
 import { askClaude } from '../tools/duplicates/claude.mjs';
 import { CHECK, MARK, accept, report } from '../tools/duplicates/report.mjs';
 import { review } from '../tools/duplicates/verdict.mjs';
+import { withChange } from './repository.mjs';
+/** @import { Files } from './repository.mjs' */
 /** @import { Duplicate } from '../tools/duplicates/claude.mjs' */
 /** @import { Verdict } from '../tools/duplicates/verdict.mjs' */
 
-/** @typedef {Record<string, string | null>} Files */
 const START = { 'js/a.js': 'one\ntwo\nthree\n', 'js/b.js': 'four\nfive\n', 'notes.md': 'hello\n' };
 const NEVER = () => assert.fail('asked Claude for nothing');
 
 /** Makes a small repository with a main branch and a change, and reviews the change. @param {Files} change @param {(code: string) => Duplicate[]} answer @param {Files} [meanwhile] what main gets while the change is open */
-async function reviewed(change, answer, meanwhile = {}) {
-	const repo = mkdtempSync(join(tmpdir(), 'review-test-'));
-	const git = (/** @type {string[]} */ ...args) =>
-		execFileSync(
-			'git',
-			['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args],
-			{ stdio: 'pipe' },
-		);
-	const commit = (/** @type {Files} */ files) => {
-		for (const [path, text] of Object.entries(files)) {
-			mkdirSync(dirname(join(repo, path)), { recursive: true });
-			if (text === null) rmSync(join(repo, path));
-			else writeFileSync(join(repo, path), text);
-		}
-		git('add', '-A');
-		git('commit', '-q', '--allow-empty', '-m', 'x');
-	};
-	try {
-		git('init', '-q', '-b', 'main');
-		commit(START);
-		git('checkout', '-q', '-b', 'change');
-		commit(change);
-		git('checkout', '-q', 'main');
-		commit(meanwhile);
-		return await review(repo, 'main', 'change', async (code) => answer(code));
-	} finally {
-		rmSync(repo, { recursive: true, force: true });
-	}
-}
+const reviewed = (change, answer, meanwhile) =>
+	withChange({ start: START, change: [change], meanwhile }, (repo) =>
+		review(repo, 'main', 'change', async (code) => answer(code)),
+	);
 /** @param {string} file @param {number} first @param {number} last */
 const at = (file, first, last) => ({ file, first, last });
 /** @param {Duplicate['places']} places @returns {Duplicate} */

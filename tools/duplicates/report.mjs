@@ -1,11 +1,10 @@
 // Puts the verdict on the pull request: a status that a merge needs, and a comment when there is something to fix.
-import { ownerApproved } from '../github.mjs';
+import { ownerApproved, setStatus } from '../github.mjs';
 /** @import { GitHub } from '../github.mjs' */
 /** @import { Verdict } from './verdict.mjs' */
 
 export const CHECK = 'no-duplicates',
 	MARK = '<!-- no-duplicates -->';
-const LONGEST_STATUS = 140;
 
 /** @typedef {{ id: number, body: string, user: { login: string } }} Comment */
 /** @typedef {{ pull: number, page: string, run: string, owner: string }} Where */
@@ -50,12 +49,7 @@ export async function report(github, where, verdict, head) {
 		duplicates: [],
 	};
 	const sha = verdict?.head || head || (await latest(github, where));
-	await github.post(`/statuses/${sha}`, {
-		context: CHECK,
-		state,
-		description: summary.slice(0, LONGEST_STATUS),
-		target_url: `${where.page}/actions/runs/${where.run}`,
-	});
+	await setStatus(github, sha, { check: CHECK, state, summary, runPage: `${where.page}/actions/runs/${where.run}` });
 	/** @type {Comment[]} */ const old = [];
 	for (
 		let page = 1, some;

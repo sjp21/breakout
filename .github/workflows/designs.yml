@@ -1,0 +1,68 @@
+# A new round, a design and a change to how shared modules connect need the owner's approval: the status `design-approved`.
+# `pull_request_target` takes this file and the scripts from main, so a pull request can't change its own judge. Nothing from the pull request is run.
+name: Designs
+on:
+  pull_request_target:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      pull_request: { description: Pull request number, type: number, required: true }
+run-name: 'Design check of pull request ${{ github.event.pull_request.number || inputs.pull_request }}'
+permissions: {}
+env:
+  PULL: ${{ github.event.pull_request.number || inputs.pull_request }}
+concurrency:
+  group: designs-${{ github.event.pull_request.number || inputs.pull_request }}
+  cancel-in-progress: true
+jobs:
+  judge:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read }
+    outputs:
+      head: ${{ steps.head.outputs.head }}
+      verdict: ${{ steps.judge.outputs.verdict }}
+      state: ${{ steps.judge.outputs.verdict && fromJSON(steps.judge.outputs.verdict).state }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0, persist-credentials: false }
+      - id: head
+        run: git fetch origin "refs/pull/$PULL/head" && echo "head=$(git rev-parse FETCH_HEAD)" >> "$GITHUB_OUTPUT"
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - id: judge
+        run: echo "verdict=$(NOTES="$GITHUB_STEP_SUMMARY" node tools/designs/review.mjs origin/main "$HEAD")" >> "$GITHUB_OUTPUT"
+        env:
+          HEAD: ${{ steps.head.outputs.head }}
+          PULL_PAGE: ${{ github.server_url }}/${{ github.repository }}/pull/${{ env.PULL }}
+  report:
+    needs: judge
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, statuses: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - run: node tools/designs/post.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD: ${{ needs.judge.outputs.head || github.event.pull_request.head.sha }}
+          VERDICT: ${{ needs.judge.outputs.verdict }}
+  # Waits until the owner approves in GitHub. An agent's access can't approve it.
+  approve:
+    needs: [judge, report]
+    if: ${{ needs.judge.outputs.state == 'pending' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions: { contents: read, actions: read, statuses: write }
+    environment: owner-accepts
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, persist-credentials: false }
+      - run: node tools/designs/post.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          VERDICT: ${{ needs.judge.outputs.verdict }}
+          ANSWERED: 'yes'

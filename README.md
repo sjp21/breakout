@@ -18,7 +18,7 @@ Then open http://127.0.0.1:8123. The game has no build step. The checks need Nod
 | `npm run mutate` | Breaks the rules in about 540 ways. At least 95% must be noticed. | 1 min |
 | `npm run compare -- origin/main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
 
-All but the last run on every pull request. There, Claude also reads the change against the whole code and blocks it if it does a job the code already does (`tools/duplicates/`). After changing a caption or hint on purpose, run `npm run words` and review the diff.
+All but the last run on every pull request. There, Claude also reads the change against the whole code and blocks it if it does a job the code already does (`tools/duplicates/`). A new room, a design, a change to how shared modules connect and a change to these checks also wait for the owner's approval (`tools/designs/`). After changing a caption or hint on purpose, run `npm run words` and review the diff.
 
 | File | What it does |
 |---|---|
@@ -35,6 +35,8 @@ All but the last run on every pull request. There, Claude also reads the change 
 | `playtest-1/` | The two-player paper test, its referee rules and its log. **Contains solutions.** |
 | `vendor/` | Three.js 0.170.0 (MIT) |
 
-To add a room, make its folder next to the others, give its `room.js` the shape in `js/room.ts`, and add it to `rooms.js`.
+A new room starts with a design that the owner approves: `designs/README.md` says how. `npm run scrap -- <name>` makes a throwaway copy to sketch in, which can never be merged.
+
+To add the room after that, make its folder next to the others, give its `room.js` the shape in `js/room.ts`, and add it to `rooms.js`.
 
 Read `HANDOFF.md` before continuing the work.
