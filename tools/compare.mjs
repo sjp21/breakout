@@ -4,18 +4,16 @@ import { execFileSync } from 'node:child_process';
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { pathToFileURL } from 'node:url';
-import { Worker } from 'node:worker_threads';
 import { describe, differences } from '../test/page/picture.js';
 import { here, open } from '../test/page/page.mjs';
-import { layouts, place } from '../test/play.mjs';
+import { after as situationAfter, everyMove, games, layouts } from '../test/play.mjs';
+import { compareRules } from './compare-rules.mjs';
 import { print } from './print.mjs';
-import { oldMoves, toNow } from './before-the-split.SPOILERS.mjs';
 /** @import { Page } from 'playwright' */
 /** @import { RoomName } from '../js/rooms.SPOILERS/rooms.js' */
-/** @import { OldCell, OldClot, OldRules } from './before-the-split.SPOILERS.mjs' */
+/** @import { AnyKind, Played } from '../test/play.mjs' */
 /** @typedef {{ page: Page, sent: Map<string, number>, errors: string[], close: () => Promise<void> }} Opened */
-/** @typedef {{ room: RoomName, old: OldCell | OldClot, now: object, item: string, spot: string }} Example */
+/** @typedef {{ room: RoomName, now: object, item: string, spot: string }} Example */
 /** @typedef {(room: RoomName, now: object) => void} Begin */
 /** @typedef {ReturnType<typeof import('../test/page/picture.js').things>} Things */
 
@@ -33,39 +31,24 @@ const report = (what, count, total) => {
 	if (count) different++;
 };
 
-/** @type {OldRules} */
-const oldRules = await import(pathToFileURL(join(old, 'js/rules.js')).href);
-const starts = oldMoves(oldRules);
-
-/** @param {string} root @param {boolean} isOld */
-async function openVersion(root, isOld) {
-	const game = await open({ root });
-	if (isOld)
-		await game.page.evaluate(async () => {
-			(await import('/test/page/before-the-split.js')).modernize();
-			window.game.stage.drawing = false;
-		});
-	return game;
-}
-
 /** @returns {Example[]} */
 function examples() {
-	const kinds = /** @type {Map<string, Example>} */ (new Map()),
-		late = /** @type {Map<string, Omit<Example, 'now'>>} */ (new Map());
-	/** @param {RoomName} room @param {Iterable<{ before: OldCell | OldClot, item: string, spot: string, result: { fx: string } }>} moves */
+	const early = /** @type {Map<string, Example>} */ (new Map()),
+		late = /** @type {Map<string, Example>} */ (new Map());
+	/** @param {RoomName} room @param {Played<AnyKind>[]} moves */
 	const add = (room, moves) => {
-		for (const { before, item, spot, result } of moves) {
-			const kind = `${room} ${result.fx} ${item} ${spot}`,
-				example = { room, old: before, item, spot };
-			if (!kinds.has('first ' + kind)) kinds.set('first ' + kind, { ...example, now: toNow(before) });
-			else late.set('last ' + kind, example);
+		for (const { before, move, result } of moves) {
+			const kind = `${room} ${'ending' in result ? result.ending : result.event} ${move.use} ${move.on}`,
+				example = { room, now: before, item: move.use, spot: move.on };
+			if (early.has(kind)) late.set(kind, example);
+			else early.set(kind, example);
 		}
 	};
-	add('cell', starts.cell[0].moves());
-	add('clot', starts.clot[0].moves());
-	return [...kinds.values(), ...[...late.values()].map((e) => ({ ...e, now: toNow(e.old) }))];
+	add('cell', everyMove(games.cell, layouts.cell[0]));
+	add('clot', everyMove(games.clot, layouts.clot[0]));
+	return [...early.values(), ...late.values()];
 }
-/** @param {Page} page @param {{ room: RoomName, now: object, item: string, spot: string }[]} moves @returns {Promise<Things[][]>} */
+/** @param {Page} page @param {Example[]} moves @returns {Promise<Things[][]>} */
 async function watch(page, moves) {
 	const films = await page.evaluate(async (moves) => {
 		const { LOOSE, rest, things } = await import('/test/page/picture.js'),
@@ -96,26 +79,17 @@ async function watch(page, moves) {
 	return films.map((f) => JSON.parse(f));
 }
 
-/** @type {[RoomName, string[]][]} */
+/** @type {{ room: RoomName, now: object }[]} */
 const PHOTOS = [
-	['cell', []],
-	['cell', ['paste>chip', 'thread>ring']],
-	['cell', ['thread>ring', 'thread>hook', 'sack>end', 'paste>OTHER']],
-	['clot', []],
-	['clot', ['clay>scrap', 'lump>FLUTTER']],
-	['clot', ['moss>DRAIN']],
+	...['', 'paste>chip thread>ring', 'thread>ring thread>hook sack>end paste>OTHER'].map((moves) => ({
+		room: /** @type {const} */ ('cell'),
+		now: situationAfter(games.cell, layouts.cell[0], moves),
+	})),
+	...['', 'clay>scrap lump>FLUTTER', 'moss>DRAIN'].map((moves) => ({
+		room: /** @type {const} */ ('clot'),
+		now: situationAfter(games.clot, layouts.clot[0], moves),
+	})),
 ];
-const posed = PHOTOS.map(([room, moves]) => {
-	/** @type {OldCell | OldClot} */ let old = starts[room][0].start;
-	const { act } = /** @type {{ act(state: object, item: string, spot: string): { state: OldCell | OldClot } }} */ (
-		oldRules
-	);
-	for (const move of moves) {
-		const [item, name] = move.split('>');
-		old = act(old, item, place(layouts[room][0], name)).state;
-	}
-	return { room, old, now: toNow(old) };
-});
 /** @param {Page} page @param {{ room: RoomName, now: object }[]} poses @param {string} side */
 async function photos(page, poses, side) {
 	const shots = [];
@@ -172,29 +146,20 @@ const speed = async ({ page, sent }, rooms) => ({
 		return r;
 	}, rooms)),
 });
-/** @template {{ old: object }} T @param {T} example */
-const inOldShape = (example) => ({ ...example, now: example.old });
-
-/** @template T @param {Opened[]} games @param {(page: Page, nth: number) => Promise<T>} job */
-const onEach = (games, job) => Promise.all(games.map((game, i) => job(game.page, i)));
+/** @template T @param {Opened[]} opened @param {(page: Page, nth: number) => Promise<T>} job */
+const onEach = (opened, job) => Promise.all(opened.map(({ page }, i) => job(page, i)));
 
 try {
-	const rules = new Promise((done, fail) =>
-		new Worker(new URL('./compare-rules.mjs', import.meta.url), { workerData: old })
-			.on('message', (/** @type {Parameters<typeof report>} */ line) => report(...line))
-			.on('error', fail)
-			.on('exit', done),
-	);
-	await rules;
-	const before = await Promise.all([openVersion(old, true), openVersion(old, true)]),
-		after = await Promise.all([openVersion(here, false), openVersion(here, false)]);
+	await compareRules(old, report);
+	const before = await Promise.all([open({ root: old }), open({ root: old })]),
+		after = await Promise.all([open(), open()]);
 	try {
 		const all = examples(),
 			halves = [all.filter((_, i) => i % 2 === 0), all.filter((_, i) => i % 2)],
 			moves = halves.flat();
 		const [was, is] = (
 			await Promise.all([
-				onEach(before, (page, i) => watch(page, halves[i].map(inOldShape))),
+				onEach(before, (page, i) => watch(page, halves[i])),
 				onEach(after, (page, i) => watch(page, halves[i])),
 			])
 		).map((films) => films.flat());
@@ -220,15 +185,15 @@ try {
 				.join('\n'),
 		);
 		const [a, b] = [before[0], after[0]],
-			shots = await Promise.all([photos(a.page, posed.map(inOldShape), 'before'), photos(b.page, posed, 'after')]),
+			shots = await Promise.all([photos(a.page, PHOTOS, 'before'), photos(b.page, PHOTOS, 'after')]),
 			pixels = await Promise.all(shots[0].map((s, i) => changedPixels(a.page, s, shots[1][i])));
 		report(
 			`photos with more than 50 changed pixels (${pixels.join(', ')}), saved in reports/compare`,
 			pixels.filter((n) => n > 50).length,
 			pixels.length,
 		);
-		const rooms = [posed[0], posed[3]],
-			costs = [await speed(a, rooms.map(inOldShape)), await speed(b, rooms)];
+		const rooms = [PHOTOS[0], PHOTOS[3]],
+			costs = [await speed(a, rooms), await speed(b, rooms)];
 		for (const k of Object.keys(costs[0]))
 			console.log(`          ${k}: ${+costs[0][k].toFixed(3)} before, ${+costs[1][k].toFixed(3)} after`);
 		const errors = [...before, ...after].flatMap((g) => g.errors);
