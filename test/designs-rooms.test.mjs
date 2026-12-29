@@ -32,6 +32,8 @@ test('a room that is being built changes only the shared files its design lists'
 		'designs/knots.md': PAGE.replaceAll('ropes', 'knots').replace('js/hands.js', 'js/sound.js'),
 	};
 	assert.equal(await stateOf(another, { ...room, 'js/sound.js': '// changed\n' }), 'failure', 'another room’s list');
+	const taken = { ...room, 'js/sound.js': null, [`${ROPES}/sound.js`]: GAME['js/sound.js'] };
+	assert.equal(await stateOf(APPROVED, taken), 'failure', 'a shared file moved into the room');
 	for (const file of ['js/sound.js', 'game.css', 'index.html', 'vendor/three.js', 'js/room.ts', 'js/new.js']) {
 		const { state, reasons } = await judged(APPROVED, { ...room, [file]: '/* changed */\n' });
 		assert.equal(state, 'failure', file);
@@ -53,6 +55,10 @@ test('changing how shared modules connect waits for the owner, also without a ro
 	for (const change of changes) assert.equal(await stateOf(GAME, change), 'pending', JSON.stringify(change));
 	assert.equal(await stateOf(APPROVED, GRIP), 'success');
 	assert.equal(await stateOf({ ...APPROVED, ...PLAYABLE, ...KEPT }, GRIP), 'pending', 'the round is finished');
+});
+
+test('modules nobody could describe never count as unchanged', async () => {
+	await assert.rejects(judged({ 'js/a.css': 'a {}\n' }, { 'js/a.css': 'b {}\n' }));
 });
 
 test('order, comments and the value of a constant are no connections', async () => {

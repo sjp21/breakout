@@ -42,7 +42,7 @@ test('a design that leaves something open isn’t ready for the owner', async ()
 		['`js/hands.js`: hands have to hold on', '`js/hands.js`: '],
 		['`js/hands.js`: hands', '`js/../game.css`: hands'],
 		[`- \`${ROPES}/rules.js\`: the rules`, '- some rules'],
-		['test `ropes stay` in `test/', 'habit `ropes stay` in `test/'],
+		['test `ropes stay` in `test/ropes.test.mjs`', 'comment `ropes stay` in `js/hands.js`'],
 		['test `ropes stay` in `test/ropes.test.mjs`', 'test `ropes stay` in `js/ropes.js`'],
 		['test `ropes stay` in `test/ropes.test.mjs`', 'check `ropes stay` in `designs/ropes.md`'],
 		['## What the independent review found\n\nNothing.\n', ''],
@@ -92,7 +92,7 @@ test('a change that conflicts with main can’t pass', async () => {
 });
 
 test('npm run scrap makes a copy whose work can’t get in', async () => {
-	await withChange({ start: APPROVED, change: [] }, (repo) => {
+	await withChange({ start: APPROVED, change: [FASTER] }, (repo) => {
 		const sketch = join(repo, '..', 'scrap-ropes-test');
 		const git = (/** @type {string} */ folder, /** @type {string[]} */ ...args) =>
 			execFileSync('git', ['-C', folder, '-c', 'user.name=t', '-c', 'user.email=t@t', ...args], { stdio: 'pipe' });
@@ -104,6 +104,9 @@ test('npm run scrap makes a copy whose work can’t get in', async () => {
 		git(sketch, 'rm', '-q', 'SCRAP.md');
 		git(sketch, 'commit', '-q', '-m', 'x');
 		assert.equal(judge(repo, 'main', 'scrap/ropes-test').state, 'failure');
+		git(repo, 'checkout', '-q', 'change');
+		git(repo, 'merge', '-q', '--no-ff', '-m', 'x', 'scrap/ropes-test');
+		assert.equal(judge(repo, 'main', 'change').state, 'failure', 'merged into another branch');
 	});
 });
 
