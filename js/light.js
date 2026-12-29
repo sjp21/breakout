@@ -1,11 +1,10 @@
-// How the picture is lit and drawn: exposure, reflections, fog, the helmet lamp with its beam, and the finish on top.
 import * as THREE from 'three';
 import { EffectComposer } from '../vendor/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from '../vendor/jsm/postprocessing/OutputPass.js';
 import { RenderPass } from '../vendor/jsm/postprocessing/RenderPass.js';
 import { ShaderPass } from '../vendor/jsm/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from '../vendor/jsm/postprocessing/UnrealBloomPass.js';
-import { discard, vec } from './shape.js';
+import { discardButMaterials, vec } from './shape.js';
 /** @import { Prop } from './props.js' */
 /** @import { Triple } from './shape.js' */
 /** @import { Traveler } from './traveler.js' */
@@ -26,7 +25,7 @@ void main(){d=position.z/7.5;n=normalize(normalMatrix*normal);vec4 m=modelViewMa
 const BEAM_FRAGMENT = `varying float d;varying vec3 n,v;uniform vec3 c;
 void main(){float e=pow(abs(dot(normalize(n),normalize(v))),1.6);gl_FragColor=vec4(c,(1.-d)*(1.-d)*(1.-d)*smoothstep(0.,1.,e)*.07);}`;
 
-/** What shiny things reflect. @param {THREE.WebGLRenderer} renderer */
+/** @param {THREE.WebGLRenderer} renderer */
 function reflections(renderer) {
 	const scene = new THREE.Scene();
 	scene.background = new THREE.Color('#0c2a30');
@@ -44,7 +43,6 @@ function reflections(renderer) {
 	return new THREE.PMREMGenerator(renderer).fromScene(scene, 0.04).texture;
 }
 
-/** The light on the traveler's helmet, and its beam. */
 export class HelmetLamp {
 	/** @param {string} color */
 	constructor(color) {
@@ -74,7 +72,7 @@ export class HelmetLamp {
 		world.add(this.lamp, this.lamp.target, this.beam);
 	}
 
-	/** Shines where the traveler looks. @param {Traveler} traveler */
+	/** @param {Traveler} traveler */
 	follow({ lampAt, gaze, side }) {
 		this.lamp.position.copy(lampAt).add(vec(side === 'left' ? -0.4 : 0.4, 1.0, 1.6));
 		this.lamp.target.position.copy(gaze).multiplyScalar(0.45);
@@ -130,17 +128,17 @@ export class Light {
 		this.darken(0);
 	}
 
-	/** @param {number} width @param {number} height @param {number} ratio pixels drawn for each pixel of the page */
-	resize(width, height, ratio) {
-		this.renderer.setPixelRatio(ratio);
+	/** @param {number} width @param {number} height @param {number} pixelRatio */
+	resize(width, height, pixelRatio) {
+		this.renderer.setPixelRatio(pixelRatio);
 		this.renderer.setSize(width, height, false);
-		this.composer.setPixelRatio(ratio);
+		this.composer.setPixelRatio(pixelRatio);
 		this.composer.setSize(width, height);
 	}
 
-	/** @param {number} amount 1 is black */
-	darken(amount) {
-		this.finish.uniforms.dark.value = amount;
+	/** @param {number} share */
+	darken(share) {
+		this.finish.uniforms.dark.value = share;
 	}
 
 	/** @param {number} seconds @param {number} time */
@@ -149,7 +147,7 @@ export class Light {
 		this.composer.render(seconds);
 	}
 
-	/** A picture of the real model, for the tray. @param {Prop} prop */
+	/** @param {Prop} prop */
 	photograph(prop) {
 		const picture = this.#photos.get(prop) ?? this.#takePhoto(prop);
 		this.#photos.set(prop, picture);
@@ -182,7 +180,7 @@ export class Light {
 		const picture = renderer.domElement.toDataURL();
 		renderer.setPixelRatio(ratio);
 		renderer.setSize(before.x, before.y, false);
-		discard(o);
+		discardButMaterials(o);
 		return picture;
 	}
 }

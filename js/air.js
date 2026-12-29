@@ -1,29 +1,32 @@
-// Everything loose in the air: sparks, dust, water, steam and wind.
 import * as THREE from 'three';
-import { FLOOR, MIDDLE } from './places.js';
+import { FLOOR_Y, MIDDLE_Y } from './places.js';
 /** @import { Triple } from './shape.js' */
 
 /**
- * `size` goes from the first number to the second during its life.
- * @typedef {{ at: Triple, speed: Triple, color: Triple, life: number, gravity: number, drag: number, size: [number, number], alpha: number }} Particle
+ * @typedef {{ at: Triple, speed: Triple, color: Triple, life: number, gravity: number, drag: number, size: { from: number, to: number }, alpha: number }} Particle
  */
 /** @type {Omit<Particle, 'at'>} */
-const PLAIN = { speed: [0, 0, 0], color: [1, 1, 1], life: 1, gravity: 0, drag: 0.5, size: [0.06, 0.02], alpha: 1 };
+const PLAIN = {
+	speed: [0, 0, 0],
+	color: [1, 1, 1],
+	life: 1,
+	gravity: 0,
+	drag: 0.5,
+	size: { from: 0.06, to: 0.02 },
+	alpha: 1,
+};
 
-/** How deep a particle sinks into the uneven floor. */
-const RESTING = FLOOR - 0.05;
+const RESTING = FLOOR_Y - 0.05;
 
 const VERTEX = `attribute vec4 col;attribute float size;varying vec4 v;uniform float k;
 void main(){v=col;vec4 m=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*m;gl_PointSize=size*k/-m.z;}`;
 const FRAGMENT = `varying vec4 v;
 void main(){float d=length(gl_PointCoord-.5)*2.;float a=smoothstep(1.,0.,d);gl_FragColor=vec4(v.rgb,v.a*a*a);}`;
 
-/** Between -1 and 1. */
 const swing = () => Math.random() * 2 - 1;
-/** Between -a half and a half of the width. @param {number} width */
+/** @param {number} width */
 export const around = (width) => (Math.random() - 0.5) * width;
 
-/** A fixed number of particles, drawn in one go. The oldest makes room for the newest. */
 class Pool {
 	/** @param {number} count @param {THREE.Blending} blending */
 	constructor(count, blending) {
@@ -80,7 +83,7 @@ class Pool {
 			}
 			this.position.setXYZ(i, ...q.at);
 			this.color.setXYZW(i, ...q.color, q.alpha * Math.sin(Math.PI * Math.min(1, t * 0.85 + 0.15)));
-			this.size.setX(i, q.size[0] + (q.size[1] - q.size[0]) * t);
+			this.size.setX(i, q.size.from + (q.size.to - q.size.from) * t);
 			q.speed[1] -= q.gravity * seconds;
 			if (q.at[1] < RESTING && q.gravity > 0) {
 				q.at[1] = RESTING;
@@ -100,29 +103,28 @@ export class Air {
 		this.windy = false;
 	}
 
-	/** A new room, with the way out still shut. */
 	enter() {
 		this.windy = false;
 	}
 
-	/** How many pixels something one unit big and one unit away covers. @param {number} pixels */
-	resize(pixels) {
-		this.sparks.scale.value = this.dust.scale.value = pixels;
+	/** @param {number} pixelsPerUnit */
+	setScale(pixelsPerUnit) {
+		this.sparks.scale.value = this.dust.scale.value = pixelsPerUnit;
 	}
 
-	/** A soft cloud. @param {THREE.Vector3} p @param {number} count @param {Triple} [color] */
+	/** @param {THREE.Vector3} p @param {number} count @param {Triple} [color] */
 	puff(p, count, color = [0.75, 0.7, 0.8], push = 1) {
 		this.dust.burst(count, p, (swing) => ({
 			speed: [swing() * push, swing() * push * 0.6 + 0.3, swing() * push + 0.4],
 			life: 0.9 + Math.random() * 0.6,
-			size: [0.1, 0.5],
+			size: { from: 0.1, to: 0.5 },
 			alpha: 0.32,
 			color,
 			drag: 2,
 		}));
 	}
 
-	/** A bit of stone that cracks off and drops: small, dark and quick, so it never reads as a bubble. @param {THREE.Vector3} p */
+	/** @param {THREE.Vector3} p */
 	grit(p, push = 0.2) {
 		const shade = 0.5 + Math.random() * 0.4;
 		this.dust.emit({
@@ -131,7 +133,7 @@ export class Air {
 			gravity: 6,
 			drag: 0.1,
 			life: 0.7 + Math.random() * 0.5,
-			size: [0.03 + Math.random() * 0.025, 0.025],
+			size: { from: 0.03 + Math.random() * 0.025, to: 0.025 },
 			alpha: 0.9,
 			color: [0.62 * shade, 0.56 * shade, 0.46 * shade],
 		});
@@ -150,7 +152,7 @@ export class Air {
 			at: [around(9), around(5), Math.random() * 6],
 			speed: [around(0.15), 0.04, 0.08],
 			life: 6,
-			size: [0.022, 0.022],
+			size: { from: 0.022, to: 0.022 },
 			alpha: 0.55,
 			color: [1, 0.9, 0.75],
 			drag: 0,
@@ -161,10 +163,10 @@ export class Air {
 		const angle = Math.random() * 6.283;
 		const r = Math.random() * 1.9;
 		this.dust.emit({
-			at: [Math.cos(angle) * r, Math.sin(angle) * r + MIDDLE, -0.5],
+			at: [Math.cos(angle) * r, Math.sin(angle) * r + MIDDLE_Y, -0.5],
 			speed: [Math.cos(angle) * 0.5, Math.sin(angle) * 0.5, 3 + Math.random() * 2],
 			life: 1.1,
-			size: [0.02, 0.03],
+			size: { from: 0.02, to: 0.03 },
 			alpha: 0.4,
 			color: [0.6, 0.7, 0.66],
 			drag: 0.6,

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { layouts } from '../play.mjs';
 import { open } from './page.mjs';
-/** @import { Kinds, RoomName } from '../../js/rooms/rooms.js' */
+/** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
 
 // About a tenth above what the rooms cost on 2026-12-28. Raising a limit is a decision, not a fix.
 const LIMITS = { calls: 200, triangles: 280_000, programs: 38, kilobytes: 930 };

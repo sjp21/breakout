@@ -1,4 +1,3 @@
-// How the clot behaves, as pure logic: no graphics, no clock, no dice except in start(). Contains solutions.
 import { namesIn, pick } from '../../lists.js';
 import { capitalized, cleared, covered, oneLess, referee, tell } from '../../turn.js';
 import { veins, words } from './words.js';
@@ -15,8 +14,8 @@ import { veins, words } from './words.js';
 export const VEINS = namesIn(veins);
 export const SPOTS = namesIn(words.spots);
 
-/** Every way to share out the jobs, grouped by the job of the right vein. @type {readonly (readonly Jobs[])[]} */
-const DEALS = [
+/** @type {readonly (readonly Jobs[])[]} */
+const DEALS_BY_JOB_OF_RIGHT_VEIN = [
 	[
 		{ supply: 'vr', drain: 'vc', flutter: 'vl' },
 		{ supply: 'vr', drain: 'vl', flutter: 'vc' },
@@ -43,7 +42,7 @@ export function job({ jobs }, vein) {
 	return vein === jobs.drain ? 'drain' : 'flutter';
 }
 
-/** Fluid still flows into the clot. @param {Clot} now @returns {now is Fed} */
+/** @param {Clot} now @returns {now is Fed} */
 export const fed = (now) => now.supply.is === 'open';
 
 /** @param {Clot} now @param {Place} place */
@@ -58,7 +57,7 @@ export function on(now, place) {
 /** @param {Clot} now @param {Place} place */
 export const frozen = (now, place) => partAt(now, place).is === 'frozen';
 
-/** Puts a thing on a place, or clears it away. A lump doesn't stick to ice, and moss leaves no room. @param {Clot} now @param {Place} place @param {Placed} thing @returns {Clot} */
+/** @param {Clot} now @param {Place} place @param {Placed} thing @returns {Clot} */
 function lay(now, place, thing) {
 	const part = place === 'clot' ? place : job(now, place);
 	if (part === 'drain') return { ...now, drain: { is: 'open', on: thing } };
@@ -70,8 +69,6 @@ function lay(now, place, thing) {
 		? { ...now, clot: { ...now.clot, on: thing } }
 		: { ...now, supply: { is: 'frozen', on: thing } };
 }
-
-// Each item, on the clot or a vein
 
 /** @param {Clot} now @param {keyof typeof THINGS} thing @returns {Caused} */
 function noRoom(now, thing) {
@@ -243,9 +240,7 @@ function hitClay(now, place) {
 /** @type {{ readonly [I in Item]: (now: Clot, place: Place) => Caused }} */
 const USE = { lump: useLump, clay: useClay, moss: useMoss, torch: useTorch, wrench: useWrench };
 
-// Each item, on the scrap
-
-/** What sits on the scrap. @param {Pick<Clot, 'scrap'>} now */
+/** @param {Pick<Clot, 'scrap'>} now */
 export function onScrap({ scrap }) {
 	if (scrap === 'drunk') return 'moss';
 	return scrap === 'lump' || scrap === 'clay' ? scrap : 'nothing';
@@ -303,7 +298,7 @@ const TEST = {
 	wrench: hitScrap,
 };
 
-/** What an item really touches: whatever already sits on the spot, then the spot itself. @param {Clot} now @param {Item} item @param {Spot} spot */
+/** @param {Clot} now @param {Item} item @param {Spot} spot */
 function target(now, item, spot) {
 	const name = nameOf(spot);
 	if (spot === 'scrap') {
@@ -315,9 +310,7 @@ function target(now, item, spot) {
 	return spot !== 'scrap' && frozen(now, spot) ? name.replace('the ', 'the frozen ') : name;
 }
 
-// The rules
-
-/** What sits here that can come off again. @param {Clot} now @param {Spot} spot */
+/** @param {Clot} now @param {Spot} spot */
 function takeBack(now, spot) {
 	if (spot === 'scrap') return null;
 	const here = on(now, spot);
@@ -396,7 +389,7 @@ const act = referee(
 /** @type {Rules<ClotKind>} */
 export const rules = {
 	start: (random) => ({
-		jobs: pick(pick(DEALS, random), random),
+		jobs: pick(pick(DEALS_BY_JOB_OF_RIGHT_VEIN, random), random),
 		supply: { is: 'open', on: 'nothing' },
 		drain: { is: 'open', on: 'nothing' },
 		flutter: { is: 'open', on: 'nothing' },

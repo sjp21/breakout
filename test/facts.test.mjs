@@ -2,18 +2,17 @@ import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
 import { namesIn } from '../js/lists.js';
-import { heated, loose, soaked, tied } from '../js/rooms/cell/rules.js';
-import { VEINS, fed, frozen, job, on } from '../js/rooms/clot/rules.js';
-import { after, eachMove, games, layouts, place, play, seeded, someLayouts } from './play.mjs';
+import { heated, loose, soaked, tied } from '../js/rooms.SPOILERS/cell/rules.js';
+import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
+import { after, playEveryMove, games, layouts, place, play, seeded, someLayouts } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
-/** @import { Cell } from '../js/rooms/cell/cell.ts' */
-/** @import { Clot } from '../js/rooms/clot/clot.ts' */
+/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
 /** @typedef {[moves: string, facts: { readonly [fact: string]: unknown }]} Row */
 
-// How to read each fact of the table in a situation.
 /** @type {Record<string, (now: Cell, spot: string) => unknown>} */
 const IN_CELL = {
 	ring: (now) => tied(now).ring,
@@ -77,10 +76,10 @@ test('each vein has one job, and each job one vein, in every layout', () => {
 });
 
 test('no move changes the situation it starts from, in any layout', () => {
-	/** Plays on frozen situations, where any change throws. @template {AnyKind} K @param {Playable<K>} game @param {readonly K['now'][]} starts */
+	/** @template {AnyKind} K @param {Playable<K>} game @param {readonly K['now'][]} starts */
 	const playAll = (game, starts) => {
 		for (const start of starts) {
-			for (const { before } of eachMove(game, start)) assert(Object.isFrozen(before));
+			for (const { before } of playEveryMove(game, start)) assert(Object.isFrozen(before));
 		}
 	};
 	playAll(games.cell, someLayouts.cell);

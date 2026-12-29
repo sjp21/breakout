@@ -1,8 +1,7 @@
-// How the cell looks and moves.
 import { sound } from '../../sound.js';
 import { vec } from '../../shape.js';
 import { recordOf } from '../../lists.js';
-import { ABOVE_BENCH, FLOOR } from '../../places.js';
+import { ABOVE_BENCH, FLOOR_Y } from '../../places.js';
 import { Door } from './door.js';
 import { FLASK_MOUTH } from './props.js';
 import { LoosePiece, PIECE_TOP } from './piece.js';
@@ -11,7 +10,7 @@ import { ROOTS, taut } from './rules.js';
 /** @import { Setting } from '../../cave.js' */
 /** @import { Hands } from '../../hands.js' */
 /** @import { Scene } from '../../room.ts' */
-/** @import { Set } from '../../stage.js' */
+/** @import { StageSet } from '../../stage.js' */
 /** @import { Cell, CellKind } from './cell.ts' */
 /** @import { Cut } from './roots.js' */
 
@@ -26,11 +25,11 @@ export const setting = {
 	rim: { color: '#4a5a55', glow: 0.12 },
 	seed: 0,
 	traveler: 'left',
-	keepClear: [HOOK.x],
-	fill: { traveler: -2.2, wall: -4.8 },
+	noStoneAbove: [HOOK.x],
+	fillLight: { traveler: -2.2, wall: -4.8 },
 };
 
-/** @param {Set} set @param {Cell} start @returns {Scene<CellKind>} */
+/** @param {StageSet} set @param {Cell} start @returns {Scene<CellKind>} */
 export function build(set, start) {
 	const { motion, air, view } = set;
 	const door = new Door(set, start);
@@ -48,7 +47,7 @@ export function build(set, start) {
 	/** @param {Cell} now */
 	const next = (now) => show(now, 'moving');
 
-	/** The torch goes through a root. @param {CellHands} hands */
+	/** @param {CellHands} hands */
 	const cut = async (hands) => {
 		if (!ROOTS.includes(hands.spot)) throw Error('only a root can be cut');
 		const root = door.roots[hands.spot];
@@ -96,7 +95,7 @@ export function build(set, start) {
 	return {
 		show,
 		at,
-		aim(move) {
+		worksAt(move) {
 			if ('use' in move && move.use === 'water') {
 				if (move.on === 'sack') return rig.sackAt.add(vec(0, -0.05, 0.14));
 				if (move.on === 'chip') return PIECE_TOP.clone();
@@ -113,10 +112,10 @@ export function build(set, start) {
 			chipHit: knock,
 			scrape: (hands, now) =>
 				hands.knock(() => {
-					air.sparks.burst(16, hands.at, (swing) => ({
+					air.sparks.burst(16, hands.spotAt, (swing) => ({
 						speed: [swing() * 2, swing() * 2, 1.4],
 						life: 0.3,
-						size: [0.05, 0.01],
+						size: { from: 0.05, to: 0.01 },
 						color: [1, 0.8, 0.5],
 					}));
 					next(now);
@@ -150,7 +149,7 @@ export function build(set, start) {
 				hands.give(() => next(now));
 				await motion.wait(0.35);
 				hands.bang(0.3);
-				air.puff(vec(HOOK.x, FLOOR + 0.1, 1.6), 26);
+				air.puff(vec(HOOK.x, FLOOR_Y + 0.1, 1.6), 26);
 				await motion.wait(0.6);
 			},
 			paste: async (hands, now) => {
@@ -221,7 +220,7 @@ export function build(set, start) {
 			chipPut: async (hands, now) => {
 				sound('squish');
 				hands.give(() => next(now));
-				air.puff(hands.at, 4);
+				air.puff(hands.spotAt, 4);
 				await motion.wait(0.4);
 			},
 			chipHeal: async (hands, now) => {
@@ -238,7 +237,7 @@ export function build(set, start) {
 				else await hands.torch(0.9, piece.squeeze);
 				sound('snap');
 				hands.bang(0.12);
-				air.puff(hands.at, 18);
+				air.puff(hands.spotAt, 18);
 				hands.give(() => next(now));
 				await motion.wait(0.7);
 			},
@@ -266,13 +265,13 @@ export function build(set, start) {
 				door.crumble(120);
 				set.cave.beyond.intensity = 60;
 				air.windy = true;
-				const lowerSack = rig.letGo();
-				await door.fall((t) => lowerSack(Math.min(1, t * t * 2)));
+				rig.letGo();
+				await door.fall((t) => rig.lowerSack(Math.min(1, t * t * 2)));
 				hands.bang(0.7);
 				air.dust.burst(70, vec(0.4, -2, 2.2), (swing) => ({
 					speed: [swing() * 3, 0.5 + swing() * 0.5, swing() * 2],
 					life: 1.8,
-					size: [0.3, 1.2],
+					size: { from: 0.3, to: 1.2 },
 					alpha: 0.28,
 					color: [0.75, 0.68, 0.82],
 					drag: 1.8,

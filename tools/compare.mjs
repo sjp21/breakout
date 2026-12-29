@@ -12,11 +12,11 @@ import { layouts, place } from '../test/play.mjs';
 import { print } from './print.mjs';
 import { oldMoves, toNow } from './before-the-split.SPOILERS.mjs';
 /** @import { Page } from 'playwright' */
-/** @import { RoomName } from '../js/rooms/rooms.js' */
+/** @import { RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { OldCell, OldClot, OldRules } from './before-the-split.SPOILERS.mjs' */
 /** @typedef {{ page: Page, sent: Map<string, number>, errors: string[], close: () => Promise<void> }} Opened */
 /** @typedef {{ room: RoomName, old: OldCell | OldClot, now: object, item: string, spot: string }} Example */
-/** Each version of the game takes situations in its own shape. @typedef {(room: RoomName, now: object) => void} Begin */
+/** @typedef {(room: RoomName, now: object) => void} Begin */
 /** @typedef {ReturnType<typeof import('../test/page/picture.js').things>} Things */
 
 const ref = process.argv[2];
@@ -37,7 +37,6 @@ const report = (what, count, total) => {
 const oldRules = await import(pathToFileURL(join(old, 'js/rules.js')).href);
 const starts = oldMoves(oldRules);
 
-// Opens a version of the game, so that both can be driven the same way.
 /** @param {string} root @param {boolean} isOld */
 async function openVersion(root, isOld) {
 	const game = await open({ root });
@@ -49,7 +48,6 @@ async function openVersion(root, isOld) {
 	return game;
 }
 
-// An early and a late example of each kind of move, watched from start to end four times a second.
 /** @returns {Example[]} */
 function examples() {
 	const kinds = /** @type {Map<string, Example>} */ (new Map()),
@@ -107,7 +105,6 @@ const PHOTOS = [
 	['clot', ['clay>scrap', 'lump>FLUTTER']],
 	['clot', ['moss>DRAIN']],
 ];
-/** The situation on each photo, in the shape of both versions. */
 const posed = PHOTOS.map(([room, moves]) => {
 	/** @type {OldCell | OldClot} */ let old = starts[room][0].start;
 	const { act } = /** @type {{ act(state: object, item: string, spot: string): { state: OldCell | OldClot } }} */ (
@@ -175,10 +172,10 @@ const speed = async ({ page, sent }, rooms) => ({
 		return r;
 	}, rooms)),
 });
-/** The same thing in the shape of the old version. @template {{ old: object }} T @param {T} example */
+/** @template {{ old: object }} T @param {T} example */
 const inOldShape = (example) => ({ ...example, now: example.old });
 
-/** Runs one job after another on each page. @template T @param {Opened[]} games @param {(page: Page, nth: number) => Promise<T>} job */
+/** @template T @param {Opened[]} games @param {(page: Page, nth: number) => Promise<T>} job */
 const onEach = (games, job) => Promise.all(games.map((game, i) => job(game.page, i)));
 
 try {

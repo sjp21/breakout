@@ -1,6 +1,3 @@
-// Finds copied code, also when every name, number and string in the copy was changed.
-// It compares syntax trees, so line breaks and comments don't matter. The .ts files hold only types, and are not read.
-// Run: node tools/copies.mjs
 import { globSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -12,17 +9,11 @@ import * as acorn from 'acorn';
 /** @typedef {{ file: string, node: acorn.Node, shape: number, nodes: number, steps: number }} Piece */
 /** @typedef {{ pieces: Piece[], at: number }} Place */
 
-/**
- * The size from which a copy counts. Every node of the syntax tree weighs 1.
- * In a renamed copy a step (a call, a choice, a sum) weighs 1 more, and a form that repeats counts once.
- * On this code smaller limits start to report lines that only look alike.
- */
-const LIMITS = { exact: 24, renamed: 40 };
+const SMALLEST_COPY = { exact: 24, renamed: 40 };
 
 const NAMES = ['Identifier', 'PrivateIdentifier'];
 const VALUES = ['Literal', 'TemplateElement'];
-/** What takes no step. Two lists of facts can have the same form without being copies, so a renamed copy needs a step. */
-const FACTS =
+const NODES_WITHOUT_STEPS =
 	/^(Identifier|PrivateIdentifier|ThisExpression|Literal|Template.+|Array.+|Object.+|Property|SpreadElement|RestElement|BlockStatement|ExpressionStatement|VariableDeclaration)$/;
 const FUNCTIONS = /^(Arrow)?Function(Declaration|Expression)$/;
 const IMPORTS = /^Import(Declaration|.*Specifier)$/;
@@ -33,7 +24,7 @@ const isNode = (value) => typeof value === 'object' && value !== null && 'type' 
 /** @param {unknown} value @returns {acorn.Node[]} */
 const nodesIn = (value) => (Array.isArray(value) ? value : [value]).filter(isNode);
 
-/** What a name, a number or a string is compared as. A minus belongs to its number. @param {acorn.Node} node */
+/** @param {acorn.Node} node */
 function leafKind(node) {
 	if (NAMES.includes(node.type)) return 'name';
 	const isSigned =
@@ -50,7 +41,7 @@ function weigh(pieces, how) {
 	return { nodes, steps, size: how === 'exact' ? nodes : steps && nodes + steps };
 }
 
-/** Every list of statements, arguments and so on. Two pieces have the same shape when one could be a copy of the other. @param {Record<string, string>} sources @param {How} how */
+/** @param {Record<string, string>} sources @param {How} how */
 function listsIn(sources, how) {
 	/** @type {Map<string, number>} */
 	const shapes = new Map();
@@ -64,7 +55,7 @@ function listsIn(sources, how) {
 			const type = isFunction ? 'Function' : node.type;
 			let text = how === 'exact' && kind ? source.slice(node.start, node.end) : (kind ?? type);
 			let nodes = 1;
-			let steps = FACTS.test(node.type) ? 0 : 1;
+			let steps = NODES_WITHOUT_STEPS.test(node.type) ? 0 : 1;
 			for (const [key, value] of kind ? [] : Object.entries(node)) {
 				const inside = nodesIn(value).map(read);
 				if (inside.length) lists.push(inside);
@@ -84,7 +75,7 @@ function listsIn(sources, how) {
 	return lists;
 }
 
-/** How many pieces are the same from two places on. @param {Place} a @param {Place} b */
+/** @param {Place} a @param {Place} b */
 function sameFrom(a, b) {
 	const most = a.pieces === b.pieces ? b.at - a.at : a.pieces.length - a.at;
 	let count = 0;
@@ -97,7 +88,7 @@ function repeatsIn(sources, how) {
 	/** @type {Map<number, Place[]>} */
 	const places = new Map();
 	for (const pieces of listsIn(sources, how)) {
-		if (weigh(pieces, how).size < LIMITS[how]) continue;
+		if (weigh(pieces, how).size < SMALLEST_COPY[how]) continue;
 		for (const [at, { shape, nodes }] of pieces.entries()) {
 			if (!nodes) continue;
 			const same = places.get(shape) ?? [];
@@ -119,7 +110,7 @@ function repeatsIn(sources, how) {
 				const count = sameFrom(a, b);
 				const run = a.pieces.slice(a.at, a.at + count);
 				const { size } = weigh(run, how);
-				if (size < LIMITS[how]) continue;
+				if (size < SMALLEST_COPY[how]) continue;
 				copies.push({ how, size, parts: [partOf(run), partOf(b.pieces.slice(b.at, b.at + count))] });
 			}
 		}
@@ -130,7 +121,7 @@ function repeatsIn(sources, how) {
 /** @param {Part} part @param {Part} whole */
 const isIn = (part, whole) => part.file === whole.file && part.from >= whole.from && part.to <= whole.to;
 
-/** All copies, without the smaller ones inside a larger one. @param {Record<string, string>} sources the text of each file */
+/** @param {Record<string, string>} sources */
 export function copiesIn(sources) {
 	/** @type {Copy[]} */
 	const largest = [];

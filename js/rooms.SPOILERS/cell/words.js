@@ -1,4 +1,3 @@
-// Every fixed text of the cell. What a move does is told in rules.js.
 /** @import { Words } from '../../room.ts' */
 /** @import { CellKind } from './cell.ts' */
 

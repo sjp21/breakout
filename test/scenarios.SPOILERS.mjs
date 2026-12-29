@@ -1,7 +1,6 @@
 // SPOILERS. What each move does, one row per fact: [moves, what is true afterwards].
-// A row that doesn't mention an ending also says that the room isn't finished yet.
-/** @import { CellKind, Piece, Rig, RootCondition } from '../js/rooms/cell/cell.ts' */
-/** @import { ClotKind, Placed, Scrap } from '../js/rooms/clot/clot.ts' */
+/** @import { CellKind, Piece, Rig, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { ClotKind, Placed, Scrap } from '../js/rooms.SPOILERS/clot/clot.ts' */
 
 /**
  * @typedef {{ ring: boolean, hook: boolean, cleat: boolean, sack: Rig['sack'], wet: boolean, hot: boolean, loose: boolean,
@@ -21,7 +20,6 @@ const COLD = 'lump>SUPPLY torch>SUPPLY',
 /** @type {{ readonly cell: Table<CellFacts, CellKind['ending']>, readonly clot: Table<ClotFacts, ClotKind['ending']> }} */
 export const scenarios = {
 	cell: [
-		// thread
 		['thread>ring', { ring: true }],
 		['thread>ring thread>ring', { ring: false }],
 		['thread>hook', { hook: true, ring: false }],
@@ -36,23 +34,19 @@ export const scenarios = {
 		[`${PULL} thread>cleat`, { sack: 'hanging wet', cleat: false }],
 		[`${PULL} thread>ring`, { sack: 'floor', hook: false, ring: false, cleat: false, hot: false }],
 		[`${HANG} thread>ring`, { sack: 'hanging dry', hook: true, ring: false }],
-		// sack
 		[HANG, { sack: 'hanging dry', wet: false }],
 		['thread>ring thread>hook sack>thread', { sack: 'hanging dry' }],
 		[`${TIED} sack>thread`, { sack: 'tray' }],
 		['thread>ring thread>hook thread>cleat sack>thread', { sack: 'tray' }],
 		['thread>hook sack>hook', { sack: 'tray' }],
-		// water
 		[PULL, { sack: 'hanging wet', wet: true, hot: false, water: 1 }],
 		[`${PULL} water>sack`, { wet: true, water: 0 }],
 		['water>ring', { water: 1 }],
 		['thread>hook sack>end water>sack', { sack: 'floor', hook: false, wet: true }],
 		['thread>ring thread>hook sack>end thread>ring water>sack torch>sack', { sack: 'tray', wet: false }],
-		// paste
 		['paste>HOLDING', { 'root.HOLDING': 'coated', paste: 1 }],
 		['paste>HOLDING paste>HOLDING', { paste: 1 }],
 		['paste>ring', { paste: 2 }],
-		// torch
 		['torch>HOLDING', { loose: false, 'root.HOLDING': 'whole' }],
 		['torch>OTHER', { loose: false, 'root.OTHER': 'whole' }],
 		['torch>ring', { ring: false }],
@@ -64,7 +58,6 @@ export const scenarios = {
 		[`${PULL} torch>thread`, { hot: true }],
 		[`${PULL} torch>sack`, { wet: false, sack: 'hanging dry', ring: true }],
 		[`${HANG} torch>sack`, { wet: false, sack: 'hanging dry' }],
-		// wrench
 		['wrench>ring', { loose: false }],
 		['wrench>HOLDING', { loose: false }],
 		['wrench>hook', { hook: false }],
@@ -72,7 +65,6 @@ export const scenarios = {
 		['thread>ring thread>hook wrench>thread', { hot: false }],
 		[`${LOOSE} wrench>ring`, { loose: true }],
 		[`${LOOSE} ${TIED} wrench>thread`, { loose: true }],
-		// the way out, and near misses
 		[`${PULL} torch>HOLDING`, { ending: 'plug' }],
 		[`${PULL} torch>OTHER`, {}],
 		[`${HANG} torch>HOLDING`, {}],
@@ -83,7 +75,6 @@ export const scenarios = {
 		[`${TIED} torch>thread thread>cleat torch>HOLDING`, {}],
 		[`${LOOSE} ${PULL}`, { ending: 'plug' }],
 		[`${LOOSE} ${TIED} torch>thread`, { ending: 'plug' }],
-		// the loose piece of root
 		['torch>chip', { piece: 'bare' }],
 		['paste>chip', { piece: 'paste', paste: 2 }],
 		['thread>chip', { piece: 'thread' }],
@@ -107,7 +98,6 @@ export const scenarios = {
 		['paste>chip torch>chip thread>chip', { piece: 'thread' }],
 	],
 	clot: [
-		// black lumps
 		['lump>SUPPLY', { lump: 1, 'on.SUPPLY': 'lump', fed: true }],
 		['lump>SUPPLY lump>SUPPLY', { lump: 1 }],
 		[`${COLD} lump>SUPPLY`, { lump: 1, 'on.SUPPLY': 'nothing' }],
@@ -119,7 +109,6 @@ export const scenarios = {
 		[ICE, { frozen: true, lump: 0 }],
 		['moss>SUPPLY lump>clot torch>clot', { frozen: true }],
 		['moss>SUPPLY lump>clot torch>clot lump>clot', { frozen: true, lump: 1 }],
-		// moss
 		['moss>SUPPLY', { fed: false, moss: 0, 'on.SUPPLY': 'moss' }],
 		['moss>DRAIN', { fed: true, moss: 0, 'on.DRAIN': 'moss' }],
 		['moss>FLUTTER', { fed: true, moss: 0 }],
@@ -128,7 +117,6 @@ export const scenarios = {
 		[`${COLD} moss>DRAIN`, { moss: 0, fed: false }],
 		[`${ICE} moss>clot`, { moss: 1, frozen: true }],
 		['moss>SUPPLY lump>SUPPLY', { lump: 2 }],
-		// red clay
 		['clay>DRAIN', { clay: 0, 'on.DRAIN': 'clay' }],
 		['clay>DRAIN lump>DRAIN', { lump: 2 }],
 		['clay>DRAIN moss>DRAIN', { moss: 1 }],
@@ -136,7 +124,6 @@ export const scenarios = {
 		['clay>DRAIN wrench>DRAIN', { clay: 0, 'on.DRAIN': 'nothing' }],
 		['clay>clot wrench>clot', { clay: 0, 'on.clot': 'nothing' }],
 		[`${COLD} clay>SUPPLY wrench>SUPPLY`, { frozenVein: 'SUPPLY', fed: false, 'on.SUPPLY': 'nothing' }],
-		// torch and wrench
 		['torch>clot', { frozen: false }],
 		['torch>SUPPLY', { fed: true }],
 		[`${COLD} torch>SUPPLY`, { fed: true, frozenVein: 'none' }],
@@ -151,12 +138,10 @@ export const scenarios = {
 		['wrench>DRAIN', { cracked: false }],
 		[`${COLD} wrench>SUPPLY`, { frozenVein: 'SUPPLY' }],
 		['lump>DRAIN wrench>DRAIN', { 'on.DRAIN': 'lump' }],
-		// the way through, and near misses
 		[`${COLD} moss>clot`, { ending: 'shrivel' }],
 		[`${ICE} clay>clot wrench>clot`, { ending: 'shatter' }],
 		[`${ICE} clay>clot torch>clot wrench>clot`, { clay: 0 }],
 		[`${ICE} clay>DRAIN wrench>DRAIN`, { clay: 0 }],
-		// the scrap
 		['lump>scrap', { scrap: 'lump', lump: 2 }],
 		['lump>scrap torch>scrap', { scrap: 'frozen' }],
 		['lump>scrap torch>scrap wrench>scrap', { scrap: 'cracked' }],

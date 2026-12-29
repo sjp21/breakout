@@ -1,4 +1,3 @@
-// How the cell behaves, as pure logic: no graphics, no clock, no dice except in start(). Contains solutions.
 import { namesIn, pick } from '../../lists.js';
 import { capitalized, cleared, covered, oneLess, referee, tell } from '../../turn.js';
 import { words } from './words.js';
@@ -21,44 +20,44 @@ const SACK_FELL = { sack: 'floor', ring: false, hook: false, cleat: false, hot: 
 /** @param {Spot} spot */
 const nameOf = (spot) => words.spots[spot].name;
 
-/** What the thread is tied to. @param {Cell} now */
+/** @param {Cell} now */
 export function tied({ rig }) {
 	if (rig.sack === 'hanging wet') return { ring: true, hook: true, cleat: false };
 	if (rig.sack === 'hanging dry') return { ring: rig.ring, hook: true, cleat: false };
 	return { ring: rig.ring, hook: rig.hook, cleat: rig.cleat };
 }
 
-/** The sack is full of water. @param {Cell} now */
+/** @param {Cell} now */
 export const soaked = ({ rig }) => rig.sack === 'hanging wet' || rig.sack === 'floor';
 
-/** The thread is hot, so it pulls until the next move. @param {Cell} now */
+/** @param {Cell} now */
 export const heated = ({ rig }) => rig.sack !== 'hanging dry' && rig.hot;
 
-/** A weight pulls on the door, with nobody touching anything. @param {Cell} now */
+/** @param {Cell} now */
 export const pulling = ({ rig }) => rig.sack === 'hanging wet';
 
-/** Nothing holds the door any more. @param {Cell} now */
+/** @param {Cell} now */
 export const loose = ({ holding, roots }) => roots[holding] === 'cut';
 
-/** Something pulls on the door. @param {Cell} now */
+/** @param {Cell} now */
 export const strained = (now) => heated(now) || pulling(now);
 
-/** The root that holds the door is stretched tight. The other four stay slack. @param {Cell} now */
+/** @param {Cell} now */
 export const taut = (now) => strained(now) && !loose(now);
 
 /** @param {Cell} now */
 const pasteLeft = ({ roots }) => DABS - ROOTS.filter((root) => roots[root] !== 'whole').length;
 
-/** The free end of the thread hangs from the hook. @param {Cell} now */
+/** @param {Cell} now */
 function endHangs(now) {
 	const { hook, cleat } = tied(now);
 	return now.rig.sack === 'tray' && hook && !cleat;
 }
 
-/** The thread with its heat gone. @param {Frozen<Rig>} rig @returns {Frozen<Rig>} */
+/** @param {Frozen<Rig>} rig @returns {Frozen<Rig>} */
 const cooled = (rig) => (rig.sack === 'hanging dry' ? rig : { ...rig, hot: false });
 
-/** The thread shrunk tight, or null when an end is free. @param {Frozen<Rig>} rig @returns {Frozen<Rig> | null} */
+/** @param {Frozen<Rig>} rig @returns {Frozen<Rig> | null} */
 function shrunk(rig) {
 	if (rig.sack === 'hanging wet') return { ...rig, hot: true };
 	if (rig.sack === 'hanging dry' || !rig.ring || !rig.cleat) return null;
@@ -68,16 +67,11 @@ function shrunk(rig) {
 /** @param {Cell} now @param {Root} root @param {RootCondition} condition @returns {Cell} */
 const withRoot = (now, root, condition) => ({ ...now, roots: { ...now.roots, [root]: condition } });
 
-/**
- * The thread tied differently. A dry sack comes off it, and goes back into the tray.
- * @param {Cell} now @param {Partial<ReturnType<typeof tied>>} change @returns {Cell}
- */
+/** @param {Cell} now @param {Partial<ReturnType<typeof tied>>} change @returns {Cell} */
 function retied(now, change) {
 	const sack = now.rig.sack === 'floor' ? 'floor' : 'tray';
 	return { ...now, rig: { sack, ...tied(now), ...change, hot: false } };
 }
-
-// Each item, on the real door
 
 /** @param {Cell} now @returns {Caused} */
 function tieRing(now) {
@@ -247,7 +241,7 @@ function useTorch(now, spot, pulled) {
 	return { event: 'scorch', now, effect: 'It glows for a moment, then cools. No harm done.' };
 }
 
-/** Pulls hard on the door for a moment. @param {Cell} now @param {string} whenLoose @param {(root: string) => string} whenHeld @returns {Caused} */
+/** @param {Cell} now @param {string} whenLoose @param {(root: string) => string} whenHeld @returns {Caused} */
 const heave = (now, whenLoose, whenHeld) =>
 	loose(now)
 		? { event: 'strain', now, effect: whenLoose }
@@ -292,10 +286,7 @@ const USE = {
 	wrench: useWrench,
 };
 
-// Each item, on the loose piece of root
-
 const FRESH = 'You pick up a fresh piece. ';
-/** What can sit on the piece and come off again. */
 const ON_PIECE = { paste: 'the grey paste', thread: 'the thread', pebble: 'the pebble' };
 
 /** @param {Piece} piece */
@@ -319,7 +310,7 @@ function torchPiece(now) {
 	return { event: 'chipHeal', now: { ...now, piece: 'bare' }, effect: (piece === 'crushed' ? FRESH : '') + effect };
 }
 
-/** A piece the player can go on with, and what they are told if it's a new one. @param {Cell} now */
+/** @param {Cell} now */
 function wholePiece(now) {
 	const broken = now.piece === 'crushed' || now.piece === 'cut open';
 	/** @type {Cell} */
@@ -363,7 +354,7 @@ const TEST = {
 	wrench: hitPiece,
 };
 
-/** What an item really touches: whatever already sits on the spot, then the spot itself. @param {Cell} now @param {Item} item @param {Spot} spot */
+/** @param {Cell} now @param {Item} item @param {Spot} spot */
 function target({ piece }, item, spot) {
 	const place = nameOf(spot);
 	const touches = item === 'torch' || item === 'wrench' || item === 'water';
@@ -371,8 +362,6 @@ function target({ piece }, item, spot) {
 	if (piece === 'cut open') return 'the cut piece of root';
 	return covered(cover(piece), place);
 }
-
-// The rules
 
 /** @param {Cell} now @returns {readonly Spot[]} */
 function spots(now) {
@@ -444,8 +433,8 @@ function hint(now) {
 	];
 }
 
-/** The thread cools a move after it was heated. @param {Cell} now @returns {Cell} */
-const later = (now) => ({ ...now, rig: cooled(now.rig) });
+/** @param {Cell} now @returns {Cell} */
+const afterThreadCools = (now) => ({ ...now, rig: cooled(now.rig) });
 
 /** @type {Rules<CellKind>['act']} */
 const act = referee(
@@ -453,11 +442,18 @@ const act = referee(
 	{
 		use(now, { use, on }) {
 			const tried = `${words.items[use].name} on ${target(now, use, on)}`;
-			return tell(tried, on === 'chip' ? TEST[use](later(now)) : USE[use](later(now), on, strained(now)));
+			return tell(
+				tried,
+				on === 'chip' ? TEST[use](afterThreadCools(now)) : USE[use](afterThreadCools(now), on, strained(now)),
+			);
 		},
 		take(now) {
 			const effect = 'The sack is off the thread again.';
-			return tell('You take back the chalky pebbles', { event: 'take', now: retied(later(now), {}), effect });
+			return tell('You take back the chalky pebbles', {
+				event: 'take',
+				now: retied(afterThreadCools(now), {}),
+				effect,
+			});
 		},
 	},
 );

@@ -1,14 +1,13 @@
-// The slab that fills the doorway, with its iron bar and the roots that hold it.
 import * as THREE from 'three';
 import { breath } from '../../cave.js';
 import { recordOf } from '../../lists.js';
-import { MIDDLE } from '../../places.js';
+import { MIDDLE_Y } from '../../places.js';
 import { relief } from '../../rock.js';
 import { clamp, ease, fbm, mesh, noise, reshape, rough, vec } from '../../shape.js';
 import { RootModel } from './roots.js';
 import { ROOTS, heated, loose, pulling, taut } from './rules.js';
 /** @import { How } from '../../room.ts' */
-/** @import { Set } from '../../stage.js' */
+/** @import { StageSet } from '../../stage.js' */
 /** @import { Cell, Root } from './cell.ts' */
 
 /** @type {{ readonly [R in Root]: number }} */
@@ -26,9 +25,9 @@ const OUTLINE = [
 	[-1.95, -0.55],
 	[-1.93, 0.6],
 ];
-const REST = vec(0, MIDDLE, -0.75);
+const REST = vec(0, MIDDLE_Y, -0.75);
 
-/** How far a point lies inside the outline. @param {number} x @param {number} y */
+/** @param {number} x @param {number} y */
 const inside = (x, y) =>
 	Math.min(
 		...OUTLINE.map(([ax, ay], i) => {
@@ -38,7 +37,6 @@ const inside = (x, y) =>
 		}),
 	);
 
-/** The layered front of the slab. */
 function face() {
 	const geometry = new THREE.PlaneGeometry(4.2, 4.2, 150, 150);
 	const points = geometry.attributes.position;
@@ -74,7 +72,6 @@ function slab(stone) {
 	return mesh(new THREE.ExtrudeGeometry(outline, bevel).translate(0, 0, -0.4), stone);
 }
 
-/** A straight iron bar on two brackets. */
 function handle() {
 	const steel = new THREE.MeshStandardMaterial({ color: '#aebfc0', metalness: 0.6, roughness: 0.4 });
 	const bar = new THREE.Group();
@@ -100,7 +97,7 @@ export class Door {
 	#torn = 0;
 	#free = false;
 
-	/** @param {Set} set @param {Cell} now */
+	/** @param {StageSet} set @param {Cell} now */
 	constructor(set, now) {
 		this.#set = set;
 		const { world, motion } = set;
@@ -116,7 +113,7 @@ export class Door {
 			const model = new RootModel({ name, degrees: DEGREES[name], seed, condition: now.roots[name] }, motion);
 			const knob = mesh(rough(new THREE.CylinderGeometry(0.24, 0.32, 0.2, 7), 0.12, 4, seed), stone);
 			knob.rotation.x = 1.571;
-			knob.position.copy(model.along(1.22, 0.56)).sub(vec(0, MIDDLE, 0));
+			knob.position.copy(model.along(1.22, 0.56)).sub(vec(0, MIDDLE_Y, 0));
 			this.object.add(knob);
 			const socket = mesh(rough(new THREE.TorusGeometry(0.24, 0.11, 10, 24), 0.4, 4, seed), stone);
 			socket.position.copy(model.along(3, -0.35));
@@ -137,23 +134,20 @@ export class Door {
 		}
 	}
 
-	/** It hasn't been torn out of the wall. */
 	get standing() {
 		return !this.#free;
 	}
 
-	/** A point beside the bar, wherever the door is now. @param {THREE.Vector3} beside */
+	/** @param {THREE.Vector3} beside */
 	#atBar(beside) {
 		this.object.updateMatrixWorld();
 		return this.#bar.getWorldPosition(vec(0, 0, 0)).add(beside);
 	}
 
-	/** Where the hand grips the bar. */
 	get gripAt() {
 		return this.#atBar(vec(-0.1, 0, 0.08));
 	}
 
-	/** Where the thread is tied to the bar. */
 	get knotAt() {
 		return this.#atBar(vec(0.5, -0.06, 0.02));
 	}
@@ -168,7 +162,7 @@ export class Door {
 		this.#push.x += distance;
 	}
 
-	/** Someone pulls the door until the root that holds it goes tight. @param {Root} holding @param {Promise<void>} pull */
+	/** @param {Root} holding @param {Promise<void>} pull */
 	async test(holding, pull) {
 		const { tight } = this.roots[holding];
 		const [wasTight, wasPushed] = [tight.target, this.#push.target];
@@ -179,16 +173,15 @@ export class Door {
 		this.#push.target = wasPushed;
 	}
 
-	/** Grit cracks off around the edge of the door. */
 	crumble(count = 40) {
 		for (let i = 0; i < count; i++) {
 			const angle = Math.random() * 6.283;
 			const r = 1.95 + Math.random() * 0.15;
-			this.#set.air.grit(vec(Math.cos(angle) * r, Math.sin(angle) * r + MIDDLE, 0.05), 0.5);
+			this.#set.air.grit(vec(Math.cos(angle) * r, Math.sin(angle) * r + MIDDLE_Y, 0.05), 0.5);
 		}
 	}
 
-	/** Grit falls off one root. @param {Root} name @param {number} count */
+	/** @param {Root} name @param {number} count */
 	shed(name, count) {
 		const [from, to] = [this.roots[name].along(1.35, 0.3), this.roots[name].along(2.5, 0.2)];
 		for (let i = 0; i < count; i++) {
@@ -201,7 +194,6 @@ export class Door {
 		}
 	}
 
-	/** The cut ends are pulled apart. */
 	async tear() {
 		await this.#set.motion.tween(0.18, (t) => {
 			this.#torn = t;
@@ -209,7 +201,7 @@ export class Door {
 		for (const root of Object.values(this.roots)) for (const part of root.tornParts) this.object.attach(part);
 	}
 
-	/** The door tips out of the wall and falls over. @param {(t: number) => void} draw */
+	/** @param {(t: number) => void} draw */
 	async fall(draw) {
 		this.#free = true;
 		this.#push.hold();

@@ -1,14 +1,14 @@
 // Plays the real page the way a player does, through its buttons, and checks what the player sees.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
-import { ROOTS } from '../../js/rooms/cell/rules.js';
+import { ROOTS } from '../../js/rooms.SPOILERS/cell/rules.js';
 import { solve, winnable } from '../../js/solver.js';
 import { after as situationAfter, everyMove, games, layouts, play } from '../play.mjs';
 import { open } from './page.mjs';
 /** @import { Particle } from '../../js/air.js' */
-/** @import { Cell } from '../../js/rooms/cell/cell.ts' */
-/** @import { Clot } from '../../js/rooms/clot/clot.ts' */
-/** @import { RoomName } from '../../js/rooms/rooms.js' */
+/** @import { Cell } from '../../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot } from '../../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
 
 /** @type {Awaited<ReturnType<typeof open>>} */ let game;
 /** @type {import('playwright').Page} */ let page;
@@ -25,7 +25,7 @@ const press = (id) => page.evaluate((id) => tap(id), id);
 const situation = () => page.evaluate(() => window.game.now);
 /** @param {Cell | Clot} now @returns {RoomName} */
 const roomOf = (now) => ('holding' in now ? 'cell' : 'clot');
-/** Opens the game in this situation, with the computer closed. @param {Cell | Clot} now */
+/** @param {Cell | Clot} now */
 async function begin(now) {
 	await page.evaluate(({ room, now }) => window.game.begin(room, now), { room: roomOf(now), now });
 	if (await page.locator('#ship').isVisible()) await press('close');
@@ -43,7 +43,7 @@ const [cell] = layouts.cell,
 /** @param {Cell | Clot} now */
 const supplies = (now) =>
 	Object.entries(games[roomOf(now)].words.items).map(([item, { name, info }]) => ({ item, name, lines: [...info] }));
-/** What the player reads after one move in the cell, and the situation it leads to. @param {Cell} now @param {string} move */
+/** @param {Cell} now @param {string} move */
 function told(now, move) {
 	const result = play(games.cell, now, move);
 	assert('now' in result, 'the move ends the room');
@@ -66,7 +66,7 @@ async function brightness() {
 		return sum / (data.length / 4);
 	}, png);
 }
-/** The shortest way out. @param {RoomName} room @param {object} now */
+/** @param {RoomName} room @param {object} now */
 function shortest(room, now) {
 	const { best } =
 		room === 'cell' ? solve(games.cell, /** @type {Cell} */ (now)) : solve(games.clot, /** @type {Clot} */ (now));

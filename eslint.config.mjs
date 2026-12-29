@@ -85,9 +85,8 @@ const commentsOnly = {
 	},
 };
 
-// The modules in js/, from the bottom up: each uses only modules before it in its own part.
 /** @type {Record<string, string[]>} */
-const MODULES = {
+const MODULES_FROM_THE_BOTTOM_UP = {
 	lists: ['lists'],
 	rules: ['turn', 'solver', 'game'],
 	sound: ['sound'],
@@ -98,12 +97,16 @@ const MODULES = {
 	globals: ['globals'],
 };
 const LIBRARY = 'three.js';
-const ALL = [...Object.keys(MODULES), 'registry', 'room rules', 'room scene', 'room types', 'room door'];
+const ALL = [
+	...Object.keys(MODULES_FROM_THE_BOTTOM_UP),
+	'registry',
+	'room rules',
+	'room scene',
+	'room types',
+	'room door',
+];
 
-/**
- * What each part may import, what else it may name as a type, and what to do instead. `own` means only from the same room.
- * @typedef {{ uses: string[], names?: string[], own?: string[], instead: string }} Border
- */
+/** @typedef {{ uses: string[], names?: string[], ownRoom?: string[], instead: string }} Border */
 const RULES_ONLY =
 	'Rules know nothing of graphics, sound, the page or the browser. Return what happened, and let the scene or the page show it.';
 const NO_ROOM = 'Shared graphics know no room, rules or page. Let the caller pass in what this needs.';
@@ -114,7 +117,7 @@ const BORDERS = {
 	'room rules': {
 		uses: ['lists', 'rules'],
 		names: ['interface'],
-		own: ['room rules', 'room types'],
+		ownRoom: ['room rules', 'room types'],
 		instead: RULES_ONLY,
 	},
 	sound: { uses: [], instead: 'Sound stands alone. Let the caller pass in what this needs.' },
@@ -123,19 +126,19 @@ const BORDERS = {
 	'room scene': {
 		uses: ['lists', 'rules', 'graphics', 'sound', LIBRARY],
 		names: ['stage', 'interface'],
-		own: ['room rules', 'room scene', 'room types'],
+		ownRoom: ['room rules', 'room scene', 'room types'],
 		instead: 'A room uses only its own files and the shared modules. Move what two rooms need into a shared module.',
 	},
 	'room door': {
 		uses: [],
 		names: ['interface'],
-		own: ['room rules', 'room scene', 'room types'],
+		ownRoom: ['room rules', 'room scene', 'room types'],
 		instead: 'room.js only puts the files of its own room together.',
 	},
 	'room types': {
 		uses: [],
 		names: ['interface'],
-		own: ['room types'],
+		ownRoom: ['room types'],
 		instead: 'The types of a room build only on js/room.ts. Move what two rooms need there.',
 	},
 	registry: {
@@ -166,9 +169,9 @@ const BORDERS = {
 	},
 };
 
-/** Which part of the game a file belongs to. @param {string} file */
+/** @param {string} file */
 function partOf(file) {
-	const [, room, inside] = file.match(/^js\/rooms\/([^/]+)\/(.+)$/) ?? [];
+	const [, room, inside] = file.match(/^js\/rooms\.SPOILERS\/([^/]+)\/(.+)$/) ?? [];
 	if (room)
 		return {
 			room,
@@ -180,39 +183,41 @@ function partOf(file) {
 						? 'room types'
 						: 'room scene',
 		};
-	if (file === 'js/rooms/rooms.js') return { part: 'registry' };
+	if (file === 'js/rooms.SPOILERS/rooms.js') return { part: 'registry' };
 	if (!file.startsWith('js/'))
 		return { part: file.startsWith('vendor/') || /^three(\/|$)/.test(file) ? LIBRARY : 'outside' };
 	const name = file.replace(/^js\/|\.[jt]s$/g, '');
-	return { name, part: Object.keys(MODULES).find((part) => MODULES[part].includes(name)) };
+	return {
+		name,
+		part: Object.keys(MODULES_FROM_THE_BOTTOM_UP).find((part) => MODULES_FROM_THE_BOTTOM_UP[part].includes(name)),
+	};
 }
-// These get no globals of the browser.
 const ROOM_RULES = ['rules.js', 'words.js'];
 const RULES = [
-	...[...MODULES.lists, ...MODULES.rules].map((name) => `js/${name}.js`),
-	...ROOM_RULES.map((name) => `js/rooms/*/${name}`),
+	...[...MODULES_FROM_THE_BOTTOM_UP.lists, ...MODULES_FROM_THE_BOTTOM_UP.rules].map((name) => `js/${name}.js`),
+	...ROOM_RULES.map((name) => `js/rooms.SPOILERS/*/${name}`),
 ];
 
 /** @param {string} from @param {string} path */
 const target = (from, path) => (path.startsWith('.') ? posix.join(posix.dirname(from), path) : path.replace(/^\//, ''));
 
-/** Why this import may not be there, or null. @param {string} from @param {string} to @param {boolean} asType */
+/** @param {string} from @param {string} to @param {boolean} asType */
 function crossing(from, to, asType) {
 	const [here, there] = [partOf(from), partOf(to)];
 	if (!here.part || !there.part)
-		return `${here.part ? to : from} is in no part of the game. Add it to MODULES in eslint.config.mjs.`;
-	const { uses, names = [], own = [], instead } = BORDERS[here.part];
-	const allowed = here.room && here.room === there.room ? own : asType ? [...uses, ...names] : uses;
+		return `${here.part ? to : from} is in no part of the game. Add it to MODULES_FROM_THE_BOTTOM_UP in eslint.config.mjs.`;
+	const { uses, names = [], ownRoom = [], instead } = BORDERS[here.part];
+	const allowed = here.room && here.room === there.room ? ownRoom : asType ? [...uses, ...names] : uses;
 	const typesOnly = !asType && to.endsWith('.ts');
 	if (!allowed.includes(there.part) || typesOnly || (from.startsWith('js/') && there.part === 'outside'))
 		return `${from} may not import ${to}. ${typesOnly ? 'Name a type with @import in a comment.' : instead}`;
-	const order = here.part === there.part && here.name && there.name ? MODULES[here.part] : [];
+	const order = here.part === there.part && here.name && there.name ? MODULES_FROM_THE_BOTTOM_UP[here.part] : [];
 	if (!asType && order.indexOf(there.name ?? '') > order.indexOf(here.name ?? ''))
 		return `${from} may not import ${to}, which builds on it. Pass in what this needs, or move it down into a module both can use.`;
 	return null;
 }
 
-/** What a file on disk imports when it runs. @param {string} root @param {string} file */
+/** @param {string} root @param {string} file */
 const importsOf = (root, file) =>
 	!existsSync(join(root, file))
 		? []
@@ -220,7 +225,7 @@ const importsOf = (root, file) =>
 				target(file, m[1]),
 			);
 
-/** The way from one file back to another along imports, or null. @param {string} root @param {string} at @param {string} goal @param {Set<string>} seen @returns {string[] | null} */
+/** @param {string} root @param {string} at @param {string} goal @param {Set<string>} seen @returns {string[] | null} */
 function wayBack(root, at, goal, seen = new Set()) {
 	if (at === goal) return [at];
 	if (seen.has(at)) return null;
@@ -268,7 +273,7 @@ const borders = {
 				if (!partOf(file).part)
 					report({
 						loc: { line: 1, column: 0 },
-						message: `${file} is in no part of the game. Add it to MODULES in eslint.config.mjs.`,
+						message: `${file} is in no part of the game. Add it to MODULES_FROM_THE_BOTTOM_UP in eslint.config.mjs.`,
 					});
 				if (file.endsWith('.ts')) {
 					if (node.loc) inTypes(node.loc, sourceCode.text);

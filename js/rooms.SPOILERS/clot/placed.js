@@ -1,6 +1,5 @@
-// What the player has stuck on the clot, a vein or the scrap. It pops up when it's put there, and moss swells as it drinks.
 import * as THREE from 'three';
-import { discard, ease, vec } from '../../shape.js';
+import { discardButMaterials, ease, vec } from '../../shape.js';
 import { DRY_MOSS, mossTuft, props } from './props.js';
 import { SPOTS, on, onScrap } from './rules.js';
 /** @import { How } from '../../room.ts' */
@@ -35,7 +34,7 @@ export class PlacedThings {
 		}
 	}
 
-	/** @param {Spot} spot @param {Thing} thing @param {How} how @param {number} [swell] how much moss grows as it drinks */
+	/** @param {Spot} spot @param {Thing} thing @param {How} how @param {number} [swell] */
 	put(spot, thing, how, swell = 0.6) {
 		const done = how === 'at once' ? 1 : 0;
 		const { object, surface } = thing === 'moss' ? mossTuft() : { object: props[thing].model(), surface: null };
@@ -48,11 +47,11 @@ export class PlacedThings {
 	/** @param {Spot} spot */
 	remove(spot) {
 		const model = this.#models.get(spot);
-		if (model) discard(model.object);
+		if (model) discardButMaterials(model.object);
 		this.#models.delete(spot);
 	}
 
-	/** The clay trembles harder and harder before it hits back. @param {Spot} spot @param {number} t */
+	/** @param {Spot} spot @param {number} t */
 	tremble(spot, t) {
 		const model = this.#models.get(spot);
 		if (model) model.object.position.x = this.#at(spot).x + Math.sin(t * 90) * 0.05 * t;

@@ -1,14 +1,13 @@
-// Starts the game, goes from room to room, and runs the clock.
 import { Computer } from './computer.js';
 import { Game } from './game.js';
 import { $, bars, button, el } from './page.js';
-import { ROOMS, ROOM_NAMES } from './rooms/rooms.js';
+import { ROOMS, ROOM_NAMES } from './rooms.SPOILERS/rooms.js';
 import { forget, load, readSave, save } from './save.js';
 import { toggleSound, wakeSound } from './sound.js';
 import { Stage } from './stage.js';
 import { Table } from './table.js';
 /** @import { Kind } from './room.ts' */
-/** @import { Kinds, RoomName } from './rooms/rooms.js' */
+/** @import { Kinds, RoomName } from './rooms.SPOILERS/rooms.js' */
 /** @import { Saved } from './save.js' */
 
 /** @typedef {{ id: string, text: string, press: () => void }} Choice */
@@ -16,7 +15,7 @@ import { Table } from './table.js';
 const stage = openStage();
 const computer = new Computer(() => playing?.table.askHint());
 
-/** The room that is being played. @type {{ name: RoomName, table: Pick<Table<Kind>, 'busy' | 'undo' | 'askHint' | 'dismiss' | 'now' | 'isOver' | 'use' | 'followSpots'>, saved: () => Saved<RoomName> } | null} */
+/** @type {{ name: RoomName, table: Pick<Table<Kind>, 'busy' | 'undo' | 'askHint' | 'dismiss' | 'now' | 'isOver' | 'use' | 'followSpots'>, saved: () => Saved<RoomName> } | null} */
 let playing = null;
 
 function openStage() {
@@ -75,7 +74,7 @@ function showBehindCard(name) {
 	stage.fit();
 }
 
-/** @param {unknown} [handedOver] a game from an older version of this page */
+/** @param {unknown} [handedOver] */
 function start(handedOver) {
 	const saved = readSave(handedOver) ?? load();
 	showBehindCard(saved?.room ?? 'cell');
@@ -107,7 +106,7 @@ $('again').onclick = () => {
 	begin(playing.name);
 };
 $('mute').onclick = () => {
-	$('mute').textContent = toggleSound() ? 'Sound off' : 'Sound on';
+	$('mute').textContent = toggleSound().isOn ? 'Sound on' : 'Sound off';
 };
 addEventListener('resize', () => stage.fit());
 addEventListener('pointerdown', wakeSound, { once: true });

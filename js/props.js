@@ -1,18 +1,10 @@
-// The things you hold: what every item needs, and the two tools that come along to every room.
 import * as THREE from 'three';
 import { curve, mesh } from './shape.js';
 /** @import { Triple } from './shape.js' */
 
-/**
- * How an item is held while it's used. One that `mirrors` turns the other way in the hand of a traveler on the right.
- * @typedef {{ turn: Triple, offset: Triple, mirrors?: true }} Grip
- */
-/**
- * An item: its model, how it's turned for its picture in the tray, and its grip.
- * @typedef {{ model: () => THREE.Group, photo: Triple, grip: Grip }} Prop
- */
+/** @typedef {{ turn: Triple, offset: Triple, mirrors?: true }} Grip */
+/** @typedef {{ model: () => THREE.Group, photo: Triple, grip: Grip }} Prop */
 
-/** How most things are photographed and held. */
 export const PHOTO = /** @type {Triple} */ ([0.28, -0.45, 0]);
 export const GRIP = {
 	turn: /** @type {Triple} */ ([0.2, -0.3, 0]),

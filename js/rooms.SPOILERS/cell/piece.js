@@ -1,4 +1,3 @@
-// The loose piece of root on the bench, where the player can try things out.
 import * as THREE from 'three';
 import { BENCH } from '../../places.js';
 import { plinth, relief } from '../../rock.js';
@@ -6,10 +5,10 @@ import { fbm, mesh, reshape, vec } from '../../shape.js';
 import { THREAD, pebbleShape, pebbleStone } from './props.js';
 import { BARK, Cut, PASTE, cutMaterial } from './roots.js';
 /** @import { How } from '../../room.ts' */
-/** @import { Set } from '../../stage.js' */
+/** @import { StageSet } from '../../stage.js' */
 /** @import { Cell } from './cell.ts' */
 
-/** One half of the piece, flat where it can break. @param {number} side -1 or 1 @param {THREE.Material} bark */
+/** @param {number} side @param {THREE.Material} bark */
 function half(side, bark) {
 	const shape = reshape(new THREE.SphereGeometry(0.34, 30, 22), (px, py, pz) => {
 		const long = Math.sign(px) * Math.abs(px / 0.34) ** 0.6 * 0.52;
@@ -20,7 +19,7 @@ function half(side, bark) {
 	return mesh(shape, bark);
 }
 
-/** A slot with a dark inside and glowing edges. @param {THREE.Material} glowing */
+/** @param {THREE.Material} glowing */
 function slot(glowing) {
 	const length = 0.24;
 	const edge = mesh(new THREE.SphereGeometry(1, 24, 12), glowing, false);
@@ -46,7 +45,7 @@ export class LoosePiece {
 	#pebble = mesh(pebbleShape(), pebbleStone());
 	#split;
 
-	/** @param {Set} set @param {string} stone */
+	/** @param {StageSet} set @param {string} stone */
 	constructor(set, stone) {
 		const bark = new THREE.MeshStandardMaterial({ color: BARK, roughness: 0.85, ...relief(1, 3) });
 		this.cut = new Cut(set.motion);
@@ -75,7 +74,7 @@ export class LoosePiece {
 		if (isFresh) this.#split.x = 0;
 	}
 
-	/** The thread around it shrinks. @param {number} t */
+	/** @param {number} t */
 	squeeze = (t) => {
 		this.#loop.scale.set(1 - t * 0.35, 0.85 - t * 0.25, 1);
 	};
@@ -96,5 +95,4 @@ export class LoosePiece {
 	}
 }
 
-/** Where water lands on it. */
 export const PIECE_TOP = BENCH.clone().add(vec(0, 0.24, 0.12));

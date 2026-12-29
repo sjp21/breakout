@@ -1,4 +1,3 @@
-// Runs in the page. Lets today's tools drive the game from before the split, which kept everything in one stage object.
 import { Material } from 'three';
 /** @import { Object3D } from 'three' */
 /** @typedef {{ x: number, t: number, v: number }} OldSpring */
@@ -69,7 +68,7 @@ export function modernize() {
 			return old.g.s.done ? null : old.g.s;
 		},
 		begin: (/** @type {string} */ room, /** @type {object} */ now) => {
-			document.getElementById('again')?.classList.remove('call'); // the old game kept this light on in the next room
+			document.getElementById('again')?.classList.remove('call');
 			old.begin(room, { ch: room, s: now, log: [], hints: 0, level: -1, base: '', secs: 0 });
 		},
 		use: (/** @type {string} */ item, /** @type {string} */ spot) => old.move(item, spot),

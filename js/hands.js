@@ -1,15 +1,13 @@
-// What the traveler does with one item during one move: reach in, use it, and pull back. Every room uses the same gestures.
 import { around } from './air.js';
 import { glow } from './light.js';
-import { discard, ease, vec } from './shape.js';
+import { discardButMaterials, ease, vec } from './shape.js';
 import { sound } from './sound.js';
 /** @import * as THREE from 'three' */
 /** @import { Kind } from './room.ts' */
 /** @import { Prop } from './props.js' */
-/** @import { Set } from './stage.js' */
+/** @import { StageSet } from './stage.js' */
 /** @import { Triple } from './shape.js' */
 
-/** The jet of the blowtorch, with the light it throws. */
 export class Flame {
 	/** @type {{ from: () => THREE.Vector3, to: THREE.Vector3 } | null} */
 	#jet = null;
@@ -30,7 +28,7 @@ export class Flame {
 		sound('torchOff');
 	}
 
-	/** @param {number} seconds @param {Set['air']} air */
+	/** @param {number} seconds @param {StageSet['air']} air */
 	frame(seconds, { sparks }) {
 		if (!this.#jet) {
 			this.light.intensity *= Math.exp(-seconds * 9);
@@ -49,7 +47,7 @@ export class Flame {
 				at: [from.x, from.y, from.z],
 				speed: [ahead.x * push + around(0.35), ahead.y * push + around(0.35), ahead.z * push],
 				life: 0.13 + Math.random() * 0.1,
-				size: [0.2, 0.05],
+				size: { from: 0.2, to: 0.05 },
 				color: i ? [1, 0.42, 0.1] : [0.4, 0.65, 1],
 				alpha: 0.7,
 			});
@@ -60,7 +58,7 @@ export class Flame {
 				speed: [around(3.5), Math.random() * 2.4, 1 + Math.random() * 2],
 				gravity: 7,
 				life: 0.7,
-				size: [0.055, 0.02],
+				size: { from: 0.055, to: 0.02 },
 				color: [1, 0.75, 0.3],
 				drag: 0.2,
 			});
@@ -77,20 +75,19 @@ export class Hands {
 	#turn;
 
 	/**
-	 * @param {Set} set @param {Prop} prop
-	 * @param {{ item: K['item'], spot: K['spot'], at: THREE.Vector3, aim: THREE.Vector3 }} move
-	 *   `at` is where the player pointed, `aim` where the item does its work
+	 * @param {StageSet} set @param {Prop} prop
+	 * @param {{ item: K['item'], spot: K['spot'], spotAt: THREE.Vector3, worksAt: THREE.Vector3 }} move
 	 */
-	constructor(set, prop, { item, spot, at, aim }) {
+	constructor(set, prop, { item, spot, spotAt, worksAt }) {
 		this.#set = set;
 		this.item = item;
 		this.spot = spot;
-		this.at = at;
-		this.aim = aim;
+		this.spotAt = spotAt;
+		this.worksAt = worksAt;
 		const [x, y, z] = prop.grip.turn;
 		this.#turn = [x, prop.grip.mirrors && set.traveler.side === 'right' ? -y : y, z];
 		this.#home = set.traveler.handAt;
-		this.#goal = aim.clone().add(vec(...prop.grip.offset));
+		this.#goal = worksAt.clone().add(vec(...prop.grip.offset));
 		this.object = prop.model();
 		this.object.scale.setScalar(0.75);
 		set.world.add(this.object);
@@ -109,8 +106,8 @@ export class Hands {
 
 	async reach() {
 		const { view, traveler } = this.#set;
-		view.watch(this.at);
-		traveler.reachFor(this.at);
+		view.watch(this.spotAt);
+		traveler.reachFor(this.spotAt);
 		sound('move');
 		await this.#carry(this.#home, this.#goal, 0.5);
 	}
@@ -119,12 +116,11 @@ export class Hands {
 		await this.#carry(this.#goal, this.#home, 0.35);
 	}
 
-	/** The item is used up, or now part of the room. */
 	hide() {
 		this.object.visible = false;
 	}
 
-	/** Moves the item away from where it does its work. @param {Triple} by */
+	/** @param {Triple} by */
 	shift(...by) {
 		this.object.position.copy(this.#goal).add(vec(...by));
 	}
@@ -136,24 +132,24 @@ export class Hands {
 
 	/** @param {number} seconds @param {(t: number) => void} [draw] */
 	async torch(seconds, draw = () => {}) {
-		this.#set.flame.start(() => this.object.localToWorld(vec(0, 0, 0)), this.at);
+		this.#set.flame.start(() => this.object.localToWorld(vec(0, 0, 0)), this.spotAt);
 		await this.#set.motion.tween(seconds, draw);
 		this.#set.flame.stop();
 	}
 
-	/** Heats something wet or frozen until it steams. @param {number} seconds @param {{ often: number, color: Triple }} cloud @param {() => void} [draw] */
+	/** @param {number} seconds @param {{ often: number, color: Triple }} cloud @param {() => void} [draw] */
 	async steam(seconds, { often, color }, draw = () => {}) {
 		sound('steam');
 		await this.torch(seconds, () => {
-			if (Math.random() < often) this.#set.air.puff(this.at, 1, color, 0.8);
+			if (Math.random() < often) this.#set.air.puff(this.spotAt, 1, color, 0.8);
 			draw();
 		});
 	}
 
-	/** Tips a vessel around its mouth, which stays right above the target. @param {THREE.Vector3} mouth from the middle of the vessel */
+	/** @param {THREE.Vector3} mouth */
 	async pour(mouth) {
 		sound('pour');
-		const lip = this.aim.clone().add(vec(0, 0.5, 0.03));
+		const lip = this.worksAt.clone().add(vec(0, 0.5, 0.03));
 		await this.#set.motion.tween(1.25, (t) => {
 			const tip = Math.min(1, t * 5) * Math.min(1, (1 - t) * 6);
 			this.shift(0, 0, 0);
@@ -174,7 +170,7 @@ export class Hands {
 				gravity: 7,
 				drag: 0,
 				life: 0.26,
-				size: [0.085, 0.06],
+				size: { from: 0.085, to: 0.06 },
 				color: [0.45, 0.8, 1],
 				alpha: 0.85,
 			});
@@ -182,18 +178,17 @@ export class Hands {
 		if (!landed) return;
 		for (let i = 0; i < 2; i++) {
 			dust.emit({
-				at: [this.aim.x + around(0.12), this.aim.y + 0.03, this.aim.z + 0.05],
+				at: [this.worksAt.x + around(0.12), this.worksAt.y + 0.03, this.worksAt.z + 0.05],
 				speed: [around(1.3), 0.5 + Math.random() * 0.7, Math.random() * 0.7],
 				gravity: 6,
 				life: 0.7,
-				size: [0.05, 0.03],
+				size: { from: 0.05, to: 0.03 },
 				color: [0.6, 0.88, 1],
 				alpha: 0.8,
 			});
 		}
 	}
 
-	/** Swings the item at the target. */
 	async swing() {
 		const turn = this.object.rotation.z;
 		await this.#set.motion.tween(0.32, (t) => {
@@ -205,40 +200,39 @@ export class Hands {
 		this.#set.view.shake(0.06);
 	}
 
-	/** Swings the item at the target and pulls back. @param {() => void} land what the hit does */
+	/** @param {() => void} land */
 	async knock(land) {
 		await this.swing();
 		land();
 		await this.leave();
 	}
 
-	/** Something heavy moves, and the room shakes. @param {number} strength */
+	/** @param {number} strength */
 	bang(strength) {
 		this.#set.view.shake(strength);
 		sound(strength > 0.25 ? 'boom' : 'thud');
 	}
 
-	/** Hands something over: it leaves the hand, and `show` puts it in the room. @param {() => void} show */
+	/** @param {() => void} show */
 	give(show) {
 		this.hide();
 		show();
 	}
 
-	/** Takes something the room lets go of. @param {() => void} show */
+	/** @param {() => void} show */
 	async takeAway(show) {
 		sound('tie');
 		show();
 		await this.leave();
 	}
 
-	/** Holds the item against the target, and nothing happens. */
 	async tryOut() {
 		await this.#set.motion.wait(0.3);
 		await this.leave();
 	}
 
 	end() {
-		discard(this.object);
+		discardButMaterials(this.object);
 		this.#set.view.unwatch();
 		this.#set.traveler.rest();
 	}

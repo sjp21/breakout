@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import test from 'node:test';
 import { namesIn } from '../js/lists.js';
-import { ROOTS, heated, loose, pulling, soaked, taut, tied } from '../js/rooms/cell/rules.js';
-import { VEINS, fed, frozen, job, on } from '../js/rooms/clot/rules.js';
+import { ROOTS, heated, loose, pulling, soaked, taut, tied } from '../js/rooms.SPOILERS/cell/rules.js';
+import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
 import { uses } from '../js/solver.js';
 import { after, everyMove, everySituation, games, isTestPiece, layouts, place } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
-/** @import { Cell } from '../js/rooms/cell/cell.ts' */
-/** @import { Clot } from '../js/rooms/clot/clot.ts' */
+/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
@@ -29,7 +29,6 @@ const CHANGES_NOTHING = [
 	'cutHeal',
 ];
 
-// Heat fades with every move, so it doesn't count as a change.
 /** @param {Cell | Clot} now */
 const lasting = (now) => ('rig' in now ? { ...now, rig: { ...now.rig, hot: false } } : now);
 /** @param {Cell | Clot} now */

@@ -1,4 +1,3 @@
-// The supplies of the cell.
 import * as THREE from 'three';
 import { GRIP, ORANGE, PHOTO, STEEL, assemble, placed, plain, torch, wrench } from '../../props.js';
 import { copies, mesh, onBall, rough, vec } from '../../shape.js';
@@ -15,7 +14,6 @@ export const pebbleShape = () => rough(new THREE.IcosahedronGeometry(0.13, 2), 0
 export const PEBBLE = '#efeadd';
 export const pebbleStone = () => new THREE.MeshStandardMaterial({ color: PEBBLE, roughness: 0.95 });
 
-/** A net of thread full of pebbles, hanging from its top. */
 export function pebbleSack(scale = 1) {
 	const count = 95;
 	const stone = pebbleStone();
@@ -68,7 +66,6 @@ function pasteModel() {
 	return assemble(mesh(new THREE.CylinderGeometry(0.28, 0.26, 0.2, 32), STEEL), heap);
 }
 
-/** Where water runs out of the flask, from its middle. */
 export const FLASK_MOUTH = vec(0, 0.38, 0);
 
 function flaskModel() {

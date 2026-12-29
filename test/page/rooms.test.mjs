@@ -41,15 +41,15 @@ describe('the room shows the situation', { concurrency: true }, () => {
 							await visit(room, now);
 							return picture(stage);
 						};
-						// Heat fades by itself, so it doesn't count as a change the player made.
-						/** @param {object} now @param {boolean} [warm] */
-						const visible = (now, warm = true) =>
+						/** @param {object} now @param {string[]} [apartFrom] */
+						const looks = (now, apartFrom = []) =>
 							JSON.stringify(
 								Object.entries(now)
 									.filter(([k]) => !UNSEEN.includes(k))
 									.sort(),
-								(key, value) => (key === 'hot' && !warm ? undefined : value),
+								(key, value) => (apartFrom.includes(key) ? undefined : value),
 							);
+						const looksWithoutHeat = (/** @type {object} */ now) => looks(now, ['hot']);
 						for (const {
 							kind,
 							before,
@@ -60,7 +60,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 							const start = await show(before),
 								at = stage.at(on),
 								move = game.use(use, on);
-							seen.set(visible(before), start);
+							seen.set(looks(before), start);
 							await finish();
 							await move;
 							if (game.isOver || !game.now) continue;
@@ -69,7 +69,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 								played = await picture(stage),
 								changed = differences(start, played);
 							if (
-								visible(before, false) !== visible(after, false) &&
+								looksWithoutHeat(before) !== looksWithoutHeat(after) &&
 								!changed.some((t) => t.box && t.box.distanceToPoint(at) < 0.7)
 							)
 								fail('nothing changed where the player pointed', changed);
@@ -82,9 +82,9 @@ describe('the room shows the situation', { concurrency: true }, () => {
 								extra = differences(played, fresh);
 							if (extra.length) fail('playing the move and loading a saved game look different', extra);
 							loaded.set(key, fresh);
-							seen.set(visible(after), fresh);
+							seen.set(looks(after), fresh);
 						}
-						const all = [...seen]; // situations a player should be able to tell apart by looking
+						const all = [...seen];
 						for (let i = 0; i < all.length; i++)
 							for (let j = 0; j < i; j++)
 								if (same(all[i][1], all[j][1])) wrong.push(`these look the same: ${all[i][0]} and ${all[j][0]}`);

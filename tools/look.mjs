@@ -1,8 +1,8 @@
 // Takes a picture of the game after some moves, without needing a server.
 import { open } from '../test/page/page.mjs';
 import { after, games, layouts } from '../test/play.mjs';
-/** @import { Cell } from '../js/rooms/cell/cell.ts' */
-/** @import { Clot } from '../js/rooms/clot/clot.ts' */
+/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 
 const [file, size = '900x640', room = 'cell', moves = '', seconds] = process.argv.slice(2);
 const [width, height] = size.split('x').map(Number);

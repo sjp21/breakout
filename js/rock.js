@@ -1,4 +1,3 @@
-// What things in the caves are made of: stone, and living tissue.
 import * as THREE from 'three';
 import { BENCH } from './places.js';
 import { fbm, mesh, rough } from './shape.js';
@@ -17,7 +16,6 @@ function repeating(pixels) {
 	return t;
 }
 
-/** Fine bumps and shine, made from noise that repeats without a seam. */
 function grain() {
 	const height = new Float32Array(SIZE * SIZE);
 	const bumps = new Uint8Array(SIZE * SIZE * 4);
@@ -45,7 +43,7 @@ function grain() {
 }
 const { bumps, shine } = grain();
 
-/** The surface maps of a material, repeated to fit its shape. @param {number} across @param {number} along */
+/** @param {number} across @param {number} along */
 export function relief(across, along) {
 	/** @param {THREE.Texture} texture */
 	const repeated = (texture) => {
@@ -57,14 +55,14 @@ export function relief(across, along) {
 	return { normalMap: repeated(bumps), roughnessMap: repeated(shine) };
 }
 
-/** Stone that hangs from the ceiling. @param {number} length @param {THREE.Material} stone */
+/** @param {number} length @param {THREE.Material} stone */
 export function dripstone(length, stone, seed = 0) {
 	const o = mesh(rough(new THREE.ConeGeometry(0.15 + length * 0.08, length, 9, 5), 0.3, 3, seed), stone);
 	o.rotation.x = Math.PI;
 	return o;
 }
 
-/** The stone that test pieces lie on. @param {string} color */
+/** @param {string} color */
 export function plinth(color) {
 	const stone = new THREE.MeshStandardMaterial({ color, roughness: 1, ...relief(2, 1) });
 	const o = mesh(rough(new THREE.CylinderGeometry(0.42, 0.62, 0.55, 26, 6), 0.28, 2.4, 4), stone);
@@ -99,7 +97,6 @@ totalEmissiveRadiance+=mix(uRim*pow(fr,uPow)*uAmt+uCore*pow(1.-fr,2.),vec3(.12,.
 
 /** @typedef {{ time: number, frost?: number, swell?: number, wave?: number }} Condition */
 
-/** Living tissue: light seems to glow through its thin edges. It can swell, ripple and freeze. */
 export class Tissue extends THREE.MeshPhysicalMaterial {
 	/** @param {{ rim: string, core?: string, rimPower?: number, rimAmount?: number } & THREE.MeshPhysicalMaterialParameters} look */
 	constructor({ rim, core = '#000000', rimPower = 2.4, rimAmount = 0.5, ...rest }) {

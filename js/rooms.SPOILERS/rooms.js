@@ -1,4 +1,3 @@
-// Every room, in the order they are played. A new room needs its own folder, and one line in each list here.
 import { namesIn } from '../lists.js';
 import { cell } from './cell/room.js';
 import { clot } from './clot/room.js';

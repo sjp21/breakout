@@ -1,4 +1,3 @@
-// The ship's computer: what it says after every move, and its panel with files, log and hints.
 import { $, button, el, list } from './page.js';
 /** @import { Said, Words, Kind } from './room.ts' */
 
@@ -6,7 +5,6 @@ const TABS = /** @type {const} */ (['files', 'log', 'hint']);
 /** @typedef {typeof TABS[number]} Tab */
 
 /**
- * What the computer knows about the game right now.
  * @typedef {{ words: Pick<Words<Kind>, 'files' | 'items'>, log: readonly Said[], hints: readonly string[], hasMoreHints: boolean }} Known
  */
 
@@ -37,7 +35,7 @@ export class Computer {
 		}
 	}
 
-	/** The caption under the room. @param {Said} said */
+	/** @param {Said} said */
 	say({ tried, effect, spent }) {
 		$('tried').textContent = tried;
 		$('effect').textContent = effect;
@@ -51,7 +49,6 @@ export class Computer {
 		this.#draw();
 	}
 
-	/** Lights the dot that says there is something to read. */
 	callAttention() {
 		$('dot').hidden = false;
 	}

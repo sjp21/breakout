@@ -23,15 +23,14 @@ export function wakeSound() {
 	void speaker?.context.resume();
 }
 
-/** Switches the sound off or on again, and says whether it's off now. */
 export function toggleSound() {
 	muted = !muted;
 	if (muted) void speaker?.context.suspend();
 	else wakeSound();
-	return muted;
+	return { isOn: !muted };
 }
 
-/** Volume that dies away over the length of the sound. @param {AudioContext} context @param {number} volume @param {number} seconds */
+/** @param {AudioContext} context @param {number} volume @param {number} seconds */
 function fading(context, volume, seconds) {
 	const gain = context.createGain();
 	gain.gain.setValueAtTime(volume, context.currentTime);
@@ -45,7 +44,7 @@ function slide(pitch, from, to, context, seconds) {
 	pitch.exponentialRampToValueAtTime(to, context.currentTime + seconds);
 }
 
-/** Two seconds of noise. @param {AudioContext} context */
+/** @param {AudioContext} context */
 function hissing(context) {
 	const buffer = context.createBuffer(1, context.sampleRate * 2, context.sampleRate);
 	const data = buffer.getChannelData(0);
@@ -57,7 +56,7 @@ function hissing(context) {
 
 /** @typedef {[from: number, to: number]} Slide */
 
-/** Filtered noise, for air, water and rubble. @param {BiquadFilterType} type @param {Slide} pitch @param {number} seconds @param {number} volume */
+/** @param {BiquadFilterType} type @param {Slide} pitch @param {number} seconds @param {number} volume */
 function rush(type, [from, to], seconds, volume, sharpness = 1) {
 	if (!speaker) return;
 	const { context, out } = speaker;
@@ -92,7 +91,6 @@ function torchOff() {
 	torch?.stop();
 	torch = null;
 }
-/** The torch hisses until it's switched off. */
 function torchOn() {
 	torchOff();
 	if (!speaker) return;

@@ -1,10 +1,8 @@
-// Reads the rules from before they were split into one file per room (js/rules.js), and says the same in today's shape.
-// Only needed to compare with a version that still has that file.
 import assert from 'node:assert/strict';
 import { layouts, seeded } from '../test/play.mjs';
 /** @import { Kind } from '../js/room.ts' */
-/** @import { Cell, CellKind, Rig, Root, RootCondition } from '../js/rooms/cell/cell.ts' */
-/** @import { Clot, ClotKind, Scrap, Vein } from '../js/rooms/clot/clot.ts' */
+/** @import { Cell, CellKind, Rig, Root, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot, ClotKind, Scrap, Vein } from '../js/rooms.SPOILERS/clot/clot.ts' */
 
 /** @typedef {0 | 1} Flag */
 /**
@@ -20,7 +18,6 @@ import { layouts, seeded } from '../test/play.mjs';
 /** @template {Kind} K, S @typedef {{ before: S, item: K['item'], spot: K['spot'], result: OldResult<S> }} OldMove */
 /** @template {Kind} K, S @typedef {{ start: S, moves(): Generator<OldMove<K, S>, void> }} OldLayout */
 /**
- * What js/rules.js could do with the situations of one room.
  * @template {Kind} K, S
  * @typedef {{
  *   spots(state: S): K['spot'][],
@@ -33,7 +30,6 @@ import { layouts, seeded } from '../test/play.mjs';
  * }} OldRoom
  */
 /**
- * Everything js/rules.js exported.
  * @typedef {OldRoom<CellKind, OldCell> & OldRoom<ClotKind, OldClot> & {
  *   ITEMS: { cell: Record<CellKind['item'], string>, clot: Record<ClotKind['item'], string> },
  *   INFO: { cell: Record<CellKind['item'], string[]>, clot: Record<ClotKind['item'], string[]> },
@@ -118,7 +114,6 @@ function toClot(s) {
 }
 
 /**
- * An old situation in today's shape. Throws when it wouldn't fit, and for a finished room, which has no situation now.
  * @overload @param {OldCell} old @returns {Cell}
  * @overload @param {OldClot} old @returns {Clot}
  * @overload @param {OldCell | OldClot} old @returns {Cell | Clot}
@@ -132,7 +127,7 @@ export function toNow(old) {
 /** @template Item, Spot @param {Item} item @param {Spot} spot */
 export const toMove = (item, spot) => ({ use: item, on: spot });
 
-/** What an old move led to, in today's shape. @param {OldResult<OldCell | OldClot>} old */
+/** @param {OldResult<OldCell | OldClot>} old */
 export function toResult({ state, fx, tried, effect, spent }) {
 	const said = { tried, effect, spent: spent || null };
 	if (state.done) {
@@ -169,17 +164,10 @@ function* movesFrom(old, items, start) {
 	}
 }
 
-/**
- * The old rules seen as one room at a time.
- * @param {OldRules} old @returns {{ cell: OldRoom<CellKind, OldCell>, clot: OldRoom<ClotKind, OldClot> }}
- */
+/** @param {OldRules} old @returns {{ cell: OldRoom<CellKind, OldCell>, clot: OldRoom<ClotKind, OldClot> }} */
 export const oldRooms = (old) => ({ cell: old, clot: old });
 
-/**
- * Every layout of both rooms in the old rules, in the order of `layouts` in test/play.mjs. `moves()` finds every move in
- * every situation of a layout, the way the tests did before the split.
- * @param {OldRules} old @returns {{ cell: OldLayout<CellKind, OldCell>[], clot: OldLayout<ClotKind, OldClot>[] }}
- */
+/** @param {OldRules} old @returns {{ cell: OldLayout<CellKind, OldCell>[], clot: OldLayout<ClotKind, OldClot>[] }} */
 export function oldMoves(old) {
 	const rooms = oldRooms(old);
 	return {

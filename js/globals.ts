@@ -1,15 +1,12 @@
-// What the page keeps in window. The browser never loads this file.
 import type { Facts } from './room.ts';
-import type { Kinds, RoomName } from './rooms/rooms.js';
+import type { Kinds, RoomName } from './rooms.SPOILERS/rooms.js';
 import type { Saved } from './save.js';
 import type { Stage } from './stage.js';
 
 declare global {
-	/** The running game, for the page tests and the tools. */
 	var game: {
 		readonly stage: Stage;
 		readonly busy: boolean;
-		/** The game as it would be saved. */
 		readonly saved: Saved<RoomName> | null;
 		readonly now: Facts | null;
 		readonly isOver: boolean;

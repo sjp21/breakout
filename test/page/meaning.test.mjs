@@ -1,11 +1,11 @@
 // Checks what the picture means: each fact in the rules has one look, whichever moves led to it.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
-import { ROOTS, soaked, taut, tied } from '../../js/rooms/cell/rules.js';
-import { VEINS, fed, frozen, job } from '../../js/rooms/clot/rules.js';
+import { ROOTS, soaked, taut, tied } from '../../js/rooms.SPOILERS/cell/rules.js';
+import { VEINS, fed, frozen, job } from '../../js/rooms.SPOILERS/clot/rules.js';
 import { everySituation, games, layouts } from '../play.mjs';
 import { open } from './page.mjs';
-/** @import { Cell } from '../../js/rooms/cell/cell.ts' */
+/** @import { Cell } from '../../js/rooms.SPOILERS/cell/cell.ts' */
 
 /** @type {Awaited<ReturnType<typeof open>>} */ let game;
 before(async () => {
@@ -32,7 +32,7 @@ test('in the cell: a wet sack is dark, a fallen sack lies on the floor, thread j
 	}));
 	const wrong = await game.page.evaluate(
 		async ({ cases, ROOTS }) => {
-			const { bend, boxes, meshNamed, named, show, surfaceOf } = await import('/test/page/picture.js'),
+			const { bend, boxes, meshNamed, named, show, materialOf } = await import('/test/page/picture.js'),
 				/** @type {string[]} */ wrong = [];
 			for (const { now, ring, hook, cleat, sack, wet, held } of cases) {
 				await show('cell', now);
@@ -40,7 +40,7 @@ test('in the cell: a wet sack is dark, a fallen sack lies on the floor, thread j
 					bag = named(stage, 'sack')[0],
 					say = (/** @type {string} */ what) => wrong.push(`${what}: ${JSON.stringify(now)}`);
 				if (sack !== 'tray') {
-					const { r, g, b } = surfaceOf(bag).color,
+					const { r, g, b } = materialOf(bag).color,
 						light = (r + g + b) / 3,
 						bottom = Math.min(...boxes(bag).map((b) => b.min.y));
 					if (wet ? light > 0.1 : light < 0.6) say('the sack looks ' + (wet ? 'dry' : 'wet'));
@@ -86,13 +86,13 @@ test('in the clot: it beats only while it is fed, and each vein keeps its own ti
 	}));
 	const wrong = await game.page.evaluate(
 		async ({ cases, VEINS }) => {
-			const { meshNamed, named, show, surfaceOf } = await import('/test/page/picture.js'),
+			const { meshNamed, named, show, materialOf } = await import('/test/page/picture.js'),
 				/** @type {string[]} */ wrong = [];
 			for (const { now, beats, jobs } of cases) {
 				await show('clot', now);
 				const { stage } = window.game,
 					body = named(stage, 'clot')[0],
-					skins = VEINS.map((vein) => ({ vein, skin: surfaceOf(meshNamed(stage, 'vein ' + vein)) }));
+					skins = VEINS.map((vein) => ({ vein, skin: materialOf(meshNamed(stage, 'vein ' + vein)) }));
 				const /** @type {number[]} */ clot = [],
 					/** @type {Record<string, number[]>} */ veins = { vc: [], vl: [], vr: [] };
 				for (let i = 0; i < 80; i++) {

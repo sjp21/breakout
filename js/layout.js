@@ -1,11 +1,9 @@
-// The camera that fits the room into it and follows what happens.
 import * as THREE from 'three';
 import { around } from './air.js';
 import { approach, liveliness } from './motion.js';
 import { clamp, ease, vec } from './shape.js';
 /** @import { Bars } from './stage.js' */
 
-/** What the room needs to show around the middle, in the units of the scene. */
 const ROOM = { height: 3.1, width: { wide: 5.4, tall: 4.3 } };
 
 export class View {
@@ -19,7 +17,7 @@ export class View {
 	#shaking = 0;
 	#walked = 0;
 
-	/** Fits the room between the bars, and says how big the picture is. @param {Bars} bars */
+	/** @param {Bars} bars */
 	fit({ top, bottom }) {
 		const { camera } = this;
 		this.#width = innerWidth;
@@ -31,10 +29,10 @@ export class View {
 		this.#distance = clamp(Math.max(forHeight, forWidth), 8.6, 21);
 		camera.setViewOffset(this.#width, this.#height, 0, (bottom - top) * 0.5, this.#width, this.#height);
 		camera.updateProjectionMatrix();
-		return { width: this.#width, height: this.#height, unit: this.#height / (2 * slope) };
+		return { width: this.#width, height: this.#height, pixelsPerUnit: this.#height / (2 * slope) };
 	}
 
-	/** Where a point in the room is on the page. @param {THREE.Vector3} point @returns {[number, number]} */
+	/** @param {THREE.Vector3} point @returns {[number, number]} */
 	onPage(point) {
 		const p = point.clone().project(this.camera);
 		return [((p.x + 1) / 2) * this.#width, ((1 - p.y) / 2) * this.#height];
@@ -60,7 +58,7 @@ export class View {
 		this.#shaking = Math.max(this.#shaking, strength);
 	}
 
-	/** Walks into the tunnel. @param {number} t from 0 to 1 */
+	/** @param {number} t */
 	walk(t) {
 		this.#walked = liveliness * ease(t);
 	}

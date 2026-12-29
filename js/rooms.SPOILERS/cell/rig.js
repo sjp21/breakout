@@ -1,19 +1,17 @@
-// The thread and everything it can run to: the ceiling hook, the floor cleat and the sack of pebbles.
 import * as THREE from 'three';
 import { Looks, liveliness } from '../../motion.js';
-import { FLOOR } from '../../places.js';
-import { clamp, curve, discard, mesh, vec } from '../../shape.js';
+import { FLOOR_Y } from '../../places.js';
+import { clamp, curve, discardButMaterials, mesh, vec } from '../../shape.js';
 import { PEBBLE, THREAD, pebbleSack } from './props.js';
 import { heated, soaked, strained, tied } from './rules.js';
 /** @import { How } from '../../room.ts' */
-/** @import { Set } from '../../stage.js' */
+/** @import { StageSet } from '../../stage.js' */
 /** @import { Cell } from './cell.ts' */
 
 export const HOOK = vec(2.95, 1.75, 1.5);
 export const CLEAT = vec(3.0, -2.2, 1.9);
-/** How high the top of the sack is when it lies on the floor. */
-const SACK_LIES = FLOOR + 0.97;
-const THREAD_LIES = FLOOR + 0.02;
+const SACK_LIES = FLOOR_Y + 0.97;
+const THREAD_LIES = FLOOR_Y + 0.02;
 const DRY = new THREE.Color(PEBBLE);
 const WET = new THREE.Color('#2f3a40');
 
@@ -59,7 +57,7 @@ function knot(at) {
 	return o;
 }
 
-/** Thread that lies in loops on the floor. @param {THREE.Vector3} at */
+/** @param {THREE.Vector3} at */
 const pile = (at) =>
 	[0, 1, 2, 3].map((i) => {
 		const o = mesh(new THREE.TorusGeometry(0.2 + i * 0.03, 0.024, 7, 36), THREAD);
@@ -68,7 +66,7 @@ const pile = (at) =>
 		return o;
 	});
 
-/** Thread between two points. @param {THREE.Vector3} from @param {THREE.Vector3} to @param {number} slack @param {number} tremble */
+/** @param {THREE.Vector3} from @param {THREE.Vector3} to @param {number} slack @param {number} tremble */
 function line(from, to, slack, tremble) {
 	const points = Array.from({ length: 15 }, (_, i) => {
 		const t = i / 14;
@@ -91,10 +89,11 @@ export class Rig {
 	#swing;
 	#whipped = false;
 	#gone = false;
-	#falling = false;
+	/** @type {number | null} */
+	#fallsFrom = null;
 	#looks = new Looks();
 
-	/** @param {Set} set @param {Cell} now */
+	/** @param {StageSet} set @param {Cell} now */
 	constructor(set, now) {
 		const { world, motion } = set;
 		const iron = ironMaterial();
@@ -126,7 +125,7 @@ export class Rig {
 		return this.#sack.object.position.clone();
 	}
 
-	/** A point beside the thread, on the way from the door to what holds its other end. @param {THREE.Vector3} knotAt @param {number} t */
+	/** @param {THREE.Vector3} knotAt @param {number} t */
 	alongThread(knotAt, t) {
 		const far = tied(this.#now).hook ? HOOK : CLEAT;
 		return knotAt
@@ -135,7 +134,7 @@ export class Rig {
 			.add(vec(0, 0, 0.3));
 	}
 
-	/** Where the thread hangs, seen from the traveler. @param {THREE.Vector3} knotAt */
+	/** @param {THREE.Vector3} knotAt */
 	threadAt(knotAt) {
 		const far = tied(this.#now).hook ? HOOK : CLEAT.clone().add(vec(0, 0.2, 0));
 		return knotAt
@@ -149,7 +148,6 @@ export class Rig {
 		this.#swing.speed += speed;
 	}
 
-	/** The loose end whips up and falls back. */
 	async whip() {
 		this.#whipped = true;
 		this.sway(6);
@@ -157,21 +155,21 @@ export class Rig {
 		this.#whipped = false;
 	}
 
-	/** Nothing holds the thread any more. Gives back how to lower the sack, from 0 to 1. */
 	letGo() {
 		this.#gone = true;
-		const { position } = this.#sack.object;
-		const from = position.y;
-		this.#falling = true;
-		return (/** @type {number} */ t) => {
-			position.y = THREE.MathUtils.lerp(from, SACK_LIES, t);
-		};
+		this.#fallsFrom = this.#sack.object.position.y;
 	}
 
-	/** @param {number} time @param {THREE.Vector3} knotAt where the thread is tied to the door */
+	/** @param {number} t */
+	lowerSack(t) {
+		if (this.#fallsFrom === null) throw Error('the sack still hangs');
+		this.#sack.object.position.y = THREE.MathUtils.lerp(this.#fallsFrom, SACK_LIES, t);
+	}
+
+	/** @param {number} time @param {THREE.Vector3} knotAt */
 	frame(time, knotAt) {
 		const { object, stone } = this.#sack;
-		if (!this.#falling) {
+		if (this.#fallsFrom === null) {
 			object.position.set(HOOK.x + this.#swing.x * 0.12, this.#height.x, HOOK.z);
 			object.rotation.z = this.#swing.x * 0.1;
 		}
@@ -181,15 +179,15 @@ export class Rig {
 		this.#draw(time, knotAt);
 	}
 
-	/** Lays the thread anew, but only when something about it changed. @param {number} time @param {THREE.Vector3} knotAt */
+	/** @param {number} time @param {THREE.Vector3} knotAt */
 	#draw(time, knotAt) {
 		const slack = this.#slack.x;
 		const tremble = slack < 0.2 ? Math.sin(time * 70) * 0.006 * liveliness : 0;
 		const { ring, hook, cleat } = tied(this.#now);
 		const numbers = [...knotAt.toArray(), this.#sack.object.position.y, slack, this.#swing.x, tremble];
 		const { sack } = this.#now.rig;
-		if (!this.#looks.changed([ring, hook, cleat, sack, this.#whipped, this.#gone, ...numbers])) return;
-		for (const part of [...this.#thread.children]) discard(part);
+		if (!this.#looks.changeTo([ring, hook, cleat, sack, this.#whipped, this.#gone, ...numbers])) return;
+		for (const part of [...this.#thread.children]) discardButMaterials(part);
 		if (this.#gone) return;
 		if (ring) this.#thread.add(knot(knotAt), ...this.#fromDoor(knotAt, tremble));
 		if (cleat) this.#thread.add(knot(CLEAT.clone().add(vec(0, 0.24, 0.06))));

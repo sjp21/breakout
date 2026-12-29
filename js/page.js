@@ -1,4 +1,3 @@
-// Small helpers for the elements of the page.
 /** @import { Bars } from './stage.js' */
 
 /** @param {string} id */
@@ -39,8 +38,7 @@ export function list(lines) {
 	return ul;
 }
 
-/** What the room keeps free for a caption that stands above the supplies. A longer one grows over the room without moving it. */
-const CAPTION_HEIGHT = 70;
+const CAPTION_RESERVE = 70;
 
 /** @returns {Bars} */
 export function bars() {
@@ -49,6 +47,6 @@ export function bars() {
 	const isStacked = caption.bottom <= tray.top;
 	return {
 		top: $('ui').hidden ? 0 : $('tools').offsetHeight * 0.8,
-		bottom: tray.height + 14 + (isStacked ? CAPTION_HEIGHT : 0),
+		bottom: tray.height + 14 + (isStacked ? CAPTION_RESERVE : 0),
 	};
 }

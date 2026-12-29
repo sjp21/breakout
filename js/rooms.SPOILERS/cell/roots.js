@@ -1,7 +1,6 @@
-// The five roots that grip the door. Each is two halves, so it can be cut.
 import * as THREE from 'three';
 import { Looks, approach } from '../../motion.js';
-import { MIDDLE } from '../../places.js';
+import { MIDDLE_Y } from '../../places.js';
 import { relief } from '../../rock.js';
 import { clamp, ease, mesh, noise, rough, vec } from '../../shape.js';
 import { sound } from '../../sound.js';
@@ -15,13 +14,10 @@ const INSIDE = '#2a1030';
 const AROUND = 13;
 const ALONG = 41;
 
-/** The glowing inside of a cut. */
 export const cutMaterial = (roughness = 1) =>
 	new THREE.MeshStandardMaterial({ color: INSIDE, roughness, emissive: '#ff6a1c', emissiveIntensity: 0 });
 
-/** A cut made by the torch, in a root or in the loose piece. */
 export class Cut {
-	/** How far it is open, and how hot, from 0 to 1. */
 	open = 0;
 	heat = 0;
 	#motion;
@@ -37,14 +33,13 @@ export class Cut {
 		this.heat = 1;
 	}
 
-	/** Stays open and cools. */
 	cool() {
 		return this.#motion.tween(1.4, (t) => {
 			this.heat = 1 - t;
 		});
 	}
 
-	/** Stays open for a moment, then grows shut. @param {number} seconds */
+	/** @param {number} seconds */
 	async heal(seconds) {
 		this.burn(1);
 		await this.#motion.wait(0.5);
@@ -56,7 +51,6 @@ export class Cut {
 	}
 }
 
-/** Bends one half of a root along a curve. */
 function bend(
 	/** @type {THREE.BufferGeometry} */ geometry,
 	/** @type {THREE.Curve<THREE.Vector3>} */ path,
@@ -129,15 +123,14 @@ export class RootModel {
 		return [this.wallSide.half, this.wallSide.end, this.doorSide.half, this.doorSide.end, this.paste];
 	}
 
-	/** What goes with the door when it's torn out. */
 	get tornParts() {
 		return [this.doorSide.half, this.doorSide.end, ...(this.#coated ? [this.paste] : [])];
 	}
 
-	/** A point on the line this root follows, from the middle of the door outward. @param {number} r @param {number} z */
+	/** @param {number} r @param {number} z */
 	along(r, z, aside = 0) {
 		const [cos, sin] = [Math.cos(this.#angle), Math.sin(this.#angle)];
-		return vec(cos * r - sin * aside, sin * r + cos * aside + MIDDLE, z);
+		return vec(cos * r - sin * aside, sin * r + cos * aside + MIDDLE_Y, z);
 	}
 
 	/** @param {RootCondition} condition */
@@ -146,7 +139,7 @@ export class RootModel {
 		this.cut.open = condition === 'cut' ? 1 : 0;
 	}
 
-	/** Curved when slack, straight when it carries the load. @param {{ push: number, sag: number }} door */
+	/** @param {{ push: number, sag: number }} door */
 	#path({ push, sag }, /** @type {number} */ tight) {
 		const down = vec(0, sag, 0);
 		const slack = [
@@ -166,11 +159,7 @@ export class RootModel {
 		return new THREE.CatmullRomCurve3(slack.map((point, i) => point.lerp(tense[i], tight)));
 	}
 
-	/**
-	 * @param {number} seconds @param {{ push: number, sag: number, torn: number }} door
-	 *   how far the door is pushed out, sagged and torn off
-	 * @param {boolean} burning whether the torch is on
-	 */
+	/** @param {number} seconds @param {{ push: number, sag: number, torn: number }} door @param {boolean} burning */
 	frame(seconds, door, burning) {
 		this.#coat = approach(this.#coat, this.#coated ? 1 : 0, seconds * 7);
 		this.paste.visible = this.#coat > 0.02 && this.cut.open < 0.5;
@@ -185,11 +174,11 @@ export class RootModel {
 		this.#draw(door, tight);
 	}
 
-	/** Reshapes the root, but only when something about it changed. @param {{ push: number, sag: number, torn: number }} door @param {number} tight */
+	/** @param {{ push: number, sag: number, torn: number }} door @param {number} tight */
 	#draw(door, tight) {
 		const { torn } = door;
 		const { open } = this.cut;
-		if (!this.#looks.changed([door.push, door.sag, tight, open, torn, this.#coated])) return;
+		if (!this.#looks.changeTo([door.push, door.sag, tight, open, torn, this.#coated])) return;
 		const path = this.#path(door, tight);
 		const gap = 0.08 * open + torn * 0.16;
 		const thickness = 0.125 - 0.035 * tight;

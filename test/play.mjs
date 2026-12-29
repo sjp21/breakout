@@ -2,27 +2,24 @@
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { namesIn } from '../js/lists.js';
-import { ROOTS, rules as cellRules } from '../js/rooms/cell/rules.js';
-import { words as cellWords } from '../js/rooms/cell/words.js';
-import { rules as clotRules } from '../js/rooms/clot/rules.js';
-import { words as clotWords } from '../js/rooms/clot/words.js';
+import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
+import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
+import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
+import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 import { uses } from '../js/solver.js';
 /** @import { Result, Use } from '../js/room.ts' */
-/** @import { Cell, CellKind } from '../js/rooms/cell/cell.ts' */
-/** @import { Clot, ClotKind, Jobs } from '../js/rooms/clot/clot.ts' */
-/** @import { Kinds, RoomName } from '../js/rooms/rooms.js' */
+/** @import { Cell, CellKind } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 
 /** @typedef {Kinds[RoomName]} AnyKind */
-/**
- * One move that was played, the situation it was played in, and what came of it.
- * @template {AnyKind} K @typedef {{ before: K['now'], move: Use<K>, result: Result<K> }} Played
- */
+/** @template {AnyKind} K @typedef {{ before: K['now'], move: Use<K>, result: Result<K> }} Played */
 
 /** @type {{ readonly [N in RoomName]: Playable<Kinds[N]> }} */
 export const games = { cell: { rules: cellRules, words: cellWords }, clot: { rules: clotRules, words: clotWords } };
 
-/** Where trying something out is free and never decides the outcome. @param {string} spot */
+/** @param {string} spot */
 export const isTestPiece = (spot) => spot === 'chip' || spot === 'scrap';
 
 /** @param {number} seed */
@@ -38,7 +35,6 @@ const JOBS = [
 	{ supply: 'vr', drain: 'vl', flutter: 'vc' },
 ];
 
-// A move that changes the situation it starts from fails at once.
 /** @template T @param {T} value @returns {T} */
 function deepFreeze(value) {
 	if (typeof value !== 'object' || value === null || Object.isFrozen(value)) return value;
@@ -53,7 +49,6 @@ export const layouts = deepFreeze({
 	clot: JOBS.map((jobs) => ({ ...clotRules.start(seeded(1)), jobs })),
 });
 
-/** Mutation testing (QUICK) tries one layout of each room. */
 export const someLayouts = process.env.QUICK
 	? { cell: layouts.cell.slice(0, 1), clot: layouts.clot.slice(0, 1) }
 	: layouts;
@@ -77,7 +72,6 @@ function placeInClot({ jobs }, name) {
 }
 
 /**
- * HOLDING, OTHER, SUPPLY, DRAIN and FLUTTER stand for whichever spot has that job in this layout.
  * @overload @param {Cell} now @param {string} name @returns {CellKind['spot']}
  * @overload @param {Clot} now @param {string} name @returns {ClotKind['spot']}
  * @overload @param {Cell | Clot} now @param {string} name @returns {CellKind['spot'] | ClotKind['spot']}
@@ -87,10 +81,7 @@ export function place(now, name) {
 	return 'holding' in now ? placeInCell(now, name) : placeInClot(now, name);
 }
 
-/**
- * Plays "item>spot item>spot" and returns the result of every move. Fails if a player couldn't make one of them.
- * @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves
- */
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves */
 function results(game, start, moves) {
 	/** @type {Result<K>[]} */
 	const all = [];
@@ -108,14 +99,14 @@ function results(game, start, moves) {
 	return all;
 }
 
-/** The last result of some moves. @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves */
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves */
 export function play(game, start, moves) {
 	const last = results(game, start, moves).at(-1);
 	assert(last, 'no moves to play');
 	return last;
 }
 
-/** The situation after some moves, or after none. @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves @returns {K['now']} */
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves @returns {K['now']} */
 export function after(game, start, moves) {
 	if (!moves) return start;
 	const last = play(game, start, moves);
@@ -128,12 +119,8 @@ export function after(game, start, moves) {
 const idle = (now) =>
 	process.env.QUICK && 'holding' in now ? ROOTS.filter((root) => root !== now.holding).slice(1) : [];
 
-/**
- * Every use the player can make, in every real situation of a layout. Test pieces are tried everywhere, but only the
- * real situation at the start explores all their combinations.
- * @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Generator<Played<K>, void>}
- */
-export function* eachMove(game, start) {
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Generator<Played<K>, void>} */
+export function* playEveryMove(game, start) {
 	const { rules } = game;
 	const seen = new Set([JSON.stringify(start)]);
 	const queue = [deepFreeze(start)];
@@ -154,12 +141,12 @@ export function* eachMove(game, start) {
 	}
 }
 
-/** The moves found from each start. @type {Map<unknown, unknown>} */
-const found = new Map();
-/** The same as a list, found once per layout and shared by the tests. @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+/** @type {Map<unknown, unknown>} */
+const movesByStart = new Map();
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export function everyMove(game, start) {
-	const known = /** @type {Played<K>[] | undefined} */ (found.get(start)) ?? [...eachMove(game, start)];
-	found.set(start, known);
+	const known = /** @type {Played<K>[] | undefined} */ (movesByStart.get(start)) ?? [...playEveryMove(game, start)];
+	movesByStart.set(start, known);
 	return known;
 }
 

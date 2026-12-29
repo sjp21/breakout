@@ -2,7 +2,7 @@
 // The traveler, the camera, the helmet beam and the loose particles move on their own, so they are left out.
 /** @import { BufferAttribute, BufferGeometry, Light, Mesh, MeshPhysicalMaterial, Object3D } from 'three' */
 /** @import { Tissue } from '../../js/rock.js' */
-/** @import { Kinds, RoomName } from '../../js/rooms/rooms.js' */
+/** @import { Kinds, RoomName } from '../../js/rooms.SPOILERS/rooms.js' */
 /** @import { Stage } from '../../js/stage.js' */
 /** @typedef {{ kind: string, box?: import('three').Box3, numbers: number[] }} Thing */
 /** @type {WeakMap<BufferGeometry, { version: number, numbers: number[] }>} */
@@ -23,8 +23,8 @@ function measure(geometry) {
 	shape.set(geometry, { version: p.version, numbers });
 	return numbers;
 }
-/** @param {MeshPhysicalMaterial & Partial<Pick<Tissue, 'living'>>} m   every kind has some of its fields */
-const surface = (m) => {
+/** @param {MeshPhysicalMaterial & Partial<Pick<Tissue, 'living'>>} m */
+const numbersOfMaterial = (m) => {
 	const glow = m.emissive ? m.emissive.toArray().map((c) => c * m.emissiveIntensity) : [],
 		u = m.living;
 	return [
@@ -59,7 +59,6 @@ export async function rest(stage) {
 const isMesh = (o) => 'isMesh' in o;
 /** @param {Object3D} o @returns {o is Light} */
 const isLight = (o) => 'isLight' in o;
-// Every part of the scene with this name.
 /** @param {Stage} stage @param {string} name */
 export const named = (stage, name) => {
 	const found = stage.set.world.getObjectsByProperty('name', name);
@@ -72,7 +71,6 @@ export const meshNamed = (stage, name) => {
 	if (!o) throw Error(`${name} has no surface`);
 	return o;
 };
-// Everything that can be seen right now, apart from what is left out by name.
 /** @param {Stage} stage @param {string[]} leaveOut */
 export function things(stage, leaveOut) {
 	const { world } = stage.set;
@@ -88,7 +86,7 @@ export function things(stage, leaveOut) {
 			things.push({
 				kind: `${o.geometry.attributes.position.count} points, ${o.material.type}`,
 				box: o.geometry.boundingBox?.clone().applyMatrix4(o.matrixWorld),
-				numbers: [...m, ...measured, ...surface(o.material)],
+				numbers: [...m, ...measured, ...numbersOfMaterial(o.material)],
 			});
 		}
 		if (isLight(o) && o.intensity > 0.05)
@@ -176,9 +174,8 @@ export function bend(o) {
 	}
 	return most / length;
 }
-// The material of something that has one: what its color, its glow and its life are.
 /** @param {Object3D} o */
-export function surfaceOf(o) {
+export function materialOf(o) {
 	const /** @type {(MeshPhysicalMaterial & Partial<Pick<Tissue, 'living'>>)[]} */ found = [];
 	o.traverse((part) => {
 		if (isMesh(part)) found.push(part.material);
@@ -186,8 +183,7 @@ export function surfaceOf(o) {
 	if (!found.length) throw Error(`${o.name} has no surface`);
 	return found[0];
 }
-// The red, green, blue and alpha of every pixel in a picture.
-/** @param {string} png in base64 */
+/** @param {string} png */
 export async function pixels(png) {
 	const image = await createImageBitmap(await (await fetch('data:image/png;base64,' + png)).blob()),
 		canvas = new OffscreenCanvas(image.width, image.height).getContext('2d');

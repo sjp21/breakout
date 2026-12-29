@@ -1,14 +1,13 @@
-// The clot itself, the three veins that run into it, and the scrap on the bench. All of it can freeze.
 import * as THREE from 'three';
 import { glow } from '../../light.js';
 import { recordOf } from '../../lists.js';
-import { BENCH, MIDDLE } from '../../places.js';
+import { BENCH, MIDDLE_Y } from '../../places.js';
 import { Tissue, plinth, relief } from '../../rock.js';
 import { clamp, curve, fbm, mesh, noise, reshape, rough, vec } from '../../shape.js';
 import { VEINS, fed, frozen, job, on } from './rules.js';
 /** @import { How } from '../../room.ts' */
 /** @import { Triple } from '../../shape.js' */
-/** @import { Set } from '../../stage.js' */
+/** @import { StageSet } from '../../stage.js' */
 /** @import { Clot, ClotKind, Vein } from './clot.ts' */
 
 const FULL = new THREE.Color('#c8487f');
@@ -22,7 +21,7 @@ const FLESH = {
 	clearcoat: 1,
 };
 
-/** One crack over the front of the clot. @param {number} i */
+/** @param {number} i */
 function crackPath(i) {
 	/** @type {Triple[]} */
 	const path = [];
@@ -57,7 +56,7 @@ class ClotBody {
 	#inner = glow('#ff7a3a', 9, vec(0, 0, 1.9), 5);
 	#broken = false;
 
-	/** @param {Set} set @param {THREE.Group} cracks */
+	/** @param {StageSet} set @param {THREE.Group} cracks */
 	constructor({ world, motion }, cracks) {
 		this.#cracks = cracks;
 		const shape = reshape(new THREE.SphereGeometry(1.92, 110, 80), (x, y, z) => {
@@ -65,7 +64,7 @@ class ClotBody {
 			return [x * k * 1.06, y * k, z * k * 0.82];
 		});
 		this.object.name = 'clot';
-		this.object.position.set(0, MIDDLE, -0.35);
+		this.object.position.set(0, MIDDLE_Y, -0.35);
 		this.object.add(mesh(shape, this.#flesh), this.#cracks);
 		this.frost = motion.spring(0, 10, 6);
 		this.size = motion.spring(1, 26, 8);
@@ -89,21 +88,25 @@ class ClotBody {
 		this.#inner.intensity = 0;
 	}
 
-	/** @param {number} time @param {boolean} isFed @returns {number} how far it is swollen by its beat */
+	/** @param {number} time */
+	swell(time) {
+		return Math.sin((time * Math.PI) / 2) * this.beat.x;
+	}
+
+	/** @param {number} time @param {boolean} isFed */
 	frame(time, isFed) {
-		const swell = Math.sin((time * Math.PI) / 2) * this.beat.x;
+		const swell = this.swell(time);
 		const size = this.size.x;
 		const frost = clamp(this.frost.x, 0, 1);
 		const flat = size < 0.8 ? 1 + (1 - size) * 0.4 : 1;
 		this.object.scale.set(size * (1 + swell * 0.05) * flat, size * (1 + swell * 0.06), size * (1 + swell * 0.05));
-		this.object.position.y = MIDDLE - (1 - size) * 1.9;
+		this.object.position.y = MIDDLE_Y - (1 - size) * 1.9;
 		this.#flesh.live({ time, frost, wave: this.ripple.x });
 		if (!this.#broken) this.#inner.intensity = (3.6 + swell * 2.2) * (1 - frost) * (isFed ? 1 : 0.5);
-		return swell;
 	}
 }
 
-/** @type {{ readonly [V in Vein]: { path: Triple[], spot: number } }} */
+/** @type {{ readonly [V in Vein]: { path: Triple[], spotAlong: number } }} */
 const COURSE = {
 	vc: {
 		path: [
@@ -112,7 +115,7 @@ const COURSE = {
 			[0.5, 2.2, 0.1],
 			[0.15, 1.1, 0.1],
 		],
-		spot: 0.66,
+		spotAlong: 0.66,
 	},
 	vl: {
 		path: [
@@ -121,7 +124,7 @@ const COURSE = {
 			[-3, -1.7, 0.7],
 			[-1.1, -0.8, 0.3],
 		],
-		spot: 0.77,
+		spotAlong: 0.77,
 	},
 	vr: {
 		path: [
@@ -130,7 +133,7 @@ const COURSE = {
 			[3.1, 1.05, 0.4],
 			[1.1, 0.4, 0.3],
 		],
-		spot: 0.77,
+		spotAlong: 0.77,
 	},
 };
 
@@ -145,14 +148,13 @@ class VeinBody {
 	});
 	#name;
 
-	/** @param {Set} set @param {Vein} name */
+	/** @param {StageSet} set @param {Vein} name */
 	constructor({ world, motion }, name) {
-		const { path, spot } = COURSE[name];
+		const { path, spotAlong } = COURSE[name];
 		this.#name = name;
 		this.course = curve(path);
-		/** How far along its course the player's spot is. */
-		this.spot = spot;
-		this.at = this.course.getPointAt(spot).add(vec(0, 0, 0.2));
+		this.spotAlong = spotAlong;
+		this.at = this.course.getPointAt(spotAlong).add(vec(0, 0, 0.2));
 		this.flat = motion.spring(0, 20, 8);
 		this.frost = motion.spring(0, 14, 7);
 		const o = mesh(new THREE.TubeGeometry(this.course, 90, 0.2, 20), this.#skin);
@@ -166,7 +168,7 @@ class VeinBody {
 		this.frost.go(frozen(now, this.#name) ? 1 : 0, how);
 	}
 
-	/** @param {number} time @param {Clot} now @param {number} beat how strongly the clot beats @param {number} swell how far it is swollen */
+	/** @param {number} time @param {Clot} now @param {number} beat @param {number} swell */
 	frame(time, now, beat, swell) {
 		const frost = clamp(this.frost.x, 0, 1);
 		const filled = 1 - this.flat.x;
@@ -185,7 +187,7 @@ class ScrapBody {
 	#body = mesh(rough(new THREE.SphereGeometry(0.36, 40, 28), 0.35, 2.4, 5), this.#flesh);
 	#cracks;
 
-	/** @param {Set} set @param {THREE.Group} cracks @param {string} stone */
+	/** @param {StageSet} set @param {THREE.Group} cracks @param {string} stone */
 	constructor({ world, motion }, cracks, stone) {
 		this.#cracks = cracks;
 		this.#cracks.scale.set(0.17, 0.14, 0.22);
@@ -211,7 +213,7 @@ class ScrapBody {
 }
 
 export class Body {
-	/** @param {Set} set @param {string} stone */
+	/** @param {StageSet} set @param {string} stone */
 	constructor(set, stone) {
 		const lines = cracks();
 		this.clot = new ClotBody(set, lines);
@@ -232,7 +234,8 @@ export class Body {
 
 	/** @param {number} time @param {Clot} now */
 	frame(time, now) {
-		const swell = this.clot.frame(time, fed(now));
+		const swell = this.clot.swell(time);
+		this.clot.frame(time, fed(now));
 		for (const vein of Object.values(this.veins)) vein.frame(time, now, this.clot.beat.x, swell);
 		this.scrap.frame();
 	}

@@ -1,11 +1,9 @@
-// The situations the cell can be in. The names give away parts of the puzzle.
 import type { Frozen } from '../../room.ts';
 
 export type Root = 'top' | 'ur' | 'lr' | 'bot' | 'left';
 export type RootCondition = 'whole' | 'coated' | 'cut';
 export type Piece = 'bare' | 'paste' | 'thread' | 'pebble' | 'cut open' | 'crushed';
 
-/** The thread and the sack are one thing with one position, so they can't disagree. */
 export type Rig =
 	| { sack: 'tray' | 'floor'; ring: boolean; hook: boolean; cleat: boolean; hot: false }
 	| { sack: 'tray' | 'floor'; ring: true; hook: boolean; cleat: true; hot: true }

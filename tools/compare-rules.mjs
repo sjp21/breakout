@@ -1,5 +1,3 @@
-// Every move and every situation, in the rules of both versions. Also runs by itself: node tools/compare-rules.mjs <old checkout>
-// Each layout is a part, and the parts are shared out over the processor's cores.
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';

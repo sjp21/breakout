@@ -1,4 +1,3 @@
-// The traveler in the orange suit: how they stand, reach and look around.
 import * as THREE from 'three';
 import { approach } from './motion.js';
 import { relief } from './rock.js';
@@ -68,7 +67,7 @@ function buildHead({ suit, grey }) {
 	return head;
 }
 
-/** @param {Materials} materials @param {number} s -1 for the left arm, 1 for the right */
+/** @param {Materials} materials @param {number} s */
 function buildArm({ suit, dark }, s) {
 	const upper = new THREE.Group();
 	const lower = new THREE.Group();
@@ -81,7 +80,7 @@ function buildArm({ suit, dark }, s) {
 	return { upper, lower };
 }
 
-/** What the traveler looks at with nothing to do. @param {number} time */
+/** @param {number} time */
 const wandering = (time) => vec(Math.sin(time * 0.27) * 0.35, 0.1 + Math.sin(time * 0.19) * 0.15, 0);
 
 export class Traveler {
@@ -89,7 +88,7 @@ export class Traveler {
 	#busyWith = null;
 	#reach = 0;
 
-	/** @param {'left' | 'right'} side where the traveler stands @param {number} time */
+	/** @param {'left' | 'right'} side @param {number} time */
 	constructor(side, time) {
 		const materials = suitMaterials();
 		this.side = side;
@@ -106,7 +105,6 @@ export class Traveler {
 		this.lampAt = vec(0, 0, 0);
 	}
 
-	/** Where the traveler holds something before using it. */
 	get handAt() {
 		return this.object.position.clone().add(vec(this.side === 'left' ? 0.75 : -0.75, 1.35, -0.5));
 	}

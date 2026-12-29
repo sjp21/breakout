@@ -1,12 +1,11 @@
-// One room being played: its moves so far, undo, hints, and how it is saved. The rules decide what a move does.
 import { winnable } from './solver.js';
 /** @import { Kind, Move, Result, Said } from './room.ts' */
 /** @import { Playable } from './solver.js' */
 
 /** @template {Kind} K @typedef {{ move: Move<K>, result: Result<K> }} Turn */
 /**
- * What is saved: the start, the moves and the hints. Every other situation follows from the rules.
- * @template {Kind} K @typedef {{ start: K['now'], moves: Move<K>[], hintsAsked: number, hintsShown: number }} Progress
+ * @template {Kind} K
+ * @typedef {{ start: K['now'], moves: Move<K>[], hintsAsked: number, hintsShown: number }} Progress
  */
 
 /** @template {Kind} K */
@@ -24,7 +23,7 @@ export class Game {
 		this.#start = start;
 	}
 
-	/** Plays the saved moves again. Throws when the rules don't allow them. @template {Kind} K @param {Playable<K>} room @param {Progress<K>} progress */
+	/** @template {Kind} K @param {Playable<K>} room @param {Progress<K>} progress */
 	static resume(room, { start, moves, hintsAsked, hintsShown }) {
 		const game = new Game(room, start);
 		for (const move of moves) game.make(game.turn(move));
@@ -43,7 +42,7 @@ export class Game {
 		};
 	}
 
-	/** The situation the player can act in: after a way out, the last one before it. @returns {K['now']} */
+	/** @returns {K['now']} */
 	get now() {
 		const last = this.#turns.findLast(({ result }) => 'now' in result)?.result;
 		return last && 'now' in last ? last.now : this.#start;
@@ -63,7 +62,7 @@ export class Game {
 		return this.#hintsAsked;
 	}
 
-	/** What a move would do. @param {Move<K>} move @returns {Turn<K>} */
+	/** @param {Move<K>} move @returns {Turn<K>} */
 	turn(move) {
 		return { move, result: this.#room.rules.act(this.now, move) };
 	}
@@ -75,7 +74,6 @@ export class Game {
 		if (this.#hints()[0] !== topic) this.#hintsShown = 0;
 	}
 
-	/** Takes back the last move and returns what the player was told about it. */
 	undo() {
 		this.#hintsShown = 0;
 		return this.#turns.pop()?.result.said;
@@ -85,7 +83,6 @@ export class Game {
 		return this.#room.rules.hint(this.now);
 	}
 
-	/** The hints the player has asked for in this situation. */
 	get hints() {
 		return this.#hints().slice(0, this.#hintsShown);
 	}

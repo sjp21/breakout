@@ -1,4 +1,3 @@
-// The supplies of the clot.
 import * as THREE from 'three';
 import { assemble, plain, torch, wrench } from '../../props.js';
 import { copies, mesh, noise, onBall, rough, vec } from '../../shape.js';
@@ -23,7 +22,6 @@ function clayModel() {
 
 export const DRY_MOSS = '#b9a86a';
 
-/** A tuft of moss, and the material that turns green as it drinks. */
 export function mossTuft() {
 	const count = 420;
 	const blade = new THREE.ConeGeometry(0.022, 0.2, 5).translate(0, 0.1, 0);

@@ -43,7 +43,7 @@ test('the player can use what is left, on every spot that is there', () => {
 	);
 });
 
-/** A situation as text, with its fields in alphabetical order, whatever order they were made in. @param {unknown} value @returns {string} */
+/** @param {unknown} value @returns {string} */
 const inOrder = (value) =>
 	typeof value === 'object' && value !== null
 		? `{${Object.entries(value)

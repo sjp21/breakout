@@ -1,4 +1,3 @@
-// What the player works with in one room: the tray of supplies, the spots to point at, and the info box.
 import { namesIn } from './lists.js';
 import { $, button, el, list, picture } from './page.js';
 import { uses } from './solver.js';
@@ -35,13 +34,9 @@ export class Table {
 	/** @type {{ spot: K['spot'], element: HTMLElement }[]} */
 	#buttons = [];
 	#busy = false;
-	/** The computer has said that there's no way out. */
-	#warned = false;
+	#isDeadEnd = false;
 
-	/**
-	 * @param {{ room: Room<K>, game: Game<K>, stage: Stage, computer: Computer, onChange: () => void }} parts
-	 *   `onChange` is called whenever there is something new to save
-	 */
+	/** @param {{ room: Room<K>, game: Game<K>, stage: Stage, computer: Computer, onChange: () => void }} parts */
 	constructor({ room, game, stage, computer, onChange }) {
 		this.#room = room;
 		this.#game = game;
@@ -72,7 +67,7 @@ export class Table {
 		this.#drawTray();
 		this.#drawSpots();
 		/** @type {HTMLButtonElement} */ ($('undo')).disabled = this.#busy || !this.#game.log.length;
-		$('again').classList.toggle('call', this.#warned);
+		$('again').classList.toggle('call', this.#isDeadEnd);
 		this.#learn();
 	}
 
@@ -130,7 +125,7 @@ export class Table {
 		return element;
 	}
 
-	/** Opens the info box about one item, or closes it. @param {K['item'] | null} item */
+	/** @param {K['item'] | null} item */
 	#explain(item) {
 		this.#explained = item;
 		$('info').hidden = item === null;
@@ -152,7 +147,7 @@ export class Table {
 		$('spots').classList.toggle('armed', this.#held !== null);
 	}
 
-	/** What a click on a spot does now, and what it says. @param {K['spot']} spot @returns {{ label: string, back: boolean, press: () => void }} */
+	/** @param {K['spot']} spot @returns {{ label: string, back: boolean, press: () => void }} */
 	#action(spot) {
 		const { rules, words } = this.#room;
 		const { name } = words.spots[spot];
@@ -184,7 +179,6 @@ export class Table {
 		return element;
 	}
 
-	/** Keeps every button on its spot while the camera moves. */
 	followSpots() {
 		for (const { spot, element } of this.#buttons) {
 			const [x, y] = this.#scene.onPage(spot);
@@ -198,7 +192,7 @@ export class Table {
 		this.draw();
 	}
 
-	/** Closes the info box or puts the item in hand back. Says whether there was anything to do. @param {'info' | 'item'} what */
+	/** @param {'info' | 'item'} what */
 	dismiss(what) {
 		if (what === 'info') {
 			if (this.#explained === null) return false;
@@ -210,7 +204,7 @@ export class Table {
 		return true;
 	}
 
-	/** Uses an item by name, as a click on the item and then on the spot would. @param {string} item @param {string} spot */
+	/** @param {string} item @param {string} spot */
 	async use(item, spot) {
 		const use = uses(this.#room, this.#game.now).find(({ use, on }) => use === item && on === spot);
 		if (!use) throw Error(`the player can't use ${item} on ${spot} now`);
@@ -236,10 +230,10 @@ export class Table {
 		this.#onChange();
 	}
 
-	/** What the player reads after a move, with a warning when it used up something that was needed. @param {Said} said @returns {Said} */
+	/** @param {Said} said @returns {Said} */
 	#withWarning(said) {
 		if (this.#game.isOver || !said.spent || this.#game.isWinnable) return said;
-		this.#warned = true;
+		this.#isDeadEnd = true;
 		return { ...said, effect: `${said.effect} ${NO_WAY_OUT}` };
 	}
 
@@ -248,7 +242,7 @@ export class Table {
 		const undone = this.#game.undo();
 		if (!undone) return;
 		this.#scene.show(this.#game.now, 'at once');
-		this.#warned = false;
+		this.#isDeadEnd = false;
 		this.#computer.say({
 			tried: `Undone: ${undone.tried}`,
 			effect: 'Everything is back to how it was before that move.',

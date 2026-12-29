@@ -1,4 +1,3 @@
-// Whether the checks for copied code and for borders between modules still notice what they are there for.
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
@@ -75,114 +74,194 @@ async function complaints(filePath, code) {
 	return messages.filter(({ ruleId }) => ruleId !== 'no-unused-vars').map(({ message }) => message);
 }
 
-/** What is wrong, in which file, with which code, and what the message has to say. @type {[string, string, string, RegExp][]} */
+/** @type {{ what: string, file: string, code: string, says: RegExp }[]} */
 const CROSSINGS = [
-	['shared rules use graphics', 'js/turn.js', `import { vec } from './shape.js';`, /Rules know nothing/],
-	['shared rules use sound', 'js/game.js', `import { sound } from './sound.js';`, /Rules know nothing/],
-	['the rules of a room use three', 'js/rooms/cell/rules.js', `import * as THREE from 'three';`, /Rules know nothing/],
-	[
-		'the rules of a room use its scene',
-		'js/rooms/clot/rules.js',
-		`import { build } from './scene.js';`,
-		/Rules know nothing/,
-	],
-	[
-		'the words of a room use the page',
-		'js/rooms/clot/words.js',
-		`import { el } from '../../page.js';`,
-		/Rules know nothing/,
-	],
-	[
-		'the rules name a type of the graphics',
-		'js/solver.js',
-		`/** @import { Stage } from './stage.js' */`,
-		/Rules know nothing/,
-	],
-	['the rules use the browser', 'js/game.js', `document.title = '';`, /not defined/],
-	['the rules of a room use the browser', 'js/rooms/cell/rules.js', `window.close();`, /not defined/],
-	['the rules find the browser another way', 'js/lists.js', `globalThis.close();`, /Rules know nothing/],
-	[
-		'a room uses another room',
-		'js/rooms/cell/scene.js',
-		`import { Body } from '../clot/body.js';`,
-		/only its own files/,
-	],
-	[
-		'a new room uses another room',
-		'js/rooms/new/scene.js',
-		`import { cell } from '../cell/room.js';`,
-		/only its own files/,
-	],
-	[
-		'a room names a type of another room',
-		'js/rooms/cell/door.js',
-		`/** @import { Clot } from '../clot/clot.ts' */`,
-		/only its own files/,
-	],
-	[
-		'a room names such a type inside another type',
-		'js/rooms/cell/door.js',
-		`/** @type {import('../clot/clot.ts').Clot[]} */ export const x = [];`,
-		/only its own files/,
-	],
-	[
-		'a type file names a type of another room',
-		'js/rooms/cell/cell.ts',
-		`import type { Clot } from '../clot/clot.ts';`,
-		/types of a room/,
-	],
-	[
-		'a room uses the list of rooms',
-		'js/rooms/cell/scene.js',
-		`import { ROOMS } from '../rooms.js';`,
-		/only its own files/,
-	],
-	[
-		'the list of rooms goes around room.js',
-		'js/rooms/rooms.js',
-		`import { rules } from './cell/rules.js';`,
-		/only through its room\.js/,
-	],
-	['the page goes into a room', 'js/main.js', `import { cell } from './rooms/cell/room.js';`, /only through ROOMS/],
-	['shared graphics use a room', 'js/cave.js', `import { props } from './rooms/cell/props.js';`, /know no room/],
-	['shared graphics use the list of rooms', 'js/stage.js', `import { ROOMS } from './rooms/rooms.js';`, /know no room/],
-	[
-		'the interface names a room',
-		'js/room.ts',
-		`import type { Cell } from './rooms/cell/cell.ts';`,
-		/no particular room/,
-	],
-	[
-		'the page goes around the stage',
-		'js/table.js',
-		`import { Hands } from './hands.js';`,
-		/only through js\/stage\.js/,
-	],
-	['the page uses three', 'js/main.js', `import * as THREE from 'three';`, /only through js\/stage\.js/],
-	[
-		'the page names a type behind the stage',
-		'js/table.js',
-		`/** @import { Prop } from './props.js' */`,
-		/only through js\/stage\.js/,
-	],
-	['graphics use the page', 'js/hands.js', `import { $ } from './page.js';`, /know no room, rules or page/],
-	['graphics use what builds on them', 'js/shape.js', `import { relief } from './rock.js';`, /builds on it/],
-	['files of a room import each other', 'js/rooms/cell/roots.js', `import { Door } from './door.js';`, /circle/],
-	['a passed on export crosses', 'js/rooms/cell/props.js', `export * from '../clot/props.js';`, /only its own files/],
-	[
-		'an import while running crosses',
-		'js/rooms/cell/props.js',
-		`export const x = () => import('../clot/props.js');`,
-		/only its own files/,
-	],
-	['an import hides its path', 'js/rooms/cell/props.js', `export const x = (y) => import(y);`, /plain string/],
-	['a type file is loaded', 'js/turn.js', `import { Kind } from './room.ts';`, /@import/],
-	['the game uses a test', 'js/stage.js', `import { open } from '../test/page/page.mjs';`, /may not import/],
-	['the game uses a package', 'js/stage.js', `import pad from 'left-pad';`, /may not import/],
-	['a test goes behind the page', 'test/new.test.mjs', `import { Stage } from '../js/stage.js';`, /running page/],
-	['a new shared file has no part', 'js/new.js', `export const x = 1;`, /Add it to MODULES/],
+	{
+		what: 'shared rules use graphics',
+		file: 'js/turn.js',
+		code: `import { vec } from './shape.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'shared rules use sound',
+		file: 'js/game.js',
+		code: `import { sound } from './sound.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the rules of a room use three',
+		file: 'js/rooms.SPOILERS/cell/rules.js',
+		code: `import * as THREE from 'three';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the rules of a room use its scene',
+		file: 'js/rooms.SPOILERS/clot/rules.js',
+		code: `import { build } from './scene.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the words of a room use the page',
+		file: 'js/rooms.SPOILERS/clot/words.js',
+		code: `import { el } from '../../page.js';`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'the rules name a type of the graphics',
+		file: 'js/solver.js',
+		code: `/** @import { Stage } from './stage.js' */`,
+		says: /Rules know nothing/,
+	},
+	{ what: 'the rules use the browser', file: 'js/game.js', code: `document.title = '';`, says: /not defined/ },
+	{
+		what: 'the rules of a room use the browser',
+		file: 'js/rooms.SPOILERS/cell/rules.js',
+		code: `window.close();`,
+		says: /not defined/,
+	},
+	{
+		what: 'the rules find the browser another way',
+		file: 'js/lists.js',
+		code: `globalThis.close();`,
+		says: /Rules know nothing/,
+	},
+	{
+		what: 'a room uses another room',
+		file: 'js/rooms.SPOILERS/cell/scene.js',
+		code: `import { Body } from '../clot/body.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a new room uses another room',
+		file: 'js/rooms.SPOILERS/new/scene.js',
+		code: `import { cell } from '../cell/room.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a room names a type of another room',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `/** @import { Clot } from '../clot/clot.ts' */`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a room names such a type inside another type',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `/** @type {import('../clot/clot.ts').Clot[]} */ export const x = [];`,
+		says: /only its own files/,
+	},
+	{
+		what: 'a type file names a type of another room',
+		file: 'js/rooms.SPOILERS/cell/cell.ts',
+		code: `import type { Clot } from '../clot/clot.ts';`,
+		says: /types of a room/,
+	},
+	{
+		what: 'a room uses the list of rooms',
+		file: 'js/rooms.SPOILERS/cell/scene.js',
+		code: `import { ROOMS } from '../rooms.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'the list of rooms goes around room.js',
+		file: 'js/rooms.SPOILERS/rooms.js',
+		code: `import { rules } from './cell/rules.js';`,
+		says: /only through its room\.js/,
+	},
+	{
+		what: 'the page goes into a room',
+		file: 'js/main.js',
+		code: `import { cell } from './rooms.SPOILERS/cell/room.js';`,
+		says: /only through ROOMS/,
+	},
+	{
+		what: 'shared graphics use a room',
+		file: 'js/cave.js',
+		code: `import { props } from './rooms.SPOILERS/cell/props.js';`,
+		says: /know no room/,
+	},
+	{
+		what: 'shared graphics use the list of rooms',
+		file: 'js/stage.js',
+		code: `import { ROOMS } from './rooms.SPOILERS/rooms.js';`,
+		says: /know no room/,
+	},
+	{
+		what: 'the interface names a room',
+		file: 'js/room.ts',
+		code: `import type { Cell } from './rooms.SPOILERS/cell/cell.ts';`,
+		says: /no particular room/,
+	},
+	{
+		what: 'the page goes around the stage',
+		file: 'js/table.js',
+		code: `import { Hands } from './hands.js';`,
+		says: /only through js\/stage\.js/,
+	},
+	{
+		what: 'the page uses three',
+		file: 'js/main.js',
+		code: `import * as THREE from 'three';`,
+		says: /only through js\/stage\.js/,
+	},
+	{
+		what: 'the page names a type behind the stage',
+		file: 'js/table.js',
+		code: `/** @import { Prop } from './props.js' */`,
+		says: /only through js\/stage\.js/,
+	},
+	{
+		what: 'graphics use the page',
+		file: 'js/hands.js',
+		code: `import { $ } from './page.js';`,
+		says: /know no room, rules or page/,
+	},
+	{
+		what: 'graphics use what builds on them',
+		file: 'js/shape.js',
+		code: `import { relief } from './rock.js';`,
+		says: /builds on it/,
+	},
+	{
+		what: 'files of a room import each other',
+		file: 'js/rooms.SPOILERS/cell/roots.js',
+		code: `import { Door } from './door.js';`,
+		says: /circle/,
+	},
+	{
+		what: 'a passed on export crosses',
+		file: 'js/rooms.SPOILERS/cell/props.js',
+		code: `export * from '../clot/props.js';`,
+		says: /only its own files/,
+	},
+	{
+		what: 'an import while running crosses',
+		file: 'js/rooms.SPOILERS/cell/props.js',
+		code: `export const x = () => import('../clot/props.js');`,
+		says: /only its own files/,
+	},
+	{
+		what: 'an import hides its path',
+		file: 'js/rooms.SPOILERS/cell/props.js',
+		code: `export const x = (y) => import(y);`,
+		says: /plain string/,
+	},
+	{ what: 'a type file is loaded', file: 'js/turn.js', code: `import { Kind } from './room.ts';`, says: /@import/ },
+	{
+		what: 'the game uses a test',
+		file: 'js/stage.js',
+		code: `import { open } from '../test/page/page.mjs';`,
+		says: /may not import/,
+	},
+	{ what: 'the game uses a package', file: 'js/stage.js', code: `import pad from 'left-pad';`, says: /may not import/ },
+	{
+		what: 'a test goes behind the page',
+		file: 'test/new.test.mjs',
+		code: `import { Stage } from '../js/stage.js';`,
+		says: /running page/,
+	},
+	{ what: 'a new shared file has no part', file: 'js/new.js', code: `export const x = 1;`, says: /Add it to MODULES/ },
 ];
-for (const [what, file, code, says] of CROSSINGS) {
+for (const { what, file, code, says } of CROSSINGS) {
 	test(`noticed: ${what}`, async () => {
 		const found = await complaints(file, code);
 		assert.equal(found.length, 1, found.join('\n'));
@@ -192,10 +271,10 @@ for (const [what, file, code, says] of CROSSINGS) {
 
 test('a new room, its rules and its tests can use what they need', async () => {
 	const scene = `import * as THREE from 'three';\nimport { vec } from '../../shape.js';\nimport { rules } from './rules.js';\n/** @import { Set } from '../../stage.js' */`;
-	assert.deepEqual(await complaints('js/rooms/new/scene.js', scene), []);
+	assert.deepEqual(await complaints('js/rooms.SPOILERS/new/scene.js', scene), []);
 	assert.deepEqual(
 		await complaints(
-			'js/rooms/new/rules.js',
+			'js/rooms.SPOILERS/new/rules.js',
 			`import { pick } from '../../lists.js';\nimport { words } from './words.js';`,
 		),
 		[],
@@ -203,14 +282,14 @@ test('a new room, its rules and its tests can use what they need', async () => {
 	assert.deepEqual(
 		await complaints(
 			'test/new.test.mjs',
-			`import { rules } from '../js/rooms/new/rules.js';\n/** @import { Stage } from '../js/stage.js' */`,
+			`import { rules } from '../js/rooms.SPOILERS/new/rules.js';\n/** @import { Stage } from '../js/stage.js' */`,
 		),
 		[],
 	);
 });
 
 test('the rules have no clock and no dice of their own', async () => {
-	for (const file of ['js/turn.js', 'js/rooms/cell/rules.js', 'js/rooms/clot/words.js']) {
+	for (const file of ['js/turn.js', 'js/rooms.SPOILERS/cell/rules.js', 'js/rooms.SPOILERS/clot/words.js']) {
 		assert.equal((await complaints(file, 'export const late = () => Date.now();')).length, 1, `${file}, clock`);
 		assert.equal((await complaints(file, 'export const luck = () => Math.random();')).length, 1, `${file}, dice`);
 	}

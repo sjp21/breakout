@@ -1,18 +1,15 @@
-// Everything that moves over time: springs that chase a target, and tweens that run for a while and end.
 /** @import { How } from './room.ts' */
 
-/** 0 for people who asked their system for less motion. The camera then stands still, and a tight thread doesn’t tremble. */
 export const liveliness = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
 
-/** A step towards a target: quick at first, then slower. @param {number} x @param {number} target @param {number} step the part of the way to go now */
+/** @param {number} x @param {number} target @param {number} step */
 export const approach = (x, target, step) => x + (target - x) * Math.min(1, step);
 
-/** Remembers how something looked, so it's only built again when it would look different. */
 export class Looks {
 	#last = '';
 
 	/** @param {readonly (string | boolean | number)[]} facts */
-	changed(facts) {
+	changeTo(facts) {
 		const looks = facts.map((fact) => (typeof fact === 'number' ? fact.toFixed(3) : fact)).join();
 		if (looks === this.#last) return false;
 		this.#last = looks;
@@ -36,7 +33,6 @@ export class Spring {
 		if (how === 'at once') this.settle();
 	}
 
-	/** Stays where it is now. */
 	hold() {
 		this.target = this.x;
 		this.speed = 0;
@@ -47,7 +43,7 @@ export class Spring {
 		this.speed = 0;
 	}
 
-	/** Chases its target more slowly until `work` is done. @param {number} stiffness @param {Promise<void>} work */
+	/** @param {number} stiffness @param {Promise<void>} work */
 	async slowly(stiffness, work) {
 		const usual = this.stiffness;
 		this.stiffness = stiffness;
@@ -62,7 +58,7 @@ export class Spring {
 	}
 }
 
-/** @typedef {{ passed: number, seconds: number, draw: (t: number, seconds: number) => void, done: () => void }} Tween */
+/** @typedef {{ passed: number, seconds: number, draw: (t: number, step: number) => void, done: () => void }} Tween */
 
 export class Motion {
 	/** @type {Spring[]} */
@@ -77,7 +73,7 @@ export class Motion {
 		return spring;
 	}
 
-	/** Calls `draw` with 0 to 1 until the time has passed, and with the seconds since the last call. @param {number} seconds @param {(t: number, seconds: number) => void} draw @returns {Promise<void>} */
+	/** @param {number} seconds @param {(t: number, step: number) => void} draw @returns {Promise<void>} */
 	tween(seconds, draw) {
 		return new Promise((done) => this.tweens.push({ passed: 0, seconds, draw, done }));
 	}

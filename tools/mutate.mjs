@@ -10,7 +10,13 @@ import * as walk from 'acorn-walk';
 
 const LEAST_CAUGHT = 0.95;
 const TIME_LIMIT = 10_000;
-const FILES = ['js/rooms/cell/rules.js', 'js/rooms/clot/rules.js', 'js/solver.js', 'js/turn.js', 'js/lists.js'];
+const FILES = [
+	'js/rooms.SPOILERS/cell/rules.js',
+	'js/rooms.SPOILERS/clot/rules.js',
+	'js/solver.js',
+	'js/turn.js',
+	'js/lists.js',
+];
 const TESTS = ['facts', 'promises', 'solver'].map((name) => `test/${name}.test.mjs`);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
@@ -21,7 +27,7 @@ const every = process.argv.includes('--every') ? Number(process.argv[process.arg
 const OPPOSITE = { '===': '!==', '!==': '===', '<': '<=', '>': '>=', '&&': '||', '||': '&&', '+': '-', '-': '+' };
 /** @typedef {{ file: string, line: number, kind: string, was: string, code: string }} Break */
 
-/** Every way to break one file. @param {string} file @returns {Break[]} */
+/** @param {string} file @returns {Break[]} */
 function breaksIn(file) {
 	const source = readFileSync(join(root, file), 'utf8');
 	/** @type {Break[]} */
@@ -46,7 +52,6 @@ function breaksIn(file) {
 			add(node, 'swap', `(${text(node.test)} ? ${text(node.alternate)} : ${text(node.consequent)})`);
 		}
 		if (node.type === 'Literal' && typeof node.value === 'boolean') add(node, 'flip', String(!node.value));
-		// A new situation is the old one with some fields replaced. Without the replacement, that change never happens.
 		if (node.type === 'ObjectExpression' && node.properties[0]?.type === 'SpreadElement') {
 			for (const change of node.properties.slice(1)) add(change, 'skip change', '...{}');
 		}
@@ -61,7 +66,7 @@ const passes = (cwd, file) =>
 		execFile(process.execPath, ['--no-warnings', file], options, (error) => done(!error));
 	});
 
-/** @param {string} desk a copy of the game to break */
+/** @param {string} desk */
 async function survives(desk) {
 	for (const file of TESTS) if (!(await passes(desk, file))) return false;
 	return true;
