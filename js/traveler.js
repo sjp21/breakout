@@ -5,7 +5,9 @@ import { clamp, mesh, vec } from './shape.js';
 /** @import { Triple } from './shape.js' */
 
 const HEAD = 1.78;
-const LAMP = vec(0.2, 0.16, -0.16);
+/** @type {Triple} */
+const BULB = [0.2, 0.16, -0.1];
+const LAMP = vec(...BULB).add(vec(0, 0, -0.06));
 
 /** @param {{ color: string } & THREE.MeshStandardMaterialParameters} look */
 const material = (look) => new THREE.MeshStandardMaterial(look);
@@ -63,7 +65,7 @@ function buildHead({ suit, grey }) {
 	put(head, new THREE.SphereGeometry(0.25, 32, 24), grey, [0, 0, 0]);
 	put(head, new THREE.SphereGeometry(0.235, 32, 24, 0, 6.3, 0, 1.15), visor, [0, 0, -0.045], [-1.5, 0, 0]);
 	put(head, new THREE.BoxGeometry(0.09, 0.32, 0.05), suit, [0, 0.1, 0.2], [-0.5, 0, 0]);
-	put(head, new THREE.CylinderGeometry(0.05, 0.06, 0.1, 16), bulb, [0.2, 0.16, -0.1], [FLAT, 0, 0]);
+	put(head, new THREE.CylinderGeometry(0.05, 0.06, 0.1, 16), bulb, BULB, [FLAT, 0, 0]);
 	return head;
 }
 

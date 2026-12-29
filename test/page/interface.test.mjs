@@ -399,16 +399,16 @@ describe('while a move plays', () => {
 		for (const [i, root] of ROOTS.entries()) {
 			await begin(layouts.cell[i]);
 			const tight = await page.evaluate(async (ROOTS) => {
-				const { bend, meshNamed } = await import('/test/page/picture.js'),
+				const { isStraight, meshNamed } = await import('/test/page/picture.js'),
 					{ stage } = window.game,
-					straightest = /** @type {Record<string, number>} */ ({}),
+					tight = new Set(),
 					move = window.game.use('wrench', 'ring');
 				while (window.game.busy) {
 					await run(0.05);
-					for (const r of ROOTS) straightest[r] = Math.min(straightest[r] ?? 1, bend(meshNamed(stage, 'root ' + r)));
+					for (const r of ROOTS) if (isStraight(meshNamed(stage, 'root ' + r))) tight.add(r);
 				}
 				await move;
-				return ROOTS.filter((r) => straightest[r] < 0.28);
+				return [...tight];
 			}, ROOTS);
 			assert.deepEqual(tight, [root]);
 			assert((await text('effect')).includes(games.cell.words.spots[root].name));

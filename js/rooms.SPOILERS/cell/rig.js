@@ -126,18 +126,22 @@ export class Rig {
 		return this.#sack.object.position.clone();
 	}
 
+	/** @param {THREE.Vector3} onCleat */
+	#farEnd(onCleat) {
+		return tied(this.#now).hook ? HOOK : onCleat;
+	}
+
 	/** @param {THREE.Vector3} knotAt @param {number} t */
 	alongThread(knotAt, t) {
-		const far = tied(this.#now).hook ? HOOK : CLEAT;
 		return knotAt
 			.clone()
-			.lerp(far, t)
+			.lerp(this.#farEnd(CLEAT), t)
 			.add(vec(0, 0, 0.3));
 	}
 
 	/** @param {THREE.Vector3} knotAt */
 	threadAt(knotAt) {
-		const far = tied(this.#now).hook ? HOOK : CLEAT.clone().add(vec(0, 0.2, 0));
+		const far = this.#farEnd(CLEAT.clone().add(vec(0, 0.2, 0)));
 		return knotAt
 			.clone()
 			.lerp(far, 0.77)
@@ -199,8 +203,7 @@ export class Rig {
 	/** @param {THREE.Vector3} knotAt @param {number} tremble */
 	#fromDoor(knotAt, tremble) {
 		const { hook, cleat } = tied(this.#now);
-		if (hook) return [line(knotAt, HOOK, this.#slack.x, tremble)];
-		if (cleat) return [line(knotAt, KNOT_ON_CLEAT, this.#slack.x, tremble)];
+		if (hook || cleat) return [line(knotAt, this.#farEnd(KNOT_ON_CLEAT), this.#slack.x, tremble)];
 		const floor = vec(knotAt.x + 0.15, THREAD_LIES, knotAt.z + 0.5);
 		return [line(knotAt, floor, 0, tremble), ...pile(floor)];
 	}

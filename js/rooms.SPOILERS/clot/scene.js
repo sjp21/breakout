@@ -203,12 +203,16 @@ export function build(set, start) {
 		next(now);
 		await frost.slowly(THAWING_STIFFNESS, melt);
 	};
-	/** @type {Play} */
-	const freezeForGood = async (hands, now) => {
-		await freeze(hands);
+	/** @param {Clot} now */
+	const harden = async (now) => {
 		next(now);
 		sound('ice');
 		await motion.wait(0.6);
+	};
+	/** @type {Play} */
+	const freezeForGood = async (hands, now) => {
+		await freeze(hands);
+		await harden(now);
 	};
 
 	/** @param {ClotHands} hands @param {Clot} now */
@@ -294,9 +298,7 @@ export function build(set, start) {
 			freezeSupply: async (hands, now) => {
 				await freeze(hands);
 				await flow(veinOf(hands), 'in', 1);
-				next(now);
-				sound('ice');
-				await motion.wait(0.6);
+				await harden(now);
 			},
 			freezeThaw: async (hands, now) => {
 				const frost = await freeze(hands);

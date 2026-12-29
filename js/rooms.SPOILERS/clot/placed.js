@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { discardButMaterials, ease, vec } from '../../shape.js';
 import { DRY_MOSS, mossTuft, props } from './props.js';
-import { SPOTS, on, onScrap } from './rules.js';
+import { SPOTS, on } from './rules.js';
 /** @import { How } from '../../room.ts' */
 /** @import { Clot, ClotKind } from './clot.ts' */
 
@@ -27,7 +27,7 @@ export class PlacedThings {
 	/** @param {Clot} now @param {How} how */
 	show(now, how) {
 		for (const spot of SPOTS) {
-			const thing = spot === 'scrap' ? onScrap(now) : on(now, spot);
+			const thing = on(now, spot);
 			if (this.#models.get(spot)?.thing === thing) continue;
 			this.remove(spot);
 			if (thing !== 'nothing') this.put(spot, thing, how);

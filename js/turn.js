@@ -9,6 +9,15 @@
 /** @param {Stock} stock */
 export const isAvailable = (stock) => stock !== 'in use' && stock !== 0;
 
+/**
+ * @template {Kind} K @param {Pick<Rules<K>, 'spots' | 'stock'>} rules @param {K['now']} now
+ * @returns {(use: Use<K>) => boolean}
+ */
+export function possibleUse({ spots, stock }, now) {
+	const there = spots(now);
+	return ({ use, on }) => there.includes(on) && isAvailable(stock(now, use));
+}
+
 /** @param {object} move */
 const impossible = (move) => Error(`impossible move: ${JSON.stringify(move)}`);
 
@@ -24,7 +33,7 @@ export const referee = (rules, does) => (now, move) => {
 		if (!back || !('take' in back) || back.take !== move.take) throw impossible(move);
 		return does.take(now, back);
 	}
-	if (!rules.spots(now).includes(move.on) || !isAvailable(rules.stock(now, move.use))) throw impossible(move);
+	if (!possibleUse(rules, now)(move)) throw impossible(move);
 	return does.use(now, move);
 };
 
@@ -33,6 +42,9 @@ export const tell = (tried, { effect, spent, ...caused }) => ({
 	...caused,
 	said: { tried, effect, spent: spent ?? null },
 });
+
+/** @param {string} item @param {string} place */
+export const usedOn = (item, place) => `${item} on ${place}`;
 
 /** @param {string | null} thing @param {string} place */
 export const covered = (thing, place) => (thing ? `${thing}, on ${place}` : place);

@@ -199,10 +199,10 @@ class ScrapBody {
 	}
 
 	/** @param {Clot} now @param {How} how */
-	show({ scrap }, how) {
-		this.frost.go(scrap === 'frozen' || scrap === 'cracked' ? 1 : 0, how);
-		this.size.go(scrap === 'drunk' ? 0.45 : 1, how);
-		this.#cracks.visible = scrap === 'cracked';
+	show(now, how) {
+		this.frost.go(frozen(now, 'scrap') ? 1 : 0, how);
+		this.size.go(now.scrap === 'drunk' ? 0.45 : 1, how);
+		this.#cracks.visible = now.scrap === 'cracked';
 	}
 
 	frame() {

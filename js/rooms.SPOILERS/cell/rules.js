@@ -1,5 +1,5 @@
 import { namesIn, pick } from '../../lists.js';
-import { capitalized, cleared, covered, oneLess, referee, tell } from '../../turn.js';
+import { capitalized, cleared, covered, oneLess, referee, tell, usedOn } from '../../turn.js';
 import { words } from './words.js';
 /** @import { Frozen, Move, Rules } from '../../room.ts' */
 /** @import { Outcome } from '../../turn.js' */
@@ -307,7 +307,7 @@ function torchPiece(now) {
 		return { event: 'chipCrush', now: { ...now, piece: 'crushed' }, effect };
 	}
 	const effect = 'The flame cuts straight through. Three seconds later, the cut has closed.';
-	return { event: 'chipHeal', now: { ...now, piece: 'bare' }, effect: (piece === 'crushed' ? FRESH : '') + effect };
+	return { event: 'chipHeal', now: { ...now, piece: 'bare' }, effect: wholePiece(now).note + effect };
 }
 
 /** @param {Cell} now */
@@ -441,7 +441,7 @@ const act = referee(
 	{ spots, stock, takeBack },
 	{
 		use(now, { use, on }) {
-			const tried = `${words.items[use].name} on ${target(now, use, on)}`;
+			const tried = usedOn(words.items[use].name, target(now, use, on));
 			return tell(
 				tried,
 				on === 'chip' ? TEST[use](afterThreadCools(now)) : USE[use](afterThreadCools(now), on, strained(now)),

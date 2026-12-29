@@ -181,7 +181,7 @@ export function boxes(o) {
 }
 // How far a long thing strays from a straight line between its ends.
 /** @param {Mesh} o */
-export function bend(o) {
+function bend(o) {
 	const a = o.geometry.attributes.position.array,
 		at = (/** @type {number} */ i) => [a[i], a[i + 1], a[i + 2]],
 		from = at(0),
@@ -196,6 +196,8 @@ export function bend(o) {
 	}
 	return most / length;
 }
+/** @param {Mesh} o */
+export const isStraight = (o) => bend(o) < 0.28;
 /** @param {Object3D} o */
 export function materialOf(o) {
 	const /** @type {(MeshPhysicalMaterial & Partial<Pick<Tissue, 'living'>>)[]} */ found = [];

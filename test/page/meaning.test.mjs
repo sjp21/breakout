@@ -32,7 +32,7 @@ test('in the cell: a wet sack is dark, a fallen sack lies on the floor, thread j
 	}));
 	const wrong = await game.page.evaluate(
 		async ({ cases, ROOTS }) => {
-			const { bend, boxes, meshNamed, named, show, materialOf } = await import('/test/page/picture.js'),
+			const { boxes, isStraight, meshNamed, named, show, materialOf } = await import('/test/page/picture.js'),
 				/** @type {string[]} */ wrong = [];
 			for (const { now, ring, hook, cleat, sack, wet, held } of cases) {
 				await show('cell', now);
@@ -63,7 +63,7 @@ test('in the cell: a wet sack is dark, a fallen sack lies on the floor, thread j
 				for (const k of ROOTS) {
 					const root = meshNamed(stage, 'root ' + k),
 						hot = root.material.emissiveIntensity > 0.5,
-						straight = bend(root) < 0.28;
+						straight = isStraight(root);
 					if (hot !== (k === held)) say(`${k} is ${hot ? '' : 'not '}glowing`);
 					if (now.roots[k] !== 'cut' && straight !== (k === held)) say(`${k} is ${straight ? 'straight' : 'slack'}`);
 				}

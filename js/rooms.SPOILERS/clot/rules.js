@@ -1,5 +1,5 @@
 import { namesIn, pick } from '../../lists.js';
-import { capitalized, cleared, covered, oneLess, referee, tell } from '../../turn.js';
+import { capitalized, cleared, covered, oneLess, referee, tell, usedOn } from '../../turn.js';
 import { veins, words } from './words.js';
 /** @import { Result, Rules } from '../../room.ts' */
 /** @import { Outcome } from '../../turn.js' */
@@ -48,14 +48,22 @@ export const fed = (now) => now.supply.is === 'open';
 /** @param {Clot} now @param {Place} place */
 const partAt = (now, place) => (place === 'clot' ? now.clot : now[job(now, place)]);
 
-/** @param {Clot} now @param {Place} place */
-export function on(now, place) {
-	const part = partAt(now, place);
+/** @param {Pick<Clot, 'scrap'>} now */
+function onScrap({ scrap }) {
+	if (scrap === 'drunk') return 'moss';
+	return scrap === 'lump' || scrap === 'clay' ? scrap : 'nothing';
+}
+
+/** @param {Clot} now @param {Spot} spot */
+export function on(now, spot) {
+	if (spot === 'scrap') return onScrap(now);
+	const part = partAt(now, spot);
 	return part.is === 'full of moss' ? 'moss' : part.on;
 }
 
-/** @param {Clot} now @param {Place} place */
-export const frozen = (now, place) => partAt(now, place).is === 'frozen';
+/** @param {Clot} now @param {Spot} spot */
+export const frozen = (now, spot) =>
+	spot === 'scrap' ? now.scrap === 'frozen' || now.scrap === 'cracked' : partAt(now, spot).is === 'frozen';
 
 /** @param {Clot} now @param {Place} place @param {Placed} thing @returns {Clot} */
 function lay(now, place, thing) {
@@ -240,12 +248,6 @@ function hitClay(now, place) {
 /** @type {{ readonly [I in Item]: (now: Clot, place: Place) => Caused }} */
 const USE = { lump: useLump, clay: useClay, moss: useMoss, torch: useTorch, wrench: useWrench };
 
-/** @param {Pick<Clot, 'scrap'>} now */
-export function onScrap({ scrap }) {
-	if (scrap === 'drunk') return 'moss';
-	return scrap === 'lump' || scrap === 'clay' ? scrap : 'nothing';
-}
-
 /** @param {Clot} now @returns {Caused} */
 function torchScrap(now) {
 	const { scrap } = now;
@@ -271,7 +273,7 @@ function hitScrap(now) {
 		const effect = 'The clay swallows the knock. A moment later, it gives back a much bigger one.';
 		return { event: 'scrapPop', now: { ...now, scrap: 'bare' }, effect };
 	}
-	if (scrap === 'frozen' || scrap === 'cracked') {
+	if (frozen(now, 'scrap')) {
 		const effect = 'It chips and cracks, but it doesn’t break.';
 		return { event: 'scrapCrack', now: { ...now, scrap: 'cracked' }, effect };
 	}
@@ -303,11 +305,11 @@ function target(now, item, spot) {
 	const name = nameOf(spot);
 	if (spot === 'scrap') {
 		if (item !== 'torch' && item !== 'wrench') return name;
-		if (now.scrap === 'frozen' || now.scrap === 'cracked') return `the ${now.scrap} scrap of clot`;
+		if (frozen(now, spot)) return `the ${now.scrap} scrap of clot`;
 	}
-	const here = spot === 'scrap' ? onScrap(now) : on(now, spot);
+	const here = on(now, spot);
 	if (here !== 'nothing') return covered(THINGS[here], name);
-	return spot !== 'scrap' && frozen(now, spot) ? name.replace('the ', 'the frozen ') : name;
+	return frozen(now, spot) ? name.replace('the ', 'the frozen ') : name;
 }
 
 /** @param {Clot} now @param {Spot} spot */
@@ -379,7 +381,7 @@ const act = referee(
 	{ spots, stock, takeBack },
 	{
 		use(now, { use, on: spot }) {
-			const tried = `${words.items[use].name} on ${target(now, use, spot)}`;
+			const tried = usedOn(words.items[use].name, target(now, use, spot));
 			return tell(tried, spot === 'scrap' ? TEST[use](now) : USE[use](now, spot));
 		},
 		take,

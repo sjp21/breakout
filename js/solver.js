@@ -1,5 +1,5 @@
 import { namesIn } from './lists.js';
-import { isAvailable } from './turn.js';
+import { possibleUse } from './turn.js';
 /** @import { Kind, Room, Use } from './room.ts' */
 
 /** @template {Kind} K @typedef {Pick<Room<K>, 'rules' | 'words'>} Playable */
@@ -8,8 +8,8 @@ import { isAvailable } from './turn.js';
 /** @template {Kind} K @param {Playable<K>} game @param {K['now']} now @returns {Use<K>[]} */
 export function uses({ rules, words }, now) {
 	const spots = rules.spots(now);
-	const items = namesIn(words.items).filter((item) => isAvailable(rules.stock(now, item)));
-	return items.flatMap((use) => spots.map((on) => ({ use, on })));
+	const all = namesIn(words.items).flatMap((use) => spots.map((on) => ({ use, on })));
+	return all.filter(possibleUse(rules, now));
 }
 
 /** @template {Kind} K @param {Step<K>} step @returns {Use<K>[]} */
