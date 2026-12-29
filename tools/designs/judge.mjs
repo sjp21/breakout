@@ -8,14 +8,28 @@ import { readPage } from './page.mjs';
 
 export const SCRAP = 'SCRAP.md';
 const GATES =
-		/^(\.github\/|tools\/(designs|reviews)\/|tools\/(git|github|prose|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|reviews)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|\.gitattributes)$)/,
+		/^(\.github\/|tools\/(designs|reviews)\/|tools\/(git|github|prose|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|reviews)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
-	PAGE = /^designs\/([a-z0-9-]+)\.md$/,
-	SPOILERS = /^designs\/[a-z0-9-]+\.SPOILERS\.md$/,
+	PAGE = /^designs\/([a-z][a-z0-9]*)\.md$/,
+	SPOILERS = /^designs\/[a-z][a-z0-9]*\.SPOILERS\.md$/,
 	ROOMS = 'js/rooms.SPOILERS/',
 	IN_ROOM = /^js\/rooms\.SPOILERS\/([^/]+)\//,
 	LIST_OF_ROOMS = `${ROOMS}rooms.js`,
-	GAME = /^(js|vendor)\/|^(game\.css|index\.html)$/;
+	GAME = /^(js|vendor)\/|^(game\.css|index\.html)$/,
+	STYLE = 'game.css';
+
+/** @param {string} list @param {string[]} rooms */
+const listWithout = (list, rooms) =>
+	rooms
+		.reduce(
+			(rest, room) =>
+				rest
+					.replaceAll(new RegExp(`^import \\{ ${room} \\} from '\\./${room}/room\\.js';$`, 'gm'), '')
+					.replaceAll(new RegExp(`^/\\*\\* @import \\{ \\w+ \\} from '\\./${room}/[\\w-]+\\.ts' \\*/$`, 'gm'), '')
+					.replaceAll(new RegExp(`(?<=[{,]\\s*)${room}(: [A-Z]\\w*)?\\s*(?=[,}])`, 'g'), ''),
+			list,
+		)
+		.replaceAll(/[\s,]/g, '');
 
 /** @param {string} repo @param {string} version */
 function at(repo, version) {
@@ -25,6 +39,7 @@ function at(repo, version) {
 	const listed = read(LIST_OF_ROOMS);
 	return {
 		read,
+		listed,
 		has: (/** @type {string} */ file) => files.has(file),
 		hasRoom: (/** @type {string} */ room) => [...files].some((file) => file.startsWith(`${ROOMS}${room}/`)),
 		isPlayable: (/** @type {string} */ room) => listed.includes(`./${room}/room.js`),
@@ -63,7 +78,8 @@ export function judge(repo, base, head) {
 		if (designs.length < changed.length)
 			wrong.push('A design comes in a pull request of its own, before any code: move the other files out');
 		const odd = designs.filter((file) => !PAGE.test(file) && !SPOILERS.test(file));
-		if (odd.length) wrong.push(`designs/ holds only name.md and name.SPOILERS.md, not ${named(odd)}`);
+		if (odd.length)
+			wrong.push(`designs/ holds only name.md and name.SPOILERS.md, with a name of one word, not ${named(odd)}`);
 		for (const room of pages)
 			if (after.page(room))
 				wrong.push(...readPage(after.page(room)).problems.map((problem) => `designs/${room}.md: ${problem}`));
@@ -71,7 +87,7 @@ export function judge(repo, base, head) {
 	}
 
 	const rooms = [...new Set(changed.flatMap((file) => IN_ROOM.exec(file)?.[1] ?? []))],
-		withoutDesign = rooms.filter((room) => !before.hasRoom(room) && !before.page(room));
+		withoutDesign = rooms.filter((room) => !before.hasRoom(room) && !before.designs.includes(room));
 	for (const room of withoutDesign)
 		wrong.push(`The room \`${room}\` has no approved design. \`designs/${room}.md\` has to be on main first`);
 
@@ -87,12 +103,12 @@ export function judge(repo, base, head) {
 	else if (unlisted.length) {
 		const isNewOrGone = (/** @type {string} */ file) => before.has(file) !== after.has(file),
 			changedOutside = changedInterface(repo, base, tree),
-			connections = unlisted.filter((file) => isNewOrGone(file) || changedOutside(file));
+			connections = unlisted.filter((file) => isNewOrGone(file) || (file !== STYLE && changedOutside(file)));
 		if (connections.length) ask.push(`It changes how shared modules connect: ${named(connections)}`);
 	}
 
 	const opened = unfinished.filter(after.isPlayable);
-	if (changed.includes(LIST_OF_ROOMS) && !opened.length)
+	if (listWithout(after.listed, opened) !== listWithout(before.listed, opened))
 		ask.push(`It changes the list of rooms: ${named([LIST_OF_ROOMS])}`);
 
 	for (const room of after.designs.filter(after.isPlayable))

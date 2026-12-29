@@ -32,3 +32,9 @@ export const filesIn = (repo, version) => names(gitIn(repo)('ls-tree', '-r', '--
 /** Every file that is new, gone or different. A renamed one counts under both names. @param {string} repo @param {string} before @param {string} after */
 export const changedFiles = (repo, before, after) =>
 	names(gitIn(repo)('diff', '--name-only', '--no-renames', '-z', before, after));
+
+/** Writes the files of a version into a folder, or only those under `path`. @param {string} repo @param {string} version @param {string} folder @param {string} [path] */
+export const unpack = (repo, version, folder, path = '.') =>
+	execFileSync('tar', ['-x', '-C', folder], {
+		input: execFileSync('git', ['-C', repo, 'archive', version, path], { maxBuffer: 1 << 30 }),
+	});

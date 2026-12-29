@@ -34,7 +34,6 @@ export class Table {
 	/** @type {{ spot: K['spot'], element: HTMLElement }[]} */
 	#buttons = [];
 	#busy = false;
-	#isDeadEnd = false;
 
 	/** @param {{ room: Room<K>, game: Game<K>, stage: Stage, computer: Computer, onChange: () => void }} parts */
 	constructor({ room, game, stage, computer, onChange }) {
@@ -46,7 +45,7 @@ export class Table {
 		this.#scene = stage.enter(room, game.now);
 		$('title').textContent = room.words.title;
 		this.#explain(null);
-		computer.say(game.log.at(-1) ?? room.words.opening);
+		this.#tellWhatItLedTo(game.log.at(-1) ?? room.words.opening);
 		computer.callAttention();
 		this.draw();
 	}
@@ -67,7 +66,7 @@ export class Table {
 		this.#drawTray();
 		this.#drawSpots();
 		/** @type {HTMLButtonElement} */ ($('undo')).disabled = this.#busy || !this.#game.log.length;
-		$('again').classList.toggle('call', this.#isDeadEnd);
+		$('again').classList.toggle('call', this.#game.isLost);
 		this.#learn();
 	}
 
@@ -206,7 +205,8 @@ export class Table {
 
 	/** @param {string} item @param {string} spot */
 	async use(item, spot) {
-		const use = uses(this.#room, this.#game.now).find(({ use, on }) => use === item && on === spot);
+		const possible = this.isOver ? [] : uses(this.#room, this.#game.now);
+		const use = possible.find(({ use, on }) => use === item && on === spot);
 		if (!use) throw Error(`the player can't use ${item} on ${spot} now`);
 		await this.#move(use);
 	}
@@ -224,16 +224,14 @@ export class Table {
 		this.#busy = false;
 		const ranOut = this.#held !== null && !isAvailable(this.#room.rules.stock(this.#game.now, this.#held));
 		if (ranOut) this.#held = null;
-		this.#computer.say(this.#withWarning(result.said));
+		this.#tellWhatItLedTo(result.said);
 		this.draw();
 		this.#onChange();
 	}
 
-	/** @param {Said} said @returns {Said} */
-	#withWarning(said) {
-		if (this.#game.isOver || !said.spent || this.#game.isWinnable) return said;
-		this.#isDeadEnd = true;
-		return { ...said, effect: `${said.effect} ${NO_WAY_OUT}` };
+	/** @param {Said} said */
+	#tellWhatItLedTo(said) {
+		this.#computer.say(this.#game.isLost ? { ...said, effect: `${said.effect} ${NO_WAY_OUT}` } : said);
 	}
 
 	undo() {
@@ -241,8 +239,7 @@ export class Table {
 		const undone = this.#game.undo();
 		if (!undone) return;
 		this.#scene.show(this.#game.now, 'at once');
-		this.#isDeadEnd = false;
-		this.#computer.say({
+		this.#tellWhatItLedTo({
 			tried: `Undone: ${undone.tried}`,
 			effect: 'Everything is back to how it was before that move.',
 			spent: null,

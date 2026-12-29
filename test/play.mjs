@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
+import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
-import { uses } from '../js/solver.js';
-/** @import { Result, Use } from '../js/room.ts' */
+import { solve, uses } from '../js/solver.js';
+/** @import { Move, Result, Use } from '../js/room.ts' */
 /** @import { Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
@@ -44,6 +45,16 @@ export const layouts = deepFreeze({
 export const someLayouts = process.env.QUICK
 	? { cell: layouts.cell.slice(0, 1), clot: layouts.clot.slice(0, 1) }
 	: layouts;
+
+/**
+ * What holds for every room is checked here, so that a new room can't be left out.
+ * @param {<N extends RoomName>(game: Playable<Kinds[N]>, starts: readonly Kinds[N]['now'][], name: N) => void} check
+ */
+export function inEveryRoom(check, starts = layouts) {
+	/** @template {RoomName} N @param {N} name */
+	const checkIn = (name) => check(games[name], starts[name], name);
+	namesIn(games).forEach(checkIn);
+}
 
 /** @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
 function namesOfShuffledSpots(now) {
@@ -115,14 +126,35 @@ export function* playEveryMove(game, start) {
 	}
 }
 
-/** @type {Map<unknown, unknown>} */
-const movesByStart = new Map();
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-export function everyMove(game, start) {
-	const known = /** @type {Played<K>[] | undefined} */ (movesByStart.get(start)) ?? [...playEveryMove(game, start)];
-	movesByStart.set(start, known);
-	return known;
+/**
+ * @template {object} G @template {object} S @template {readonly unknown[]} T
+ * @param {(game: G, start: S) => T} workOut @returns {(game: G, start: S) => T}
+ */
+function remembered(workOut) {
+	/** @type {WeakMap<G, WeakMap<S, T>>} */
+	const answers = new WeakMap();
+	return (game, start) => {
+		const ofGame = answers.get(game) ?? new WeakMap();
+		answers.set(game, ofGame);
+		const answer = ofGame.get(start) ?? workOut(game, start);
+		ofGame.set(start, answer);
+		return answer;
+	};
 }
+
+export const shortestWayOut = remembered(
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {readonly Move<K>[]} */
+	(game, start) => {
+		const { best } = solve(game, start);
+		assert(best, 'there is no way out');
+		return best;
+	},
+);
+
+export const everyMove = remembered(
+	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {readonly Played<K>[]} */
+	(game, start) => [...playEveryMove(game, start)],
+);
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export function earlyAndLateMoves(game, start) {

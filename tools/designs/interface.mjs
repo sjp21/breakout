@@ -1,16 +1,23 @@
-import { execFileSync, spawnSync } from 'node:child_process';
+import { spawnSync } from 'node:child_process';
 import { existsSync, globSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { unpack } from '../git.mjs';
 
 const ours = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url));
+
+const kindOf = (/** @type {string} */ literal) =>
+	literal.startsWith('"') ? 'string' : /^(true|false)$/.test(literal) ? 'boolean' : 'number';
 
 /** @param {string} declarations */
 const outsideOf = (declarations) =>
 	declarations
 		.replaceAll(/^\s*#private;\n/gm, '')
-		.replaceAll(/^(export declare const \w+) = .+;$/gm, '$1;')
+		.replaceAll(
+			/^(export declare const \w+) = ("(?:[^"\\]|\\.)*"|-?[\w.]+);$/gm,
+			(_, name, value) => `${name}: ${kindOf(value)};`,
+		)
 		.split(/^(?=\w)/m)
 		.sort()
 		.join('');
@@ -20,8 +27,7 @@ function interfaces(repo, tree) {
 	const folder = mkdtempSync(join(tmpdir(), 'interface-')),
 		out = join(folder, 'out');
 	try {
-		const code = execFileSync('git', ['-C', repo, 'archive', tree, 'js'], { maxBuffer: 1 << 28 });
-		execFileSync('tar', ['-x', '-C', folder], { input: code });
+		unpack(repo, tree, folder, 'js');
 		symlinkSync(ours('../../node_modules'), join(folder, 'node_modules'));
 		writeFileSync(
 			join(folder, 'tsconfig.json'),
@@ -55,8 +61,8 @@ function interfaces(repo, tree) {
 	}
 }
 
-/** Finds the files in js/ whose outside changed: what they offer, or what they expect from others. @param {string} repo @param {string} base @param {string} tree */
+/** Finds the files whose outside changed: what they offer, or what they expect from others. A file TypeScript can't describe counts as changed. @param {string} repo @param {string} base @param {string} tree */
 export function changedInterface(repo, base, tree) {
 	const [before, after] = [base, tree].map((version) => interfaces(repo, version));
-	return (/** @type {string} */ file) => before.get(file) !== after.get(file);
+	return (/** @type {string} */ file) => !after.has(file) || before.get(file) !== after.get(file);
 }

@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Game } from '../js/game.js';
-import { solve, uses } from '../js/solver.js';
-import { everyMove, games, layouts, someLayouts } from './play.mjs';
+import { uses, winnable } from '../js/solver.js';
+import { everyMove, games, inEveryRoom, layouts, shortestWayOut, someLayouts } from './play.mjs';
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
@@ -14,7 +14,7 @@ const pour = { use: 'water', on: 'ring' };
 /** @template {AnyKind} K @param {Playable<K>} room @param {K['now']} start */
 function savedAfterAnyMove(room, start) {
 	const game = new Game(room, start);
-	for (const move of solve(room, start).best ?? []) {
+	for (const move of shortestWayOut(room, start)) {
 		game.askHint();
 		const { progress, now, log, hints } = game;
 		const opened = Game.resume(room, JSON.parse(JSON.stringify(progress)));
@@ -27,8 +27,7 @@ function savedAfterAnyMove(room, start) {
 }
 
 test('a saved game opens as it was, from every layout and after every move', () => {
-	for (const start of someLayouts.cell) savedAfterAnyMove(games.cell, start);
-	for (const start of someLayouts.clot) savedAfterAnyMove(games.clot, start);
+	inEveryRoom((room, starts) => starts.forEach((start) => savedAfterAnyMove(room, start)), someLayouts);
 });
 
 test('a saved game opens after something was taken back', () => {
@@ -67,6 +66,10 @@ test('there are three hints, and then no more', () => {
 		assert.equal(game.hints.length, shown);
 	}
 	assert(!game.hasMoreHints);
+	game.askHint();
+	assert.equal(game.hints.length, 3);
+	assert.equal(game.hintsAsked, 3);
+	assert(Game.resume(games.cell, game.progress), 'the saved game no longer opens');
 });
 
 test('undoing a move takes back the hints asked for since', () => {
@@ -83,7 +86,6 @@ test('undoing a move takes back the hints asked for since', () => {
 test('a saved game that no player could have reached is not opened', () => {
 	const good = { start: cell, moves: [pour], hintsAsked: 2, hintsShown: 1 };
 	assert(Game.resume(games.cell, good));
-	const wayOut = solve(games.cell, cell).best ?? [];
 	for (const [what, damage] of Object.entries({
 		'a root that does not exist': { start: { ...cell, holding: 'door' } },
 		'a root in an unknown condition': { start: { ...cell, roots: { ...cell.roots, top: 'gone' } } },
@@ -94,7 +96,7 @@ test('a saved game that no player could have reached is not opened', () => {
 		'no move at all': { moves: [null] },
 		'more pours than there are': { moves: [pour, pour, pour] },
 		'an item that does not exist': { moves: [{ use: 'toString', on: 'ring' }] },
-		'a move after the way out': { moves: [...wayOut, pour] },
+		'a move after the way out': { moves: [...shortestWayOut(games.cell, cell), pour] },
 		'fewer than no hints': { hintsAsked: -5 },
 		'fewer hints shown than none': { hintsShown: -1 },
 		'half a hint': { hintsShown: 0.5 },
@@ -113,17 +115,30 @@ test('a saved game that no player could have reached is not opened', () => {
 
 /** @template {AnyKind} K @param {Playable<K>} room @param {K['now']} start */
 function staysFinished(room, start) {
-	const { best } = solve(room, start);
-	assert(best);
+	const best = shortestWayOut(room, start);
 	const game = new Game(room, start);
 	for (const move of best) game.make(move);
 	const [another] = uses(room, game.now);
 	assert.throws(() => game.make(another), /already finished/);
 	assert(game.isOver);
+	assert(!game.isLost, 'a finished game counts as lost');
 	assert.equal(game.log.length, best.length);
 }
 
 test('no move can follow the one that finishes a room', () => {
-	staysFinished(games.cell, cell);
-	staysFinished(games.clot, clot);
+	inEveryRoom((room, [start]) => staysFinished(room, start));
+});
+
+test('a game is lost with the move that loses the last way out, until that move is undone', () => {
+	const canWin = (/** @type {Clot} */ now) => winnable(games.clot, now);
+	const fatal = everyMove(games.clot, clot).find(
+		({ before, result }) => 'now' in result && canWin(before) && !canWin(result.now),
+	);
+	assert(fatal);
+	const game = new Game(games.clot, fatal.before);
+	assert(!game.isLost);
+	game.make(fatal.move);
+	assert(game.isLost);
+	game.undo();
+	assert(!game.isLost);
 });

@@ -15,10 +15,10 @@ Then open http://127.0.0.1:8123. The game has no build step. The checks need Nod
 | `npm run format:check` | One layout for all code. `npm run format` applies it. | 3 s |
 | `npm test` | The rules: every move in every situation, and every caption and hint | 10 s |
 | `npm run test:page` | The real page: picture against rules, buttons, sound, saving, layout, look, drawing cost | 90 s |
-| `npm run mutate` | Breaks the rules and the game log in over 500 ways. At least 95% must be noticed in each file, so a room without tests fails. | 1 min |
+| `npm run mutate` | Breaks the rules and the game log in over 500 ways. At least 95% must be noticed in each file, so a room without tests fails. GitHub runs it in three parts at once. | 2 min |
 | `npm run compare -- origin/main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
 
-All but the last run on every pull request. There, Claude also reads the change against the whole code and says which code does a job the code already does, and which comments have to go (`tools/reviews/`). A new room, a design, a change to how shared modules connect and a change to these checks also wait for the owner's approval (`tools/designs/`). After changing a caption or hint on purpose, run `npm run words` and review the diff.
+All but the last run on every pull request. There, Claude also reads the change against the whole code. It blocks the change if it does a job the code already does, and says which comments have to go (`tools/reviews/`). A new room, a design, a change to what a shared module offers, to `index.html` or to `vendor/`, and a change to how these checks are set up also wait for the owner's approval (`tools/designs/`). Changes to the game's own tests and to `compare` don't. After changing a caption or hint on purpose, run `npm run words` and review the diff.
 
 | File | What it does |
 |---|---|
@@ -37,13 +37,13 @@ All but the last run on every pull request. There, Claude also reads the change 
 | `playtest-1/` | The two-player paper test, its referee rules and its log. **Contains solutions.** |
 | `vendor/` | Three.js 0.170.0 (MIT) |
 
-A new room starts with a design that the owner approves: `designs/README.md` says how. `npm run scrap -- <name>` makes a throwaway copy to sketch in, which can never be merged.
+A new room starts with a design that the owner approves: `designs/README.md` says how. `npm run scrap -- <name>` makes a throwaway copy to sketch in. A branch made from that copy can't be merged.
 
 To add the room after that:
 
 1. Make its folder next to the others. Its rules go in `rules.js`, its words in `words.js`, and `room.js` puts everything together in the shape of `js/room.ts`.
 2. Add it to `rooms.js`: its import, its types and its place in the order of play.
 3. `npm run types` now names the lists in `test/` and `tools/` that miss the room. After that, `rooms`, `interface` and `speed` in `test/page/`, `look.mjs` and `compare` cover it by themselves. `meaning` and `moments` check what one room must make visible, so add what is special about yours.
-4. Add it to `scenarios.SPOILERS.mjs`, `facts`, `promises` and `solver`. `npm run mutate` fails until these tests notice when its rules break.
+4. The promises every room makes (`inEveryRoom` in `test/play.mjs`) are now tested for yours too. Add what is special about it to `promises` and `solver`. `npm run mutate` fails until the tests notice when its rules break.
 
 Read `HANDOFF.md` before continuing the work.

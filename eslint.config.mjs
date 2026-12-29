@@ -167,6 +167,7 @@ const ALL = [
 
 /** @typedef {{ uses: string[], names?: string[], ownRoom?: string[], instead: string }} Border */
 const TESTS_ONLY = 'This is there for the tests only. Take what you need from what you are given.';
+const UPWARDS = 'What a thing hangs in belongs to whoever put it there. Keep hold of what you made yourself.';
 const RULES_ONLY =
 	'Rules know nothing of graphics, sound, the page or the browser. Return what happened, and let the scene or the page show it.';
 const NO_ROOM = 'Shared graphics know no room, rules or page. Let the caller pass in what this needs.';
@@ -376,6 +377,7 @@ export default defineConfig(
 				'error',
 				...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'game', message: TESTS_ONLY })),
 				{ property: 'forTests', message: TESTS_ONLY },
+				...['parent', 'traverseAncestors'].map((property) => ({ property, message: UPWARDS })),
 			],
 		},
 	},
