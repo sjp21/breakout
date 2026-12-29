@@ -8,6 +8,7 @@ import { here, open } from '../test/page/page.mjs';
 import { after as situationAfter, earlyAndLateMoves, games, layouts } from '../test/play.mjs';
 import { compareRules, report, roomsInBoth } from './compare-rules.mjs';
 import { unpack } from './git.mjs';
+import { waitInLine } from './queue.mjs';
 /** @import { Page } from 'playwright' */
 /** @import { RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @typedef {{ page: Page, sent: Map<string, number>, errors: string[], close: () => Promise<void> }} Opened */
@@ -17,6 +18,7 @@ import { unpack } from './git.mjs';
 
 const ref = process.argv[2];
 if (!ref) throw Error('which commit or branch should I compare with?');
+await waitInLine('compare');
 const old = mkdtempSync(join(tmpdir(), 'compare-')),
 	out = join(here, 'reports/compare');
 unpack(here, ref, old);

@@ -4,8 +4,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test --test-reporter=spec test/*.test.mjs",
-    "test:page": "node --test --test-reporter=spec test/page/*.test.mjs",
-    "compare": "node tools/compare.mjs",
+    "test:page": "node tools/queue.mjs --test --test-reporter=spec test/page/*.test.mjs",
+    "compare": "node tools/queue.mjs tools/compare.mjs",
     "types": "tsc -p .",
     "lint": "eslint --max-warnings 0 .",
     "copies": "node tools/copies.mjs",
