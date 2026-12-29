@@ -1,50 +1,26 @@
 import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { dirname, join } from 'node:path';
+import { join } from 'node:path';
 import test from 'node:test';
 import { NotReviewed } from '../tools/duplicates/change.mjs';
 import { askClaude } from '../tools/duplicates/claude.mjs';
 import { CHECK, MARK, accept, report } from '../tools/duplicates/report.mjs';
 import { review } from '../tools/duplicates/verdict.mjs';
+import { NOT_APPROVED, RUN, pretendGitHub } from './github.mjs';
+import { withChange } from './repository.mjs';
+/** @import { Files } from './repository.mjs' */
 /** @import { Duplicate } from '../tools/duplicates/claude.mjs' */
 /** @import { Verdict } from '../tools/duplicates/verdict.mjs' */
 
-/** @typedef {Record<string, string | null>} Files */
 const START = { 'js/a.js': 'one\ntwo\nthree\n', 'js/b.js': 'four\nfive\n', 'notes.md': 'hello\n' };
 const NEVER = () => assert.fail('asked Claude for nothing');
 
 /** Makes a small repository with a main branch and a change, and reviews the change. @param {Files} change @param {(code: string) => Duplicate[]} answer @param {Files} [meanwhile] what main gets while the change is open */
-async function reviewed(change, answer, meanwhile = {}) {
-	const repo = mkdtempSync(join(tmpdir(), 'review-test-'));
-	const git = (/** @type {string[]} */ ...args) =>
-		execFileSync(
-			'git',
-			['-C', repo, '-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false', ...args],
-			{ stdio: 'pipe' },
-		);
-	const commit = (/** @type {Files} */ files) => {
-		for (const [path, text] of Object.entries(files)) {
-			mkdirSync(dirname(join(repo, path)), { recursive: true });
-			if (text === null) rmSync(join(repo, path));
-			else writeFileSync(join(repo, path), text);
-		}
-		git('add', '-A');
-		git('commit', '-q', '--allow-empty', '-m', 'x');
-	};
-	try {
-		git('init', '-q', '-b', 'main');
-		commit(START);
-		git('checkout', '-q', '-b', 'change');
-		commit(change);
-		git('checkout', '-q', 'main');
-		commit(meanwhile);
-		return await review(repo, 'main', 'change', async (code) => answer(code));
-	} finally {
-		rmSync(repo, { recursive: true, force: true });
-	}
-}
+const reviewed = (change, answer, meanwhile) =>
+	withChange({ start: START, change: [change], meanwhile }, (repo) =>
+		review(repo, 'main', 'change', async (code) => answer(code)),
+	);
 /** @param {string} file @param {number} first @param {number} last */
 const at = (file, first, last) => ({ file, first, last });
 /** @param {Duplicate['places']} places @returns {Duplicate} */
@@ -166,33 +142,19 @@ test('a change to the reviewer itself needs the owner', async () => {
 
 /** @typedef {import('../tools/github.mjs').GitHub} GitHub */
 /** @typedef {import('../tools/duplicates/report.mjs').Where} Where */
-const LATEST = 'abcdef0123456789',
-	APPROVED = { state: 'approved', user: { login: 'owner' }, environments: [{ name: 'owner-accepts' }] };
+const LATEST = 'abcdef0123456789';
 
 /** Does something to a pretend GitHub and returns what it holds afterwards. @param {(github: GitHub, where: Where) => Promise<void>} act @param {number} [chatter] how many comments people wrote before @param {object[]} [approvals] of the run */
-async function afterwards(act, chatter = 0, approvals = [APPROVED]) {
+async function afterwards(act, chatter = 0, approvals = undefined) {
 	const mine = { id: 1, user: { login: 'github-actions[bot]' }, body: `${MARK} old` },
-		theirs = { id: 2, user: { login: 'someone' }, body: `${MARK} quoted` };
-	/** @type {Record<string, Record<string, string>>} */ const statuses = {};
-	let comments = [...Array.from({ length: chatter }, (_, i) => ({ ...theirs, id: 100 + i })), mine, theirs];
-	await act(
-		{
-			read: async (path) =>
-				path === '/pulls/7'
-					? { head: { sha: LATEST } }
-					: path === '/actions/runs/5/approvals'
-						? approvals
-						: comments.slice((Number(path.split('&page=')[1]) - 1) * 100).slice(0, 100),
-			post: async (path, body) => {
-				if (path.startsWith('/statuses/')) statuses[path.slice(10)] = body;
-				else comments.push({ id: 3, user: mine.user, body: body.body });
-			},
-			remove: async (path) => {
-				comments = comments.filter((c) => path !== `/issues/comments/${c.id}`);
-			},
-		},
-		{ pull: 7, page: 'https://x/r', run: '5', owner: 'owner' },
-	);
+		theirs = { id: 2, user: { login: 'someone' }, body: `${MARK} quoted` },
+		others = Array.from({ length: chatter }, (_, i) => ({ ...theirs, id: 100 + i }));
+	const { github, statuses, comments } = pretendGitHub({
+		latest: LATEST,
+		comments: [...others, mine, theirs],
+		approvals,
+	});
+	await act(github, { pull: 7, page: 'https://x/r', ...RUN });
 	return { statuses, comments: comments.map((c) => c.body).slice(chatter) };
 }
 /** @param {(Verdict & { head: string }) | null} verdict @param {string} [head] @param {number} [chatter] */
@@ -236,12 +198,7 @@ test('the owner accepts the latest commit, and nothing pushed after it', async (
 });
 
 test('nothing is accepted unless the owner approved this very run', async () => {
-	for (const approvals of [
-		[],
-		[{ ...APPROVED, state: 'rejected' }],
-		[{ ...APPROVED, user: { login: 'someone' } }],
-		[{ ...APPROVED, environments: [{ name: 'duplicates' }] }],
-	]) {
+	for (const approvals of NOT_APPROVED) {
 		const { statuses } = await afterwards(
 			(github, where) => assert.rejects(accept(github, where, LATEST), /did not approve/),
 			0,

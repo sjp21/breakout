@@ -1,4 +1,5 @@
-import { NotReviewed, addsCode, asText, mergedTree, readChange } from './change.mjs';
+import { mergedTree } from '../git.mjs';
+import { NotReviewed, addsCode, asText, readChange } from './change.mjs';
 /** @import { Change } from './change.mjs' */
 /** @import { Duplicate, Place } from './claude.mjs' */
 
