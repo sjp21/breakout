@@ -1,14 +1,13 @@
 // Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
-import { namesIn } from '../js/lists.js';
 import { ROOTS, rules as cellRules } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
 import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 import { uses } from '../js/solver.js';
 /** @import { Result, Use } from '../js/room.ts' */
-/** @import { Cell, CellKind } from '../js/rooms.SPOILERS/cell/cell.ts' */
-/** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
+/** @import { Clot, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 
@@ -49,33 +48,14 @@ export const someLayouts = process.env.QUICK
 	? { cell: layouts.cell.slice(0, 1), clot: layouts.clot.slice(0, 1) }
 	: layouts;
 
-/** @template {string} T @param {{ readonly [K in T]: unknown }} spots @param {string | undefined} name */
-function spotIn(spots, name = 'nowhere') {
-	const names = namesIn(spots);
-	assert(names.includes(name), `there is no spot called ${name}`);
-	return name;
+/** What tests call a spot whose place the shuffle decides. @param {AnyKind['now']} now @returns {Record<string, string | undefined>} */
+function nicknames(now) {
+	if ('holding' in now) return { HOLDING: now.holding, OTHER: ROOTS.find((root) => root !== now.holding) };
+	if ('jobs' in now) return { SUPPLY: now.jobs.supply, DRAIN: now.jobs.drain, FLUTTER: now.jobs.flutter };
+	return {};
 }
-/** @param {Cell} now @param {string} name */
-function placeInCell({ holding }, name) {
-	if (name === 'HOLDING') return holding;
-	return spotIn(cellWords.spots, name === 'OTHER' ? ROOTS.find((root) => root !== holding) : name);
-}
-/** @param {Clot} now @param {string} name */
-function placeInClot({ jobs }, name) {
-	if (name === 'SUPPLY') return jobs.supply;
-	if (name === 'DRAIN') return jobs.drain;
-	return name === 'FLUTTER' ? jobs.flutter : spotIn(clotWords.spots, name);
-}
-
-/**
- * @overload @param {Cell} now @param {string} name @returns {CellKind['spot']}
- * @overload @param {Clot} now @param {string} name @returns {ClotKind['spot']}
- * @overload @param {Cell | Clot} now @param {string} name @returns {CellKind['spot'] | ClotKind['spot']}
- * @param {Cell | Clot} now @param {string} name
- */
-export function place(now, name) {
-	return 'holding' in now ? placeInCell(now, name) : placeInClot(now, name);
-}
+/** @param {AnyKind['now']} now @param {string} name */
+export const place = (now, name) => nicknames(now)[name] ?? name;
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves */
 function results(game, start, moves) {
@@ -111,7 +91,7 @@ export function after(game, start, moves) {
 }
 
 // The four roots that hold nothing behave alike, so mutation testing (QUICK) explores only one of them.
-/** @param {Cell | Clot} now @returns {string[]} */
+/** @param {AnyKind['now']} now @returns {string[]} */
 const idle = (now) =>
 	process.env.QUICK && 'holding' in now ? ROOTS.filter((root) => root !== now.holding).slice(1) : [];
 

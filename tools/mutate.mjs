@@ -1,7 +1,7 @@
-// Breaks the rules on purpose, one small change at a time, and fails if the tests miss too many of the breaks.
+// Breaks the rules on purpose, one small change at a time, and fails if the tests miss too many of them in any file.
 // Run: node tools/mutate.mjs [--every N] [--show]     --show prints the missed code, which contains spoilers
 import { execFile } from 'node:child_process';
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, globSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { availableParallelism, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,16 +10,15 @@ import * as walk from 'acorn-walk';
 
 const LEAST_CAUGHT = 0.95;
 const TIME_LIMIT = 10_000;
+const TESTS = ['facts', 'promises', 'solver'].map((name) => `test/${name}.test.mjs`);
+
+const root = fileURLToPath(new URL('..', import.meta.url));
 const FILES = [
-	'js/rooms.SPOILERS/cell/rules.js',
-	'js/rooms.SPOILERS/clot/rules.js',
+	...globSync('js/rooms.SPOILERS/*/rules.js', { cwd: root }).sort(),
 	'js/solver.js',
 	'js/turn.js',
 	'js/lists.js',
 ];
-const TESTS = ['facts', 'promises', 'solver'].map((name) => `test/${name}.test.mjs`);
-
-const root = fileURLToPath(new URL('..', import.meta.url));
 const show = process.argv.includes('--show');
 const every = process.argv.includes('--every') ? Number(process.argv[process.argv.indexOf('--every') + 1]) : 1;
 
@@ -74,7 +73,7 @@ async function survives(desk) {
 
 const scratch = mkdtempSync(join(tmpdir(), 'mutate-'));
 const queue = FILES.flatMap(breaksIn).filter((_, i) => i % every === 0);
-const total = queue.length;
+const all = [...queue];
 /** @type {Break[]} */
 const missed = [];
 try {
@@ -96,9 +95,13 @@ try {
 	rmSync(scratch, { recursive: true, force: true });
 }
 
-const caught = (total - missed.length) / total;
-const percent = (caught * 100).toFixed(1);
-console.log(`${total} breaks, ${total - missed.length} caught (${percent}%), at least ${LEAST_CAUGHT * 100}% needed`);
-missed.sort((a, b) => FILES.indexOf(a.file) - FILES.indexOf(b.file) || a.line - b.line);
-for (const { file, line, kind, was } of missed) console.log(`missed ${file}:${line} ${kind}${show ? ` | ${was}` : ''}`);
-if (!(caught >= LEAST_CAUGHT)) process.exitCode = 1;
+missed.sort((a, b) => a.line - b.line);
+for (const file of FILES) {
+	const inFile = (/** @type {Break} */ change) => change.file === file;
+	const total = all.filter(inFile).length;
+	const missedHere = missed.filter(inFile);
+	const caught = total - missedHere.length;
+	console.log(`${file}: ${caught} of ${total} breaks caught, at least ${LEAST_CAUGHT * 100}% needed`);
+	for (const { line, kind, was } of missedHere) console.log(`  missed line ${line} ${kind}${show ? ` | ${was}` : ''}`);
+	if (caught < total * LEAST_CAUGHT) process.exitCode = 1;
+}

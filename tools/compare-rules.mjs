@@ -1,3 +1,4 @@
+import { existsSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -6,21 +7,27 @@ import { Worker, parentPort, workerData } from 'node:worker_threads';
 import { namesIn } from '../js/lists.js';
 import { games, layouts, playEveryMove } from '../test/play.mjs';
 /** @import { Kind } from '../js/room.ts' */
-/** @import { Kinds } from '../js/rooms.SPOILERS/rooms.js' */
+/** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from '../test/play.mjs' */
 
 /** @typedef {{ moves: number, badMoves: number, situations: number, badSituations: number }} Count */
-/** @typedef {{ cell: Playable<Kinds['cell']>, clot: Playable<Kinds['clot']> }} Games */
+/** @typedef {{ folder: string, room: RoomName, layout: number }} Part */
 
-/** @param {string} folder @returns {Promise<Games>} */
-async function gamesIn(folder) {
-	const read = (/** @type {string} */ file) => import(pathToFileURL(join(folder, 'js/rooms.SPOILERS', file)).href);
-	const room = async (/** @type {string} */ name) => ({
-		rules: (await read(`${name}/rules.js`)).rules,
-		words: (await read(`${name}/words.js`)).words,
-	});
-	return { cell: await room('cell'), clot: await room('clot') };
+/** @param {string} folder @param {string} file */
+const inRooms = (folder, file) => join(folder, 'js/rooms.SPOILERS', file);
+
+/** @template {RoomName} N @param {string} folder @param {N} name @returns {Promise<Playable<Kinds[N]>>} */
+async function gameIn(folder, name) {
+	const read = (/** @type {string} */ file) => import(pathToFileURL(inRooms(folder, `${name}/${file}`)).href);
+	return { rules: (await read('rules.js')).rules, words: (await read('words.js')).words };
+}
+
+/** @param {string} folder */
+export function roomsInBoth(folder) {
+	const rooms = namesIn(games).filter((name) => existsSync(inRooms(folder, name)));
+	if (!rooms.length) throw Error('the older version has none of these rooms');
+	return rooms;
 }
 
 /** @template {Kind} K @param {Playable<K>} game @param {K['now']} now */
@@ -52,18 +59,14 @@ function compareLayout(old, game, start) {
 	return count;
 }
 
-/** @param {string} folder @param {number} part @returns {Promise<Count>} */
-async function comparePart(folder, part) {
-	const old = await gamesIn(folder);
-	return part < layouts.cell.length
-		? compareLayout(old.cell, games.cell, layouts.cell[part])
-		: compareLayout(old.clot, games.clot, layouts.clot[part - layouts.cell.length]);
-}
+/** @template {RoomName} N @param {Part & { room: N }} part */
+const comparePart = async ({ folder, room, layout }) =>
+	compareLayout(await gameIn(folder, room), games[room], layouts[room][layout]);
 
-/** @param {string} folder @param {number} part @returns {Promise<Count>} */
-const inWorker = (folder, part) =>
+/** @param {Part} workerData @returns {Promise<Count>} */
+const inWorker = (workerData) =>
 	new Promise((done, fail) => {
-		new Worker(new URL(import.meta.url), { workerData: { folder, part } }).on('message', done).on('error', fail);
+		new Worker(new URL(import.meta.url), { workerData }).on('message', done).on('error', fail);
 	});
 
 /** @param {string} what @param {number} different @param {number} total */
@@ -74,28 +77,36 @@ export function report(what, different, total) {
 
 /** @param {string} folder */
 export async function compareRules(folder) {
-	const old = await gamesIn(folder);
-	const parts = Array.from({ length: layouts.cell.length + layouts.clot.length }, (_, part) => part);
+	const rooms = roomsInBoth(folder);
+	for (const room of namesIn(games))
+		if (!rooms.includes(room)) console.log(`new       the ${room}: nothing to compare with`);
+	const parts = rooms.flatMap((room) => layouts[room].map((_, layout) => ({ folder, room, layout })));
 	/** @type {Count[]} */
 	const counts = [];
 	const work = async () => {
-		for (let part = parts.shift(); part !== undefined; part = parts.shift()) counts.push(await inWorker(folder, part));
+		for (let part = parts.shift(); part; part = parts.shift()) counts.push(await inWorker(part));
 	};
 	await Promise.all(Array.from({ length: availableParallelism() }, work));
 	/** @param {keyof Count} key */
 	const sum = (key) => counts.reduce((total, count) => total + count[key], 0);
 	report('result and caption of every move in every situation', sum('badMoves'), sum('moves'));
 	report('hints, supplies, spots, looks and taking back in every situation', sum('badSituations'), sum('situations'));
-	/** @param {(all: Games) => unknown} read */
-	const differs = (read) => Number(!isDeepStrictEqual(read(old), read(games)));
-	const rooms = namesIn(games);
-	const texts = rooms.map((room) => differs((all) => all[room].words)).reduce((a, b) => a + b);
-	report('titles, stories, files, names and descriptions of each room', texts, rooms.length);
-	const starts = rooms.map((room) => differs((all) => all[room].rules.starts)).reduce((a, b) => a + b);
-	report('situations each room can begin with', starts, rooms.length);
+	const pairs = await Promise.all(rooms.map(async (room) => ({ old: await gameIn(folder, room), now: games[room] })));
+	/** @param {(game: { words: unknown, rules: { starts: unknown } }) => unknown} read */
+	const differing = (read) => pairs.filter(({ old, now }) => !isDeepStrictEqual(read(old), read(now))).length;
+	report(
+		'titles, stories, files, names and descriptions of each room',
+		differing((game) => game.words),
+		rooms.length,
+	);
+	report(
+		'situations each room can begin with',
+		differing((game) => game.rules.starts),
+		rooms.length,
+	);
 }
 
-if (parentPort) parentPort.postMessage(await comparePart(workerData.folder, workerData.part));
+if (parentPort) parentPort.postMessage(await comparePart(workerData));
 else if (process.argv[1] === import.meta.filename) {
 	const folder = process.argv[2];
 	if (!folder) throw Error('usage: node tools/compare-rules.mjs <folder with an older version>');
