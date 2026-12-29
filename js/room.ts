@@ -35,7 +35,8 @@ export type Escaped<K extends Kind> = {
 export type Result<K extends Kind> = Carried<K> | Escaped<K>;
 
 export type Rules<K extends Kind> = {
-	start(random: () => number): K['now'];
+	/** Every situation the room can begin with. A saved game that began in any other is not opened. */
+	readonly starts: readonly K['now'][];
 	spots(now: K['now']): readonly K['spot'][];
 	stock(now: K['now'], item: K['item']): Stock;
 	/** Throws when the player couldn't make this move. */

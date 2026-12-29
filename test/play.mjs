@@ -22,9 +22,6 @@ export const games = { cell: { rules: cellRules, words: cellWords }, clot: { rul
 /** @param {string} spot */
 export const isTestPiece = (spot) => spot === 'chip' || spot === 'scrap';
 
-/** @param {number} seed */
-export const seeded = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-
 /** @type {Jobs[]} */
 const JOBS = [
 	{ supply: 'vc', drain: 'vl', flutter: 'vr' },
@@ -45,8 +42,8 @@ function deepFreeze(value) {
 // Every layout the shuffle can deal: five in the cell, six in the clot.
 /** @type {{ readonly [N in RoomName]: readonly Kinds[N]['now'][] }} */
 export const layouts = deepFreeze({
-	cell: ROOTS.map((holding) => ({ ...cellRules.start(seeded(1)), holding })),
-	clot: JOBS.map((jobs) => ({ ...clotRules.start(seeded(1)), jobs })),
+	cell: ROOTS.map((holding) => ({ ...cellRules.starts[0], holding })),
+	clot: JOBS.map((jobs) => ({ ...clotRules.starts[0], jobs })),
 });
 
 export const someLayouts = process.env.QUICK

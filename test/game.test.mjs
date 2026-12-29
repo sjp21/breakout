@@ -6,6 +6,60 @@ import { games, layouts } from './play.mjs';
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
+const [cell] = layouts.cell;
+const [clot] = layouts.clot;
+const pour = { use: 'water', on: 'ring' };
+
+/** @template {AnyKind} K @param {Playable<K>} room @param {K['now']} start */
+function savedAfterAnyMove(room, start) {
+	const game = new Game(room, start);
+	for (const move of solve(room, start).best ?? []) {
+		game.askHint();
+		const { progress, now, log, hints } = game;
+		const opened = Game.resume(room, JSON.parse(JSON.stringify(progress)));
+		assert(opened);
+		assert.deepEqual([opened.progress, opened.now, opened.log, opened.hints], [progress, now, log, hints]);
+		game.make(move);
+	}
+	assert(game.isOver);
+	assert.equal(Game.resume(room, game.progress), null, 'a finished game is opened again');
+}
+
+test('a saved game opens as it was, from every layout and after every move', () => {
+	for (const start of layouts.cell) savedAfterAnyMove(games.cell, start);
+	for (const start of layouts.clot) savedAfterAnyMove(games.clot, start);
+});
+
+test('a saved game that no player could have reached is not opened', () => {
+	const good = { start: cell, moves: [pour], hintsAsked: 2, hintsShown: 1 };
+	assert(Game.resume(games.cell, good));
+	const wayOut = solve(games.cell, cell).best ?? [];
+	for (const [what, damage] of Object.entries({
+		'a root that does not exist': { start: { ...cell, holding: 'door' } },
+		'a root in an unknown condition': { start: { ...cell, roots: { ...cell.roots, top: 'gone' } } },
+		'more water than there is': { start: { ...cell, water: 999 } },
+		'a layout of another room': { start: clot },
+		'no start': { start: undefined },
+		'no moves': { moves: undefined },
+		'no move at all': { moves: [null] },
+		'more pours than there are': { moves: [pour, pour, pour] },
+		'an item that does not exist': { moves: [{ use: 'toString', on: 'ring' }] },
+		'a move after the way out': { moves: [...wayOut, pour] },
+		'fewer than no hints': { hintsAsked: -5 },
+		'half a hint': { hintsShown: 0.5 },
+		'more hints than were asked for': { hintsShown: 3 },
+		'more hints than there are': { hintsAsked: 999, hintsShown: 999 },
+	})) {
+		assert.equal(Game.resume(games.cell, { ...good, ...damage }), null, what);
+	}
+	const jobs = { supply: 'vc', drain: 'vc', flutter: 'vc' };
+	assert.equal(
+		Game.resume(games.clot, { ...good, moves: [], start: { ...clot, jobs } }),
+		null,
+		'one vein with every job',
+	);
+});
+
 /** @template {AnyKind} K @param {Playable<K>} room @param {K['now']} start */
 function staysFinished(room, start) {
 	const { best } = solve(room, start);
@@ -16,12 +70,9 @@ function staysFinished(room, start) {
 	assert.throws(() => game.make(another), /already finished/);
 	assert(game.isOver);
 	assert.equal(game.log.length, best.length);
-	const { progress } = game;
-	assert(Game.resume(room, progress).isOver);
-	assert.throws(() => Game.resume(room, { ...progress, moves: [...best, another] }), /already finished/);
 }
 
-test('no move can follow the one that finishes a room, also not in a saved game', () => {
-	staysFinished(games.cell, layouts.cell[0]);
-	staysFinished(games.clot, layouts.clot[0]);
+test('no move can follow the one that finishes a room', () => {
+	staysFinished(games.cell, cell);
+	staysFinished(games.clot, clot);
 });

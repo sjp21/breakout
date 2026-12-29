@@ -1,4 +1,4 @@
-import { namesIn, pick } from '../../lists.js';
+import { namesIn } from '../../lists.js';
 import { capitalized, cleared, covered, oneLess, referee, tell, usedOn } from '../../turn.js';
 import { words } from './words.js';
 /** @import { Frozen, Left, Move, Rules } from '../../room.ts' */
@@ -461,13 +461,13 @@ const act = referee(
 
 /** @type {Rules<CellKind>} */
 export const rules = {
-	start: (random) => ({
-		holding: pick(ROOTS, random),
+	starts: ROOTS.map((holding) => ({
+		holding,
 		roots: WHOLE,
 		rig: { sack: 'tray', ring: false, hook: false, cleat: false, hot: false },
 		water: 2,
 		piece: 'bare',
-	}),
+	})),
 	spots,
 	stock,
 	act,

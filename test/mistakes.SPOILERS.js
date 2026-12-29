@@ -9,8 +9,8 @@ import { words as clotWords } from '../js/rooms.SPOILERS/clot/words.js';
 /** @import { Hands } from '../js/hands.js' */
 /** @import { Stage } from '../js/stage.js' */
 
-const cell = cellRules.start(Math.random);
-const clot = clotRules.start(Math.random);
+const [cell] = cellRules.starts;
+const [clot] = clotRules.starts;
 const melt = /** @type {const} */ ({ use: 'torch', on: 'clot' });
 const melted = clotRules.act(clot, melt);
 const clotGame = { rules: clotRules, words: clotWords };

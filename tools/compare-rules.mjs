@@ -4,7 +4,7 @@ import { pathToFileURL } from 'node:url';
 import { isDeepStrictEqual } from 'node:util';
 import { Worker, parentPort, workerData } from 'node:worker_threads';
 import { namesIn } from '../js/lists.js';
-import { games, layouts, playEveryMove, seeded } from '../test/play.mjs';
+import { games, layouts, playEveryMove } from '../test/play.mjs';
 import { print } from './print.mjs';
 /** @import { Kind } from '../js/room.ts' */
 /** @import { Kinds } from '../js/rooms.SPOILERS/rooms.js' */
@@ -86,13 +86,8 @@ export async function compareRules(folder, report) {
 	const rooms = namesIn(games);
 	const texts = rooms.map((room) => differs((all) => all[room].words)).reduce((a, b) => a + b);
 	report('titles, stories, files, names and descriptions of each room', texts, rooms.length);
-	const seeds = Array.from({ length: 1000 }, (_, i) => i + 1);
-	const deals = rooms.flatMap((room) => seeds.map((seed) => differs((all) => all[room].rules.start(seeded(seed)))));
-	report(
-		'situations the shuffle deals',
-		deals.reduce((a, b) => a + b),
-		deals.length,
-	);
+	const starts = rooms.map((room) => differs((all) => all[room].rules.starts)).reduce((a, b) => a + b);
+	report('situations each room can begin with', starts, rooms.length);
 }
 
 if (parentPort) parentPort.postMessage(await comparePart(workerData.folder, workerData.part));

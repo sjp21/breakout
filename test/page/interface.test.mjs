@@ -397,6 +397,7 @@ describe('the page', () => {
 			{ ...rest, room: 'attic', progress },
 			{ ...rest, progress: { ...progress, hintsAsked: undefined } },
 			{ ...rest, progress: { ...progress, start: { ...progress.start, piece: undefined } } },
+			{ ...rest, progress: { ...progress, start: { ...progress.start, holding: 'door' } } },
 			{ ...rest, progress: { ...progress, moves: [{ take: 'sack', from: 'sack' }] } },
 		].map((save) => (typeof save === 'string' ? save : JSON.stringify(save)));
 		for (const save of [...damaged, good[1]]) {
