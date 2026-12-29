@@ -1,4 +1,4 @@
-/** @import { How } from './room.ts' */
+/** @typedef {'at once' | 'moving'} How */
 
 export const liveliness = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 1;
 
@@ -18,13 +18,16 @@ export class Looks {
 }
 
 export class Spring {
+	#stiffness;
+	#damping;
+
 	/** @param {number} x @param {number} stiffness @param {number} damping */
 	constructor(x, stiffness, damping) {
 		this.x = x;
 		this.target = x;
 		this.speed = 0;
-		this.stiffness = stiffness;
-		this.damping = damping;
+		this.#stiffness = stiffness;
+		this.#damping = damping;
 	}
 
 	/** @param {number} target @param {How} how */
@@ -45,15 +48,15 @@ export class Spring {
 
 	/** @param {number} stiffness @param {Promise<void>} work */
 	async slowly(stiffness, work) {
-		const usual = this.stiffness;
-		this.stiffness = stiffness;
+		const usual = this.#stiffness;
+		this.#stiffness = stiffness;
 		await work;
-		this.stiffness = usual;
+		this.#stiffness = usual;
 	}
 
 	/** @param {number} seconds */
 	step(seconds) {
-		this.speed += (this.stiffness * (this.target - this.x) - this.damping * this.speed) * seconds;
+		this.speed += (this.#stiffness * (this.target - this.x) - this.#damping * this.speed) * seconds;
 		this.x += this.speed * seconds;
 	}
 }

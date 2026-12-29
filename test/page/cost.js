@@ -1,4 +1,4 @@
-/** @param {import('../../js/stage.js').Stage} stage */
+/** @param {import('../../js/stage.js').Stage['forTests']} stage */
 export async function cost(stage) {
 	const { info } = stage.renderer;
 	info.autoReset = false;
@@ -16,7 +16,7 @@ export async function cost(stage) {
 		programs: info.programs?.length ?? NaN,
 	};
 }
-/** @param {import('../../js/stage.js').Stage} stage */
+/** @param {import('../../js/stage.js').Stage['forTests']} stage */
 export function millisecondsPerFrame(stage) {
 	const clock = Performance.prototype.now.bind(performance),
 		took = [];

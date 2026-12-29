@@ -7,40 +7,18 @@ import { Game } from './game.js';
 
 const KEY = 'breakout-game-3';
 
+/** @template {RoomName} N @param {N} room @param {object} progress */
+function resume(room, progress) {
+	const game = Game.resume(ROOMS[room], progress);
+	return game && { room, game };
+}
+
 /** @param {unknown} data */
 export function readSave(data) {
 	if (typeof data !== 'object' || data === null || !('room' in data) || !('progress' in data)) return null;
-	const name = ROOM_NAMES.find((n) => n === data.room);
-	if (!name) return null;
-	const saved = /** @type {Saved<RoomName>} */ (data);
-	return isProgress(name, saved.progress) && isPlayable(name, saved) ? saved : null;
-}
-
-/** @param {unknown} data @param {unknown} example @returns {boolean} */
-function isLike(data, example) {
-	if (typeof data !== typeof example) return false;
-	if (typeof example !== 'object' || example === null) return true;
-	if (typeof data !== 'object' || data === null) return false;
-	const fields = new Map(Object.entries(data));
-	const wanted = Object.entries(example);
-	return fields.size === wanted.length && wanted.every(([name, value]) => isLike(fields.get(name), value));
-}
-
-/** @param {RoomName} name @param {unknown} progress */
-function isProgress(name, progress) {
-	if (typeof progress !== 'object' || progress === null || !('moves' in progress)) return false;
-	const { moves, ...rest } = progress;
-	const example = { start: ROOMS[name].rules.start(Math.random), hintsAsked: 0, hintsShown: 0 };
-	return Array.isArray(moves) && isLike(rest, example);
-}
-
-/** @template {RoomName} N @param {N} name @param {Saved<N>} saved */
-function isPlayable(name, { progress }) {
-	try {
-		return !Game.resume(ROOMS[name], progress).isOver;
-	} catch {
-		return false;
-	}
+	const { progress } = data;
+	const room = ROOM_NAMES.find((name) => name === data.room);
+	return room && typeof progress === 'object' && progress ? resume(room, progress) : null;
 }
 
 export function load() {

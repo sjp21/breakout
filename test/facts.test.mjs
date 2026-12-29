@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import test from 'node:test';
-import { namesIn } from '../js/lists.js';
+import { isDeepStrictEqual } from 'node:util';
+import { namesIn, pick } from '../js/lists.js';
 import { heated, loose, soaked, tied } from '../js/rooms.SPOILERS/cell/rules.js';
 import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
-import { after, playEveryMove, games, layouts, place, play, seeded, someLayouts } from './play.mjs';
+import { after, playEveryMove, games, layouts, place, play, someLayouts } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
 /** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
@@ -112,18 +113,16 @@ test('supplies run out, tools do not', () => {
 	assert.equal(rules.stock(after(games.cell, cell, 'thread>hook sack>end'), 'sack'), 'in use');
 });
 
-test('the shuffle deals every layout, and always the same supplies', () => {
-	const dealt = { cell: new Set(), clot: new Set() };
-	for (let seed = 1; seed <= 200; seed++) {
-		const cell = games.cell.rules.start(seeded(seed * 7919));
-		const clot = games.clot.rules.start(seeded(seed * 7919));
-		dealt.cell.add(cell.holding);
-		dealt.clot.add(JSON.stringify(clot.jobs));
-		assert.deepEqual({ ...cell, holding: 'top' }, { ...layouts.cell[0], holding: 'top' });
-		assert.deepEqual({ ...clot, jobs: layouts.clot[0].jobs }, layouts.clot[0]);
-	}
-	assert.equal(dealt.cell.size, 5);
-	assert.equal(dealt.clot.size, 6);
+test('the shuffle deals every layout, each as often, and always the same supplies', () => {
+	/** @template {AnyKind} K @param {Playable<K>} game @param {readonly K['now'][]} all */
+	const dealsAll = ({ rules }, all) => {
+		const throws = Array.from({ length: 60 * all.length }, (_, i) => (i + 0.5) / (60 * all.length));
+		const dealt = throws.map((dice) => pick(rules.starts, () => dice));
+		for (const layout of all)
+			assert.equal(dealt.filter((now) => isDeepStrictEqual(now, layout)).length, 60, 'some layouts come up more often');
+	};
+	dealsAll(games.cell, layouts.cell);
+	dealsAll(games.clot, layouts.clot);
 });
 
 /** @template {AnyKind} K @param {string} room @param {Playable<K>} game @param {K['now']} start @param {readonly Row[]} rows */

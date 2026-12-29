@@ -68,10 +68,23 @@ const OTHERS =
 	/\b(browsers?|canvas|WebGL|three\.js|GitHub|git|Node|TypeScript|ESLint|Playwright|Claude Code|terminals?)\b/i;
 const MAY_SAY = [/^Run: /, /\bhttps:\/\//, OTHERS];
 
+/** @param {import('estree').Program['body'][number]} statement */
+function placesOthersUse(statement) {
+	if (!/^Export/.test(statement.type)) return [];
+	const members =
+		statement.type === 'ExportNamedDeclaration' && statement.declaration?.type === 'ClassDeclaration'
+			? statement.declaration.body.body.filter(
+					(member) => !('key' in member && member.key.type === 'PrivateIdentifier'),
+				)
+			: [];
+	return [statement, ...members].map(({ range }) => range?.[0]);
+}
+
 /** @type {import('eslint').Rule.RuleModule} */
 const noProse = {
 	create: ({ sourceCode, filename, report }) => ({
-		Program() {
+		Program({ body }) {
+			const usedElsewhere = new Set(body.flatMap(placesOthersUse));
 			/** @type {{ loc: import('eslint').AST.SourceLocation, text: string, isDoc: boolean, end: number, nextLine: number }[]} */
 			const comments = [];
 			for (const { loc, range, type, value } of sourceCode.getAllComments()) {
@@ -94,12 +107,13 @@ const noProse = {
 			}
 			for (const { loc, text, isDoc, end } of comments) {
 				const said = prose(text),
-					isContract = isDoc && (filename.endsWith('.ts') || /^\s*export\b/.test(sourceCode.text.slice(end)));
+					next = end + sourceCode.text.slice(end).search(/\S|$/),
+					isContract = isDoc && (filename.endsWith('.ts') || usedElsewhere.has(next));
 				if (said && !isContract && !MAY_SAY.some((form) => form.test(said)))
 					report({
 						loc,
 						message:
-							"Say it with a name, a type or a check instead of a comment. What may stay: what an export promises (/** */ right before it), how to run a script (Run: …), a link, or what someone else's software forces on us (name it, see OTHERS in eslint.config.mjs).",
+							"Say it with a name, a type or a check instead of a comment. What may stay: what an export or its public members promise (/** */ right before it), how to run a script (Run: …), a link, or what someone else's software forces on us (name it, see OTHERS in eslint.config.mjs).",
 					});
 			}
 		},
@@ -135,7 +149,7 @@ const MODULES_FROM_THE_BOTTOM_UP = {
 	lists: ['lists'],
 	rules: ['turn', 'solver', 'game'],
 	sound: ['sound'],
-	graphics: ['motion', 'shape', 'places', 'air', 'props', 'rock', 'light', 'traveler', 'cave', 'layout', 'hands'],
+	graphics: ['motion', 'shape', 'places', 'air', 'props', 'rock', 'traveler', 'light', 'cave', 'layout', 'hands'],
 	stage: ['stage'],
 	page: ['page', 'computer', 'save', 'table', 'main'],
 	interface: ['room'],
@@ -152,12 +166,13 @@ const ALL = [
 ];
 
 /** @typedef {{ uses: string[], names?: string[], ownRoom?: string[], instead: string }} Border */
+const TESTS_ONLY = 'This is there for the tests only. Take what you need from what you are given.';
 const RULES_ONLY =
 	'Rules know nothing of graphics, sound, the page or the browser. Return what happened, and let the scene or the page show it.';
 const NO_ROOM = 'Shared graphics know no room, rules or page. Let the caller pass in what this needs.';
 /** @type {Record<string, Border>} */
 const BORDERS = {
-	lists: { uses: [], names: ['interface'], instead: 'Lists know nothing about the game.' },
+	lists: { uses: [], instead: 'Lists know nothing about the game.' },
 	rules: { uses: ['lists', 'rules'], names: ['interface'], instead: RULES_ONLY },
 	'room rules': {
 		uses: ['lists', 'rules'],
@@ -166,11 +181,11 @@ const BORDERS = {
 		instead: RULES_ONLY,
 	},
 	sound: { uses: [], instead: 'Sound stands alone. Let the caller pass in what this needs.' },
-	graphics: { uses: ['lists', 'graphics', 'sound', LIBRARY], names: ['stage', 'interface'], instead: NO_ROOM },
+	graphics: { uses: ['lists', 'graphics', 'sound', LIBRARY], instead: NO_ROOM },
 	stage: { uses: ['lists', 'graphics', 'sound', LIBRARY], names: ['interface'], instead: NO_ROOM },
 	'room scene': {
 		uses: ['lists', 'rules', 'graphics', 'sound', LIBRARY],
-		names: ['stage', 'interface'],
+		names: ['interface'],
 		ownRoom: ['room rules', 'room scene', 'room types'],
 		instead: 'A room uses only its own files and the shared modules. Move what two rooms need into a shared module.',
 	},
@@ -199,8 +214,8 @@ const BORDERS = {
 	},
 	interface: {
 		uses: [],
-		names: ['graphics', 'stage', LIBRARY],
-		instead: 'js/room.ts says what every room provides, so it names no particular room.',
+		names: ['graphics', LIBRARY],
+		instead: 'js/room.ts says what every room gets and provides, so it names no particular room and not the stage.',
 	},
 	globals: {
 		uses: [],
@@ -260,18 +275,22 @@ function crossing(from, to, asType) {
 	if (!allowed.includes(there.part) || typesOnly || (from.startsWith('js/') && there.part === 'outside'))
 		return `${from} may not import ${to}. ${typesOnly ? 'Name a type with @import in a comment.' : instead}`;
 	const order = here.part === there.part && here.name && there.name ? MODULES_FROM_THE_BOTTOM_UP[here.part] : [];
-	if (!asType && order.indexOf(there.name ?? '') > order.indexOf(here.name ?? ''))
+	if (order.indexOf(there.name ?? '') > order.indexOf(here.name ?? ''))
 		return `${from} may not import ${to}, which builds on it. Pass in what this needs, or move it down into a module both can use.`;
 	return null;
 }
+
+/** @param {string} text */
+const pathsIn = (text) =>
+	[...text.matchAll(/\b(?:from|import)(?:[\s(*]|\/\*[^]*?\*\/|\/\/.*)*['"]([^'"]+)['"]/g)].map(([, path]) => path);
 
 /** @param {string} root @param {string} file */
 const importsOf = (root, file) =>
 	!existsSync(join(root, file))
 		? []
-		: [...readFileSync(join(root, file), 'utf8').matchAll(/^(?:import|export)\b[^;'"]*['"](\.[^'"]+)['"]/gm)].map((m) =>
-				target(file, m[1]),
-			);
+		: pathsIn(readFileSync(join(root, file), 'utf8'))
+				.filter((path) => path.startsWith('.'))
+				.map((path) => target(file, path));
 
 /** @param {string} root @param {string} at @param {string} goal @param {Set<string>} seen @returns {string[] | null} */
 function wayBack(root, at, goal, seen = new Set()) {
@@ -293,12 +312,12 @@ const borders = {
 		const check = (loc, path, asType) => {
 			const to = target(file, path),
 				message = crossing(file, to, asType),
-				circle = !message && !asType && file.startsWith('js/') ? wayBack(cwd, to, file) : null;
+				circle = !message && file.startsWith('js/') ? wayBack(cwd, to, file) : null;
 			if (message) report({ loc, message });
 			if (circle)
 				report({
 					loc,
-					message: `These import each other in a circle: ${[file, ...circle].join(' → ')}. Move what both need into a file of its own.`,
+					message: `These import each other in a circle: ${[file, ...circle].join(' → ')}. Move what both need to the one that can do without the other.`,
 				});
 		};
 		/** @param {{ loc?: import('eslint').AST.SourceLocation | null, source?: import('estree').Expression | null }} node */
@@ -309,8 +328,7 @@ const borders = {
 				report({ loc, message: 'Write the path as a plain string, so its border can be checked.' });
 		};
 		const inTypes = (/** @type {import('eslint').AST.SourceLocation} */ loc, /** @type {string} */ text) => {
-			for (const [, path] of text.matchAll(/(?:\bfrom|\bimport|\bimport\()\s*['"]([^'"]+)['"]/g))
-				check(loc, path, true);
+			for (const path of pathsIn(text)) check(loc, path, true);
 		};
 		return {
 			ImportDeclaration: checkNode,
@@ -343,7 +361,6 @@ export default defineConfig(
 		rules: {
 			'no-warning-comments': noExcuses('@ts-expect-error'),
 			'no-unused-vars': ['error', { ignoreRestSiblings: true }],
-			'no-empty': ['error', { allowEmptyCatch: true }],
 			'here/no-any': 'error',
 			'here/no-prose': 'error',
 			'here/borders': 'error',
@@ -352,12 +369,27 @@ export default defineConfig(
 	{ files: ['test/**', 'tools/**', '*.mjs'], languageOptions: { globals: globals.node } },
 	{ files: ['js/**'], ignores: RULES, languageOptions: { globals: globals.browser } },
 	{
+		files: ['js/**'],
+		ignores: [...RULES, 'js/main.js'],
+		rules: {
+			'no-restricted-properties': [
+				'error',
+				...['window', 'globalThis', 'self'].map((object) => ({ object, property: 'game', message: TESTS_ONLY })),
+				{ property: 'forTests', message: TESTS_ONLY },
+			],
+		},
+	},
+	{
 		files: RULES,
 		rules: {
 			'no-restricted-globals': ['error', ...['globalThis', 'Date'].map((name) => ({ name, message: RULES_ONLY }))],
 			'no-restricted-properties': [
 				'error',
-				{ object: 'Math', property: 'random', message: 'Use the dice that start() gets.' },
+				{
+					object: 'Math',
+					property: 'random',
+					message: 'Rules have no dice. List every situation the room can begin with in starts.',
+				},
 			],
 		},
 	},

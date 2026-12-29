@@ -1,5 +1,6 @@
 import { Computer } from './computer.js';
 import { Game } from './game.js';
+import { pick } from './lists.js';
 import { $, bars, button, el } from './page.js';
 import { ROOMS, ROOM_NAMES } from './rooms.SPOILERS/rooms.js';
 import { forget, load, readSave, save } from './save.js';
@@ -28,8 +29,11 @@ function openStage() {
 	}
 }
 
+/** @template {RoomName} N @param {N} name @returns {Kinds[N]['now']} */
+const deal = (name) => pick(ROOMS[name].rules.starts, Math.random);
+
 /** @template {RoomName} N @param {N} name @param {Game<Kinds[N]>} [game] */
-function begin(name, game = new Game(ROOMS[name], ROOMS[name].rules.start(Math.random))) {
+function begin(name, game = new Game(ROOMS[name], deal(name))) {
 	$('card').hidden = true;
 	$('ui').hidden = false;
 	const saved = () => ({ room: name, progress: game.progress });
@@ -65,21 +69,20 @@ function finish(name, { log, hintsAsked }) {
 	});
 }
 
-/** @template {RoomName} N @param {Saved<N>} saved */
-const resume = ({ room, progress }) => begin(room, Game.resume(ROOMS[room], progress));
-
 /** @template {RoomName} N @param {N} name */
 function showBehindCard(name) {
-	stage.enter(ROOMS[name], ROOMS[name].rules.start(Math.random));
+	stage.enter(ROOMS[name], deal(name));
 	stage.fit();
 }
 
 /** @param {unknown} [handedOver] */
 function start(handedOver) {
 	const saved = readSave(handedOver) ?? load();
-	showBehindCard(saved?.room ?? 'cell');
+	showBehindCard(saved?.room ?? ROOM_NAMES[0]);
 	/** @type {Choice[]} */
-	const goOn = saved?.progress.moves.length ? [{ id: 'go-on', text: 'Continue', press: () => resume(saved) }] : [];
+	const goOn = saved?.game.log.length
+		? [{ id: 'go-on', text: 'Continue', press: () => begin(saved.room, saved.game) }]
+		: [];
 	showCard({
 		title: 'Break out of the healing prison',
 		text: [
@@ -117,7 +120,7 @@ addEventListener('keydown', ({ key }) => {
 });
 
 window.game = {
-	stage,
+	stage: stage.forTests,
 	get busy() {
 		return playing?.table.busy ?? false;
 	},

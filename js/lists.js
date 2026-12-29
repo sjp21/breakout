@@ -1,4 +1,4 @@
-/** @import { AllNames } from './room.ts' */
+/** @template {string} T @typedef {{ includes(name: string): name is T } & readonly T[]} AllNames */
 
 /**
  * TypeScript reads any keys as plain strings, but here the record's type lists them all.

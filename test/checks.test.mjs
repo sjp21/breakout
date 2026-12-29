@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { ESLint } from 'eslint';
 import { copiesIn } from '../tools/copies.mjs';
+import { verdictOf } from '../tools/mutate.mjs';
 
 const original = `
 export function shelve(books, room) {
@@ -192,6 +196,30 @@ const CROSSINGS = [
 		says: /no particular room/,
 	},
 	{
+		what: 'the interface names the stage, which builds on it',
+		file: 'js/room.ts',
+		code: `import type { Stage } from './stage.js';`,
+		says: /not the stage/,
+	},
+	{
+		what: 'shared graphics name a type of the interface',
+		file: 'js/motion.js',
+		code: `/** @import { Kind } from './room.ts' */`,
+		says: /know no room/,
+	},
+	{
+		what: 'shared graphics name a type of the stage',
+		file: 'js/hands.js',
+		code: `/** @import { Stage } from './stage.js' */`,
+		says: /know no room/,
+	},
+	{
+		what: 'graphics name a type of what builds on them',
+		file: 'js/shape.js',
+		code: `/** @import { Tissue } from './rock.js' */`,
+		says: /builds on it/,
+	},
+	{
 		what: 'the page goes around the stage',
 		file: 'js/table.js',
 		code: `import { Hands } from './hands.js';`,
@@ -259,6 +287,19 @@ const CROSSINGS = [
 		code: `import { Stage } from '../js/stage.js';`,
 		says: /running page/,
 	},
+	{
+		what: 'a room uses what is there for the tests',
+		file: 'js/rooms.SPOILERS/cell/door.js',
+		code: `window.game.stage.set.view.shake(1);`,
+		says: /for the tests only/,
+	},
+	{
+		what: 'the game uses what the stage keeps for the tests',
+		file: 'js/table.js',
+		code: `export const x = (stage) => (stage.forTests.time = 0);`,
+		says: /for the tests only/,
+	},
+	{ what: 'an error disappears', file: 'js/save.js', code: `try { close(); } catch {}`, says: /Empty block/ },
 	{ what: 'a new shared file has no part', file: 'js/new.js', code: `export const x = 1;`, says: /Add it to MODULES/ },
 ];
 for (const { what, file, code, says } of CROSSINGS) {
@@ -269,8 +310,37 @@ for (const { what, file, code, says } of CROSSINGS) {
 	});
 }
 
+/** @type {Record<string, string>} */
+const WAYS_TO_IMPORT = {
+	'over several lines': `import {\n\tx,\n} from './NEXT.js';`,
+	'after something else on the line': `/* first */ import { x } from './NEXT.js';`,
+	'while running': `function later() {\n\tconst x = 1;\n\treturn import('./NEXT.js');\n}`,
+	'as a type': `/** @import { X } from './NEXT.js' */`,
+	'as a type on a line of its own': `/**\n * @import { X } from\n * './NEXT.js'\n */`,
+	'around a comment': `import { x } from /* the next */ './NEXT.js';`,
+	'as a type inside another type': `/** @type {import('./NEXT.js').X[]} */ export const x = [];`,
+};
+for (const [how, code] of Object.entries(WAYS_TO_IMPORT)) {
+	test(`noticed: three files import each other ${how}`, async () => {
+		const cwd = mkdtempSync(join(tmpdir(), 'circle-'));
+		const room = 'js/rooms.SPOILERS/new';
+		mkdirSync(join(cwd, room), { recursive: true });
+		for (const [file, next] of ['ab', 'bc', 'ca'])
+			writeFileSync(join(cwd, room, `${file}.js`), code.replace('NEXT', next));
+		const overrideConfigFile = fileURLToPath(new URL('../eslint.config.mjs', import.meta.url));
+		const files = await new ESLint({ cwd, overrideConfigFile }).lintFiles([room]);
+		rmSync(cwd, { recursive: true });
+		assert.equal(files.length, 3);
+		for (const { filePath, messages } of files)
+			assert.ok(
+				messages.some(({ message }) => /in a circle/.test(message)),
+				filePath,
+			);
+	});
+}
+
 test('a new room, its rules and its tests can use what they need', async () => {
-	const scene = `import * as THREE from 'three';\nimport { vec } from '../../shape.js';\nimport { rules } from './rules.js';\n/** @import { Set } from '../../stage.js' */`;
+	const scene = `import * as THREE from 'three';\nimport { vec } from '../../shape.js';\nimport { rules } from './rules.js';\n/** @import { StageSet } from '../../room.ts' */`;
 	assert.deepEqual(await complaints('js/rooms.SPOILERS/new/scene.js', scene), []);
 	assert.deepEqual(
 		await complaints(
@@ -315,6 +385,8 @@ test('a comment in words is refused, wherever it hides', async () => {
 		'// IMPORTANT: do not remove',
 		'// Run: node x.mjs\n\n// Adds the two numbers.',
 		'const a = 1; // Browsers need this.\n// Adds the two numbers.',
+		'export class A {\n\t/** Kept. It is odd. */\n\t#b() {}\n}',
+		'class A {\n\t/** Null when it is over. */\n\tb() {}\n}',
 		'// {Adds the two numbers.}',
 		'// @do-not-remove-this',
 		'/** Kept here on purpose. */\n\nconst a = 1;\nexport const b = 1;',
@@ -329,6 +401,7 @@ test('types, promises of an export, how to run a script, links and the quirks of
 		'/** @template {string} T, U @param {{ readonly [K in T]: { a: U } }} record @param {T} [name] @returns {name is T} */\nconst f = 1;',
 		'/** @typedef {{ a: number }} Thing */\n/** @type {Map<string, () => void>} */ const m = new Map();',
 		'/** @template const T @arg {{ a: { b: { c: { d: { e: { f: 1 } } } } } }} a */\nconst f = 1;',
+		'export class A {\n\t/** Null when it is over. @param {number} x */\n\tstatic b(x) {}\n}',
 		'/** Gives null when nothing fits. */\nexport const fit = 1;',
 		'// See https://example.com/issue/1',
 		'// Safari and other browsers keep\n// the sound off until a click.',
@@ -337,4 +410,33 @@ test('types, promises of an export, how to run a script, links and the quirks of
 	assert(!(await refusesTheComment("export type Home = 'http://home/here it is';", 'js/room.ts')));
 	assert(!(await refusesTheComment('// Run: node tools/look.mjs <file>', 'tools/look.mjs')));
 	assert(!(await refusesTheComment('/** Throws when it is not possible. */\nexport type Act = 1;', 'js/room.ts')));
+});
+
+test('a break counts as caught only when a test or the game noticed it', async () => {
+	const desk = mkdtempSync(join(tmpdir(), 'verdict-'));
+	/** @param {string} game */
+	const verdict = (game) => {
+		writeFileSync(join(desk, 'js/game.js'), game);
+		return verdictOf(desk, 'game.test.mjs', 1);
+	};
+	try {
+		mkdirSync(join(desk, 'js'));
+		writeFileSync(join(desk, 'package.json'), '{ "type": "module" }');
+		writeFileSync(
+			join(desk, 'game.test.mjs'),
+			`import assert from 'node:assert/strict';
+			import test from 'node:test';
+			import { play } from './js/game.js';
+			test('it plays', () => assert.equal(play().score.length, 1));`,
+		);
+		assert.equal(await verdict(`export const play = () => ({ score: 'a' });`), 'no test noticed');
+		assert.equal(await verdict(`export const play = () => ({ score: 'ab' });`), 'a test failed');
+		assert.equal(await verdict(`export const play = () => { throw Error('impossible move'); };`), 'the game threw');
+		assert.equal(await verdict(`export const play = () => { for (;;); };`), 'it never finished');
+		assert.equal(await verdict(`export const play = () => ({});`), 'the test itself broke');
+		assert.equal(await verdict(`export const play = () => ({ score: );`), 'the test itself broke');
+		assert.equal(await verdict(`export const play = later;`), 'the test itself broke');
+	} finally {
+		rmSync(desk, { recursive: true });
+	}
 });

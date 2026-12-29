@@ -1,4 +1,4 @@
-import { winnable } from './solver.js';
+import { uses, winnable } from './solver.js';
 /** @import { Kind, Move, Result, Said } from './room.ts' */
 /** @import { Playable } from './solver.js' */
 
@@ -7,6 +7,18 @@ import { winnable } from './solver.js';
  * @template {Kind} K
  * @typedef {{ start: K['now'], moves: Move<K>[], hintsAsked: number, hintsShown: number }} Progress
  */
+
+/** @param {unknown} a @param {unknown} b */
+const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+
+/** @param {unknown} count @returns {count is number} */
+const isCount = (count) => typeof count === 'number' && Number.isInteger(count) && count >= 0;
+
+/** @template {Kind} K @param {Playable<K>} room @param {K['now']} now */
+const movesIn = (room, now) => [
+	...uses(room, now),
+	...room.rules.spots(now).map((spot) => room.rules.takeBack(now, spot)),
+];
 
 /** @template {Kind} K */
 export class Game {
@@ -23,10 +35,21 @@ export class Game {
 		this.#start = start;
 	}
 
-	/** @template {Kind} K @param {Playable<K>} room @param {Progress<K>} progress */
+	/**
+	 * Null unless a player could have come this far and still has to get out.
+	 * @template {Kind} K @param {Playable<K>} room @param {{ [P in keyof Progress<K>]?: unknown }} progress
+	 */
 	static resume(room, { start, moves, hintsAsked, hintsShown }) {
-		const game = new Game(room, start);
-		for (const move of moves) game.make(game.turn(move));
+		const dealt = room.rules.starts.find((known) => isSame(known, start));
+		if (!dealt || !Array.isArray(moves) || !isCount(hintsAsked) || !isCount(hintsShown)) return null;
+		const game = new Game(room, dealt);
+		for (const made of moves) {
+			const move = movesIn(room, game.now).find((possible) => isSame(possible, made));
+			if (!move) return null;
+			game.make(move);
+			if (game.isOver) return null;
+		}
+		if (hintsShown > Math.min(hintsAsked, game.#hints().length)) return null;
 		game.#hintsAsked = hintsAsked;
 		game.#hintsShown = hintsShown;
 		return game;
@@ -62,15 +85,11 @@ export class Game {
 		return this.#hintsAsked;
 	}
 
-	/** @param {Move<K>} move @returns {Turn<K>} */
-	turn(move) {
-		return { move, result: this.#room.rules.act(this.now, move) };
-	}
-
-	/** @param {Turn<K>} turn */
-	make(turn) {
+	/** @param {Move<K>} move */
+	make(move) {
+		if (this.isOver) throw Error('the room is already finished');
 		const [topic] = this.#hints();
-		this.#turns.push(turn);
+		this.#turns.push({ move, result: this.#room.rules.act(this.now, move) });
 		if (this.#hints()[0] !== topic) this.#hintsShown = 0;
 	}
 
