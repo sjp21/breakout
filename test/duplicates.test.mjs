@@ -83,11 +83,12 @@ async function askPretend(said, exit = 0) {
 }
 
 test('only a complete answer from Claude counts, and its words never get out', async () => {
-  const answer = { subtype: 'success', is_error: false, structured_output: { duplicates: [] } };
-  assert.deepEqual(await askPretend(JSON.stringify(answer)), []);
+  const answer = { type: 'result', subtype: 'success', is_error: false, structured_output: { duplicates: [] } };
+  const by = (/** @type {string} */ model) => `${JSON.stringify({ type: 'assistant', message: { model } })}\n${JSON.stringify(answer)}`;
+  assert.deepEqual(await askPretend(by('claude-opus-5-6')), []);
   /** @type {[string, number, RegExp][]} */ const failures = [
-    [JSON.stringify(answer), 1, /no answer/], [JSON.stringify({ ...answer, subtype: 'error_max_turns' }), 0, /no answer/], [JSON.stringify({ ...answer, structured_output: undefined, result: 'secret' }), 0, /no answer/], ['secret', 0, /no answer/],
-    [JSON.stringify({ subtype: 'success', is_error: true, result: 'secret: You’ve hit your 5-hour limit' }), 1, /usage limit/], [JSON.stringify({ subtype: 'success', is_error: true, result: 'secret: Not logged in' }), 1, /token/],
+    [by('claude-haiku-5-5'), 0, /another model/], [JSON.stringify(answer), 1, /no answer/], [JSON.stringify({ ...answer, subtype: 'error_max_turns' }), 0, /no answer/], [JSON.stringify({ ...answer, structured_output: undefined, result: 'secret' }), 0, /no answer/], ['secret', 0, /no answer/],
+    [JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'secret: You’ve hit your 5-hour limit' }), 1, /usage limit/], [JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'secret: Not logged in' }), 1, /token/],
   ];
   for (const [said, exit, expected] of failures) await assert.rejects(askPretend(said, exit), error => error instanceof NotReviewed && expected.test(error.message) && !error.message.includes('secret'), said);
 });

@@ -21,6 +21,6 @@ jobs:
       - uses: actions/setup-node@v7
         with: { node-version: 22 }
       - run: npm ci --prefix tools/duplicates
-      - run: node tools/duplicates/measure.mjs
+      - run: NOTES="$GITHUB_STEP_SUMMARY" node tools/duplicates/measure.mjs
         env:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
