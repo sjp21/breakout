@@ -17,9 +17,6 @@ import { solve, uses } from '../js/solver.js';
 /** @type {{ readonly [N in RoomName]: Playable<Kinds[N]> }} */
 export const games = { cell: { rules: cellRules, words: cellWords }, clot: { rules: clotRules, words: clotWords } };
 
-/** @param {string} spot */
-export const isTestPiece = (spot) => spot === 'chip' || spot === 'scrap';
-
 /** @type {Jobs[]} */
 const JOBS = [
 	{ supply: 'vc', drain: 'vl', flutter: 'vr' },
@@ -110,21 +107,17 @@ export function* playEveryMove(game, start) {
 	const { rules } = game;
 	const seen = new Set([JSON.stringify(start)]);
 	const queue = [deepFreeze(start)];
-	const onlyTested = new Set(queue);
 	const skipped = idle(start);
 	for (const before of queue) {
 		for (const move of uses(game, before)) {
 			if (skipped.includes(move.on)) continue;
 			const result = rules.act(before, move);
 			yield { before, move, result };
-			const isTest = isTestPiece(move.on);
-			if ('ending' in result || (isTest && !onlyTested.has(before))) continue;
+			if ('ending' in result) continue;
 			const key = JSON.stringify(result.now);
 			if (seen.has(key)) continue;
 			seen.add(key);
-			const now = deepFreeze(result.now);
-			queue.push(now);
-			if (isTest) onlyTested.add(now);
+			queue.push(deepFreeze(result.now));
 		}
 	}
 }

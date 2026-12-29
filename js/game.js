@@ -1,5 +1,5 @@
 import { possibleMoves, winnable } from './solver.js';
-/** @import { Kind, Move, Result, Said } from './room.ts' */
+/** @import { Facts, Kind, Move, Result, Said } from './room.ts' */
 /** @import { Playable } from './solver.js' */
 
 /** @template {Kind} K @typedef {{ move: Move<K>, result: Result<K> }} Turn */
@@ -8,8 +8,13 @@ import { possibleMoves, winnable } from './solver.js';
  * @typedef {{ start: K['now'], moves: Move<K>[], hintsAsked: number, hintsShown: number }} Progress
  */
 
-/** @param {unknown} a @param {unknown} b */
-const isSame = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+/** @param {Facts[string]} known @param {unknown} given @returns {boolean} */
+function isSame(known, given) {
+	if (typeof known !== 'object') return known === given;
+	const facts = Object.entries(known);
+	const found = new Map(Object.entries(given ?? {}));
+	return facts.length === found.size && facts.every(([name, fact]) => isSame(fact, found.get(name)));
+}
 
 /** @param {unknown} count @returns {count is number} */
 const isCount = (count) => typeof count === 'number' && Number.isInteger(count) && count >= 0;

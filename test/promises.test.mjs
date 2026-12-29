@@ -5,47 +5,114 @@ import { namesIn } from '../js/lists.js';
 import { ROOTS, heated, loose, pulling, soaked, taut, tied } from '../js/rooms.SPOILERS/cell/rules.js';
 import { VEINS, fed, frozen, job, on } from '../js/rooms.SPOILERS/clot/rules.js';
 import { uses } from '../js/solver.js';
-import { after, everyMove, everySituation, games, inEveryRoom, isTestPiece, layouts, place } from './play.mjs';
+import { after, everyMove, everySituation, games, inEveryRoom, layouts, place } from './play.mjs';
 import { scenarios } from './scenarios.SPOILERS.mjs';
-/** @import { Cell } from '../js/rooms.SPOILERS/cell/cell.ts' */
-/** @import { Clot } from '../js/rooms.SPOILERS/clot/clot.ts' */
+/** @import { Move } from '../js/room.ts' */
+/** @import { Kinds, RoomName } from '../js/rooms.SPOILERS/rooms.js' */
 /** @import { Playable } from '../js/solver.js' */
 /** @import { AnyKind } from './play.mjs' */
 
 const [cell] = layouts.cell;
 const [clot] = layouts.clot;
 
-const CHANGES_NOTHING = [
-	'touch',
-	'hit',
-	'scrape',
-	'strain',
-	'tug',
-	'thud',
-	'scorch',
-	'scorchClot',
-	'shrinkFree',
-	'cutTwitch',
-	'cutHeal',
-];
+/** @typedef {'places' | 'takes back' | 'frees' | 'changes' | 'leaves no trace' | 'only tests'} Effect */
+/**
+ * @template {AnyKind} K @typedef {{
+ *   readonly testPiece: { readonly spot: K['spot'], readonly fact: keyof K['now'] } | null,
+ *   readonly lasting: (now: K['now']) => object,
+ *   readonly landsAt: { readonly [E in K['event']]?: K['spot'] },
+ *   readonly takesDown: { readonly [S in K['spot']]?: K['spot'] },
+ *   readonly effects: { readonly [E in K['event']]: Effect },
+ * }} Promised
+ */
 
-/** @param {Cell | Clot} now */
-const lasting = (now) => ('rig' in now ? { ...now, rig: { ...now.rig, hot: false } } : now);
-/** @param {Cell | Clot} now */
-const realThing = (now) => ({ ...lasting(now), piece: 'any', scrap: 'any' });
+/** @type {{ readonly [N in RoomName]: Promised<Kinds[N]> }} */
+const PROMISED = {
+	cell: {
+		testPiece: { spot: 'chip', fact: 'piece' },
+		lasting: (now) => ({ ...now, rig: { ...now.rig, hot: false } }),
+		landsAt: { hang: 'sack' },
+		takesDown: { cleat: 'sack' },
+		effects: {
+			tie: 'places',
+			hang: 'places',
+			take: 'takes back',
+			dry: 'frees',
+			drop: 'changes',
+			paste: 'changes',
+			pour: 'changes',
+			soak: 'changes',
+			cutOpen: 'changes',
+			cutLoose: 'changes',
+			touch: 'leaves no trace',
+			strain: 'leaves no trace',
+			cutHeal: 'leaves no trace',
+			cutTwitch: 'leaves no trace',
+			shrink: 'leaves no trace',
+			shrinkFree: 'leaves no trace',
+			tug: 'leaves no trace',
+			scrape: 'leaves no trace',
+			hit: 'leaves no trace',
+			scorch: 'leaves no trace',
+			chipPut: 'only tests',
+			chipHeal: 'only tests',
+			chipCutOpen: 'only tests',
+			chipCrush: 'only tests',
+			chipSplash: 'only tests',
+			chipHit: 'only tests',
+		},
+	},
+	clot: {
+		testPiece: { spot: 'scrap', fact: 'scrap' },
+		lasting: (now) => now,
+		landsAt: {},
+		takesDown: {},
+		effects: {
+			put: 'places',
+			take: 'takes back',
+			drinkClot: 'changes',
+			drinkSupply: 'changes',
+			drinkVein: 'changes',
+			drinkDry: 'changes',
+			freeze: 'changes',
+			freezeThaw: 'changes',
+			freezeSupply: 'changes',
+			freezeVein: 'changes',
+			freezeDry: 'changes',
+			thaw: 'changes',
+			thawVein: 'changes',
+			boom: 'changes',
+			crack: 'changes',
+			touch: 'leaves no trace',
+			scorchClot: 'leaves no trace',
+			hit: 'leaves no trace',
+			thud: 'leaves no trace',
+			scrapPut: 'only tests',
+			scrapFreeze: 'only tests',
+			scrapScorch: 'only tests',
+			scrapPop: 'only tests',
+			scrapCrack: 'only tests',
+			scrapHit: 'only tests',
+			scrapDrink: 'only tests',
+		},
+	},
+};
 
 /** @param {unknown} a @param {unknown} b @param {string} message */
 const same = (a, b, message) => assert(isDeepStrictEqual(a, b), message);
 
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-function keepsPromises(game, start) {
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {Promised<K>} promised */
+function keepsPromises(game, start, { testPiece, lasting, effects }) {
 	const { rules, words } = game;
+	/** @param {K['now']} now */
+	const realThing = (now) => ({ ...lasting(now), ...(testPiece && { [testPiece.fact]: 'any' }) });
+	const changing = new Set(namesIn(effects).filter((event) => effects[event] === 'changes'));
 	for (const { before, move, result } of everyMove(game, start)) {
 		const at = `${move.use} on ${move.on}`;
 		const { tried, effect, spent } = result.said;
 		assert(tried && effect, `${at} says nothing`);
 		const isSupply = typeof rules.stock(before, move.use) === 'number';
-		const isTest = isTestPiece(move.on);
+		const isTest = move.on === testPiece?.spot;
 		if ('ending' in result) {
 			assert(!isTest, `${at}: a test finished the room`);
 			if (isSupply) assert(spent, `${at}: supply lost without telling the player`);
@@ -53,7 +120,9 @@ function keepsPromises(game, start) {
 		}
 		const { event, now } = result;
 		if (isTest) same(realThing(now), realThing(before), `${at}: a test changed the real thing`);
-		if (CHANGES_NOTHING.includes(event)) same(lasting(now), lasting(before), `${at}: ${event} changed something`);
+		assert.equal(effects[event] === 'only tests', isTest, `${at}: ${event} is not what the room says about it`);
+		if (effects[event] === 'leaves no trace') same(lasting(now), lasting(before), `${at}: ${event} changed something`);
+		if (!isDeepStrictEqual(lasting(now), lasting(before))) changing.delete(event);
 		for (const item of namesIn(words.items)) {
 			const had = rules.stock(before, item);
 			const has = rules.stock(now, item);
@@ -63,10 +132,11 @@ function keepsPromises(game, start) {
 			assert(spent, `${at}: supply lost without telling the player`);
 		}
 	}
+	assert.deepEqual([...changing], [], 'these should change something, but never do');
 }
 
 test('every move in every situation keeps the promises made to the player', () => {
-	inEveryRoom((game, [start]) => keepsPromises(game, start));
+	inEveryRoom((game, [start], name) => keepsPromises(game, start, PROMISED[name]));
 });
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
@@ -141,35 +211,58 @@ test('what the clot shows about its veins always agrees with what the player has
 	}
 });
 
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-function takesBack(game, start) {
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {Promised<K>} promised */
+function takesBack(game, start, { lasting, landsAt, takesDown, effects }) {
 	const { rules } = game;
-	let checked = 0;
+	/** @param {Move<K>} move */
+	const itemAndSpot = (move) => ('take' in move ? [move.take, move.from] : [move.use, move.on]);
+	/** @param {K['now']} now */
+	const offered = (now) =>
+		rules.spots(now).flatMap((spot) => {
+			const back = rules.takeBack(now, spot);
+			if (!back) return [];
+			const [item, from] = itemAndSpot(back);
+			assert.equal(from, spot, `pointing at ${spot} offers something from ${from}`);
+			return [{ item, spot, back }];
+		});
+	const neverOffered = new Set(namesIn(effects).filter((event) => ['places', 'frees'].includes(effects[event])));
 	for (const { before, move, result } of everyMove(game, start)) {
 		if ('ending' in result) continue;
 		const { event, now } = result;
-		const spot = event === 'hang' ? rules.spots(now).find((s) => s === 'sack') : move.on;
-		assert(spot);
-		const untied = event === 'tie' && rules.takeBack(before, spot) !== null;
-		if (untied || !['put', 'hang', 'tie'].includes(event)) continue;
+		const isTakingBack = isDeepStrictEqual(rules.takeBack(before, move.on), move);
+		if (isTakingBack) continue;
+		const at = `${move.use} on ${move.on}`;
+		const [had, has] = [offered(before), offered(now)];
+		const fresh = has.filter(({ spot }) => !had.some((thing) => thing.spot === spot));
+		if (fresh.length) neverOffered.delete(event);
+		if (effects[event] !== 'places') {
+			const freed = effects[event] === 'frees' ? [move.on] : [];
+			assert(
+				fresh.every(({ spot }) => freed.includes(spot)),
+				`${at}: something can be taken back that wasn't placed`,
+			);
+			continue;
+		}
 
-		const back = rules.takeBack(now, spot);
-		assert(back, `can't take back ${move.use} from ${spot}`);
-		assert.equal('take' in back ? back.take : back.use, move.use);
-		checked++;
+		assert.deepEqual(
+			fresh.map(({ item, spot }) => ({ item, spot })),
+			[{ item: move.use, spot: landsAt[event] ?? move.on }],
+			`${at}: it can't be taken back`,
+		);
+		const [{ back }] = fresh;
 		const undone = rules.act(now, back);
 		assert('now' in undone && undone.said.tried && undone.said.effect);
-		assert.equal(undone.event, event === 'tie' ? 'tie' : 'take');
-		const tookSackDown = 'rig' in before && move.use === 'thread' && before.rig.sack === 'hanging dry';
-		if (!tookSackDown || spot === 'ring') {
-			same(lasting(undone.now), lasting(before), `taking back ${move.use} left a trace`);
-		}
+		if ('take' in back) assert.equal(effects[undone.event], 'takes back');
+		else assert.equal(undone.event, event);
+		const lost = had.filter(({ spot }) => !has.some((thing) => thing.spot === spot));
+		for (const { spot } of lost) assert.equal(spot, takesDown[move.on], `${at}: ${spot} came off`);
+		if (!lost.length) same(lasting(undone.now), lasting(before), `taking back ${move.use} left a trace`);
 	}
-	assert(checked, `nothing was placed in ${game.words.title}`);
+	assert.deepEqual([...neverOffered], [], `these never leave anything to take back in ${game.words.title}`);
 }
 
 test('anything placed can be taken back, and nothing else can', () => {
-	inEveryRoom((game, [start]) => takesBack(game, start));
+	inEveryRoom((game, [start], name) => takesBack(game, start, PROMISED[name]));
 
 	/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @param {string} moves @param {string[]} spots */
 	const nothing = (game, start, moves, ...spots) => {
