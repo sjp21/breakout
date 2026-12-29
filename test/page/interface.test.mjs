@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { namesIn } from '../../js/lists.js';
 import { ROOTS } from '../../js/rooms.SPOILERS/cell/rules.js';
-import { solve, winnable } from '../../js/solver.js';
-import { after as situationAfter, everyMove, games, layouts, play } from '../play.mjs';
+import { winnable } from '../../js/solver.js';
+import { after as situationAfter, everyMove, games, layouts, play, shortestWayOut } from '../play.mjs';
 import { open } from './page.mjs';
 /** @import { Particle } from '../../js/air.js' */
 /** @import { Move } from '../../js/room.ts' */
@@ -85,11 +85,7 @@ const spotsOutOfReach = () =>
 		}),
 	);
 /** @template {RoomName} N @param {N} room @param {object} now */
-function shortest(room, now) {
-	const { best } = solve(games[room], /** @type {Kinds[N]['now']} */ (now));
-	assert(best);
-	return best;
-}
+const shortest = (room, now) => shortestWayOut(games[room], /** @type {Kinds[N]['now']} */ (now));
 /** @type {Map<string, boolean>} */
 const known = new Map();
 /** @param {Clot} now */

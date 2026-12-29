@@ -9,7 +9,7 @@ import * as acorn from 'acorn';
 import * as walk from 'acorn-walk';
 
 const LEAST_CAUGHT = 0.95;
-const TESTS = ['facts', 'promises', 'solver', 'game'].map((name) => `test/${name}.test.mjs`);
+const TESTS = ['facts', 'promises', 'game', 'solver'].map((name) => `test/${name}.test.mjs`);
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const FILES = [

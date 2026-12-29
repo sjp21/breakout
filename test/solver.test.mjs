@@ -46,14 +46,17 @@ test('every layout can be won, in more than one way, and the solver sees when it
 
 test('the solver never gives up while taking something back can still save the player', () => {
 	const { rules } = games.clot;
-	const situations = everySituation(games.clot, layouts.clot[0]).filter(({ scrap }) => scrap === 'bare');
-	for (const now of situations) {
-		if (winnable(games.clot, now)) continue;
+	const stuck = everySituation(games.clot, layouts.clot[0]).filter(
+		(now) => now.scrap === 'bare' && !winnable(games.clot, now),
+	);
+	const known = new Set(stuck.map((now) => JSON.stringify(now)));
+	assert(known.size, 'the player can always get out');
+	for (const now of stuck) {
 		for (const spot of rules.spots(now)) {
 			const back = rules.takeBack(now, spot);
 			const result = back && rules.act(now, back);
-			const saved = result && 'now' in result && winnable(games.clot, result.now);
-			assert(!saved, 'gives up although taking something back leads to a way out');
+			const isStuck = !result || ('now' in result && known.has(JSON.stringify(result.now)));
+			assert(isStuck, 'gives up although taking something back leads to a way out');
 		}
 	}
 });
