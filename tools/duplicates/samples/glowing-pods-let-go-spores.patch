@@ -1,0 +1,55 @@
+diff --git a/js/stage.js b/js/stage.js
+index 5484a6b..ca446c6 100644
+--- a/js/stage.js
++++ b/js/stage.js
+@@ -22,6 +22,7 @@ const BARK = '#7a6340', PASTE = '#79838a', VEIN = '#c8487f', HOT = new THREE.Col
+ const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+ const HOOK = V(2.95, 1.75, 1.5), CLEAT = V(3.0, -2.2, 1.9), BENCH = V(-1.55, -1.72, 2.7);
+ const ANG = { top: 112, ur: 34, lr: -22, bot: -98, left: 196 };
++const RIPENS = 9; // the longest a pod waits between two spores, in seconds
+ const PASTEL = { cell: { fog: '#0a262b', wall: '#2b5f63', glow: '#38f0d0', key: '#ffd2a0' }, clot: { fog: '#1a1230', wall: '#4b3f78', glow: '#b06bff', key: '#ffc890' } };
+ 
+ // Takes something out of the scene and frees what it holds on the graphics card.
+@@ -70,7 +71,7 @@ export class Stage {
+     this.glowMat = new THREE.MeshStandardMaterial({ color: '#0b2a2a', emissive: c.glow, emissiveIntensity: 1.5, roughness: .4 }); this.thread = null;
+     /** @type {Partial<Record<Spot, Placed>>} */
+     this.placed = {};
+-    this.cave(c); this.person(s.ch === 'cell' ? -3.5 : 3.7);
++    this.cave(c); this.ripe = this.pods.map(() => Math.random() * RIPENS); this.person(s.ch === 'cell' ? -3.5 : 3.7);
+     w.add(this.fire.obj, this.dust.obj); this.hand = new THREE.Group(); w.add(this.hand);
+     this.torchLight = this.light('#ff9a4a', 0, V(0, 0, 0), 6); this.coldLight = this.light('#5cc4ff', 0, V(0, 0, 0), 8);
+     s.ch === 'cell' ? this.buildCell() : this.buildClot(); this.sync(s, true);
+@@ -279,6 +280,25 @@ export class Stage {
+   // Bits of stone that crack off and drop: small, dark and quick, so they never read as bubbles.
+   /** @param {THREE.Vector3} p */
+   grit(p, push = .2) { const k = .5 + Math.random() * .4; this.dust.emit({ p: [p.x, p.y, p.z], v: [(Math.random() - .5) * push, -.2 - Math.random() * push, Math.random() * push], g: 6, drag: .1, life: .7 + Math.random() * .5, s0: .03 + Math.random() * .025, s1: .025, a: .9, c: [.62 * k, .56 * k, .46 * k] }); }
++  // Glows in the colour of the room, rises, and takes its time to fade.
++  /** @param {THREE.Vector3} pod */
++  spore(pod) {
++    const drift = (Math.random() - .5) * .12, { r, g, b } = new THREE.Color(this.pal.glow);
++    this.fire.emit({
++      p: [pod.x, pod.y + .12, pod.z + .2], v: [drift, .16 + Math.random() * .08, .1],
++      drag: .08, life: 5 + Math.random() * 2, s0: .07, s1: .02, a: .6, c: [r, g, b],
++    });
++  }
++  // Each pod keeps its own time, so they never all let go at once.
++  /** @param {number} dt */
++  ripen(dt) {
++    this.pods.forEach((pod, i) => {
++      this.ripe[i] -= dt;
++      if (this.ripe[i] > 0) return;
++      this.spore(pod);
++      this.ripe[i] = RIPENS * (.4 + Math.random() * .6);
++    });
++  }
+   /** @param {Root} k @param {number} n */
+   shed(k, n) { const c = this.sp[k], a = c.P(1.35, .3), b = c.P(2.5, .2); for (let i = 0; i < n; i++) this.grit(a.clone().lerp(b, Math.random()).add(V(0, -.08, .1))); }
+   /** @param {THREE.Object3D} o @param {THREE.Vector3} d */
+@@ -329,6 +349,7 @@ export class Stage {
+     this.reach += ((this.reachT || 0) - this.reach) * Math.min(1, dt * 7); const side = this.guy.position.x < 0 ? 1 : 0; this.arms.forEach((a, i) => { const act = i === side ? this.reach : this.reach * .25; a.rotation.x = .06 + Math.sin(T * 1.6 + i) * .02 + act * 1.45; a.userData.f.rotation.x = .25 + act * .25; }); this.guy.children[0] && (this.head.position.y = 1.78 + Math.sin(T * 1.6) * .008);
+     const aim = this.lookTo || V(Math.sin(T * .27) * .35, .1 + Math.sin(T * .19) * .15, 0); this.gaze = (this.gaze || aim.clone()).lerp(aim, Math.min(1, dt * 4)); const local = this.guy.worldToLocal(this.gaze.clone()).sub(this.head.position); this.head.rotation.set(clamp(Math.atan2(local.y, Math.hypot(local.x, local.z)), -.6, .6), clamp(Math.atan2(-local.x, -local.z), -1, 1), 0, 'YXZ'); this.head.updateWorldMatrix(true, false); const lamp = this.head.localToWorld(V(.2, .16, -.16)); this.key.position.copy(lamp).add(V(this.guy.position.x < 0 ? -.4 : .4, 1.0, 1.6)); this.key.target.position.copy(this.gaze).multiplyScalar(.45); this.cone.position.copy(lamp); this.cone.lookAt(this.gaze);
+     // flames and air
++    if (!calm) this.ripen(dt);
+     if (this.jet) { const a = this.jet.p(), b = this.jet.to, d = b.clone().sub(a).normalize(); this.torchLight.position.copy(a).lerp(b, .5).add(V(0, 0, .7)); this.torchLight.intensity = 5 + Math.random() * 3; for (let i = 0; i < 5; i++) { const w = .35, v = 2.2 + Math.random(); this.fire.emit({ p: [a.x, a.y, a.z], v: [d.x * v + (Math.random() - .5) * w, d.y * v + (Math.random() - .5) * w, d.z * v], life: .13 + Math.random() * .1, s0: .2, s1: .05, c: i ? [1, .42, .1] : [.4, .65, 1], a: .7 }); } if (Math.random() < .8) this.fire.emit({ p: [a.x, a.y, a.z - .15], v: [(Math.random() - .5) * 3.5, Math.random() * 2.4, 1 + Math.random() * 2], g: 7, life: .7, s0: .055, s1: .02, c: [1, .75, .3], a: 1, drag: .2 }); } else this.torchLight.intensity *= Math.exp(-dt * 9);
+     if (Math.random() < dt * 14) this.dust.emit({ p: [(Math.random() - .5) * 9, (Math.random() - .5) * 5, Math.random() * 6], v: [(Math.random() - .5) * .15, .04, .08], life: 6, s0: .022, s1: .022, a: .55, c: [1, .9, .75], drag: 0 });
+     if (this.wind) for (let i = 0; i < 3; i++) { const a = Math.random() * 6.283, r = Math.random() * 1.9; this.dust.emit({ p: [Math.cos(a) * r, Math.sin(a) * r - .1, -.5], v: [Math.cos(a) * .5, Math.sin(a) * .5, 3 + Math.random() * 2], life: 1.1, s0: .02, s1: .03, a: .4, c: [.6, .7, .66], drag: .6 }); }
