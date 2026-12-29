@@ -1,6 +1,7 @@
 const NAMED =
 		/@(?:param|arg|argument|property|prop|typedef|template|callback)\b(?:\s+(?:const\s+)?(?:\[[^\]]*\]|[\w$.]+(?:,\s*[\w$.]+)*))?/g,
-	UNNAMED = /@(?:type|returns?|satisfies|this|extends|implements|enum|throws|overload|override|readonly|private|ts-[a-z-]+)\b/g,
+	UNNAMED =
+		/@(?:type|returns?|satisfies|this|extends|implements|enum|throws|overload|override|readonly|private|ts-[a-z-]+)\b/g,
 	IMPORT = /@import\b.*?\bfrom\s*['"][^'"]*['"]/gs;
 
 /** @param {string} text @returns {string} */
