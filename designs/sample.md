@@ -2,7 +2,7 @@
 
 ## How it plays
 
-Nothing. This page only tries out the approval, and never gets merged.
+Nothing at all. This page only tries out the approval, and never gets merged.
 
 ## New modules
 
