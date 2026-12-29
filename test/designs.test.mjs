@@ -57,6 +57,13 @@ test('a design that leaves something open isn’t ready for the owner', async ()
 		assert.equal(await stateOf(GAME, { 'designs/ropes.md': PAGE.replace(from, to) }), 'failure', to || from);
 	}
 	assert.equal(await stateOf(GAME, { 'designs/ropes.txt': PAGE }), 'failure');
+	assert.equal(await stateOf(GAME, { 'designs/rope-bridge.md': PAGE }), 'failure', 'a name of two words');
+	for (const [more, state] of [
+		['A `Map<string, Rope>` holds them.', 'pending'],
+		['\\`<p hidden>unseen</p>\\`', 'failure'],
+		['`<!-- unseen -->`', 'failure'],
+	])
+		assert.equal(await stateOf(GAME, { 'designs/ropes.md': `${PAGE}\n${more}\n` }), state, more);
 });
 
 test('what main got in the meantime isn’t held against a change', async () => {

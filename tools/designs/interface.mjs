@@ -7,13 +7,16 @@ import { fileURLToPath } from 'node:url';
 const ours = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url));
 
 const kindOf = (/** @type {string} */ literal) =>
-	/^["'`]/.test(literal) ? 'string' : /^(true|false)$/.test(literal) ? 'boolean' : 'number';
+	literal.startsWith('"') ? 'string' : /^(true|false)$/.test(literal) ? 'boolean' : 'number';
 
 /** What a declaration file tells others, whatever its order and the value of its constants. @param {string} declarations */
 const outsideOf = (declarations) =>
 	declarations
 		.replaceAll(/^\s*#private;\n/gm, '')
-		.replaceAll(/^(export declare const \w+) = (.+);$/gm, (_, name, value) => `${name}: ${kindOf(value)};`)
+		.replaceAll(
+			/^(export declare const \w+) = ("(?:[^"\\]|\\.)*"|-?[\w.]+);$/gm,
+			(_, name, value) => `${name}: ${kindOf(value)};`,
+		)
 		.split(/^(?=\w)/m)
 		.sort()
 		.join('');

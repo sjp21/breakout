@@ -11,8 +11,8 @@ export const SCRAP = 'SCRAP.md';
 const GATES =
 		/^(\.github\/|tools\/(designs|duplicates)\/|tools\/(git|github|scrap|copies|mutate)\.mjs$|test\/(checks|designs|designs-rooms|duplicates)\.test\.mjs$|designs\/README\.md$|(eslint\.config\.mjs|tsconfig\.json|package\.json|package-lock\.json|npm-shrinkwrap\.json|\.[^/]+)$)/,
 	DESIGN = /^designs\/(?!README\.md$)/,
-	PAGE = /^designs\/([a-z0-9-]+)\.md$/,
-	SPOILERS = /^designs\/[a-z0-9-]+\.SPOILERS\.md$/,
+	PAGE = /^designs\/([a-z][a-z0-9]*)\.md$/,
+	SPOILERS = /^designs\/[a-z][a-z0-9]*\.SPOILERS\.md$/,
 	ROOMS = 'js/rooms.SPOILERS/',
 	IN_ROOM = /^js\/rooms\.SPOILERS\/([^/]+)\//,
 	LIST_OF_ROOMS = `${ROOMS}rooms.js`,
@@ -79,7 +79,8 @@ export function judge(repo, base, head) {
 		if (designs.length < changed.length)
 			wrong.push('A design comes in a pull request of its own, before any code: move the other files out');
 		const odd = designs.filter((file) => !PAGE.test(file) && !SPOILERS.test(file));
-		if (odd.length) wrong.push(`designs/ holds only name.md and name.SPOILERS.md, not ${named(odd)}`);
+		if (odd.length)
+			wrong.push(`designs/ holds only name.md and name.SPOILERS.md, with a name of one word, not ${named(odd)}`);
 		for (const room of pages)
 			if (after.page(room))
 				wrong.push(...readPage(after.page(room)).problems.map((problem) => `designs/${room}.md: ${problem}`));

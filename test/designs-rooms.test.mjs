@@ -110,6 +110,8 @@ test('order, comments and the value of a constant are no connections', async () 
 	assert.equal(await stateOf(start, change), 'success');
 	const words = start['js/air.js'].replace('-2.3', "'low'");
 	assert.equal(await stateOf(start, { 'js/air.js': words }), 'pending', 'a number became a word');
+	const more = start['js/air.js'].replace('-2.3', '-2.3,\n	fly = () => 1');
+	assert.equal(await stateOf(start, { 'js/air.js': more }), 'pending', 'one more in the same line');
 });
 
 test('a room becomes playable only when everything its design promises exists', async () => {

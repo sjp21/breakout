@@ -18,7 +18,7 @@ Then open http://127.0.0.1:8123. The game has no build step. The checks need Nod
 | `npm run mutate` | Breaks the rules and the game log in over 500 ways. At least 95% must be noticed in each file, so a room without tests fails. GitHub runs it in three parts at once. | 2 min |
 | `npm run compare -- origin/main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
 
-All but the last run on every pull request. There, Claude also reads the change against the whole code and blocks it if it does a job the code already does (`tools/duplicates/`). A new room, a design, a change to what a shared module offers and a change to how these checks are set up also wait for the owner's approval (`tools/designs/`). Changes to the tests and to `compare` don't. After changing a caption or hint on purpose, run `npm run words` and review the diff.
+All but the last run on every pull request. There, Claude also reads the change against the whole code and blocks it if it does a job the code already does (`tools/duplicates/`). A new room, a design, a change to what a shared module offers, to `index.html` or to `vendor/`, and a change to how these checks are set up also wait for the owner's approval (`tools/designs/`). Changes to the game's own tests and to `compare` don't. After changing a caption or hint on purpose, run `npm run words` and review the diff.
 
 | File | What it does |
 |---|---|

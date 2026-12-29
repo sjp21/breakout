@@ -1,6 +1,6 @@
 # Designs of game rounds
 
-The design of a room called `ropes` is `designs/ropes.md`, with the same name as its folder in `js/rooms.SPOILERS/`. The owner reads it, so it never says how a puzzle is solved. What gives something away goes into `designs/ropes.SPOILERS.md`.
+The design of a room called `ropes` is `designs/ropes.md`, with the same name as its folder in `js/rooms.SPOILERS/`, one word in small letters. The owner reads it, so it never says how a puzzle is solved. What gives something away goes into `designs/ropes.SPOILERS.md`.
 
 It has these parts, in this form:
 

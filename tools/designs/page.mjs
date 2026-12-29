@@ -12,7 +12,9 @@ const SECTIONS = [
 	'What enforces each rule',
 	'What the independent review found',
 ];
-const HIDEABLE = /<[a-z!/?]/i,
+const COMMENT = /<!/,
+	TAG = /<[a-z/?]/i,
+	INLINE_CODE = /(?<!\\)`[^`\n]*`/g,
 	FILE = /^- `([^`]+)`: \S/,
 	PROMISE = /^- (?<rule>.+): (?<kind>type|test|check) `(?<name>[^`]+)` in `(?<file>[^`]+)`$/;
 
@@ -29,7 +31,8 @@ export function readPage(text) {
 	const titles = parts.map((part) => part.split('\n')[0].trim());
 	if (titles.length !== bodies.size || titles.some((title) => !SECTIONS.some((section) => section === title)))
 		problems.push(`It has other parts than these, each once: ${SECTIONS.join(', ')}`);
-	if (HIDEABLE.test(text)) problems.push('HTML and comments can hide something from the owner');
+	if (COMMENT.test(text) || TAG.test(text.replaceAll(INLINE_CODE, '')))
+		problems.push('HTML and comments can hide something from the owner');
 	const linesOf = (/** @type {Section} */ section) => {
 		const lines = bodies.get(section) ?? [];
 		if (!lines.length) problems.push(`“${section}” is missing or empty`);
