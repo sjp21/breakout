@@ -15,7 +15,7 @@ Then open http://127.0.0.1:8123. The game has no build step. The checks need Nod
 | `npm run format:check` | One layout for all code. `npm run format` applies it. | 3 s |
 | `npm test` | The rules: every move in every situation, and every caption and hint | 10 s |
 | `npm run test:page` | The real page: picture against rules, buttons, sound, saving, layout, look, drawing cost | 90 s |
-| `npm run mutate` | Breaks the rules in about 540 ways. At least 95% must be noticed in each file, so a room without tests fails. | 1 min |
+| `npm run mutate` | Breaks the rules in over 500 ways. At least 95% must be noticed in each file, so a room without tests fails. | 1 min |
 | `npm run compare -- origin/main` | Plays this version and another side by side: rules, words, picture, photos, speed | 90 s |
 
 All but the last run on every pull request. There, Claude also reads the change against the whole code and blocks it if it does a job the code already does (`tools/duplicates/`). After changing a caption or hint on purpose, run `npm run words` and review the diff.
@@ -41,8 +41,7 @@ To add a room:
 
 1. Make its folder next to the others. Its rules go in `rules.js`, its words in `words.js`, and `room.js` puts everything together in the shape of `js/room.ts`.
 2. Add it to `rooms.js`: its import, its types and its place in the order of play.
-3. `npm run types` now names the lists in `test/` and `tools/` that miss the room. After that, `rooms.test.mjs`, `look.mjs` and `compare` cover it by themselves.
+3. `npm run types` now names the lists in `test/` and `tools/` that miss the room. After that, the page tests, `look.mjs` and `compare` cover it by themselves.
 4. Add it to `scenarios.SPOILERS.mjs`, `facts`, `promises` and `solver`. `npm run mutate` fails until these tests notice when its rules break.
-5. Add it to `test/page/speed.test.mjs` and `test/page/interface.test.mjs`. **No check tells you when this step is missing.**
 
 Read `HANDOFF.md` before continuing the work.
