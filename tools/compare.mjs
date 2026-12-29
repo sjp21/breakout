@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, differences } from '../test/page/picture.js';
 import { here, open } from '../test/page/page.mjs';
-import { after as situationAfter, everyMove, games, layouts } from '../test/play.mjs';
+import { after as situationAfter, earlyAndLateMoves, games, layouts } from '../test/play.mjs';
 import { compareRules } from './compare-rules.mjs';
 import { print } from './print.mjs';
 /** @import { Page } from 'playwright' */
@@ -31,23 +31,9 @@ const report = (what, count, total) => {
 	if (count) different++;
 };
 
-/** @returns {Example[]} */
-function examples() {
-	const early = /** @type {Map<string, Example>} */ (new Map()),
-		late = /** @type {Map<string, Example>} */ (new Map());
-	/** @param {RoomName} room @param {Played<AnyKind>[]} moves */
-	const add = (room, moves) => {
-		for (const { before, move, result } of moves) {
-			const kind = `${room} ${'ending' in result ? result.ending : result.event} ${move.use} ${move.on}`,
-				example = { room, now: before, item: move.use, spot: move.on };
-			if (early.has(kind)) late.set(kind, example);
-			else early.set(kind, example);
-		}
-	};
-	add('cell', everyMove(games.cell, layouts.cell[0]));
-	add('clot', everyMove(games.clot, layouts.clot[0]));
-	return [...early.values(), ...late.values()];
-}
+/** @param {RoomName} room @param {Played<AnyKind>[]} moves @returns {Example[]} */
+const examples = (room, moves) =>
+	moves.map(({ before, move }) => ({ room, now: before, item: move.use, spot: move.on }));
 /** @param {Page} page @param {Example[]} moves @returns {Promise<Things[][]>} */
 async function watch(page, moves) {
 	const films = await page.evaluate(async (moves) => {
@@ -95,16 +81,14 @@ async function photos(page, poses, side) {
 	const shots = [];
 	for (const [i, pose] of poses.entries()) {
 		await page.evaluate(async ({ room, now }) => {
-			const { rest } = await import('/test/page/picture.js'),
+			const { draw, rest } = await import('/test/page/picture.js'),
 				{ game } = window,
 				begin = /** @type {Begin} */ (game.begin);
 			begin(room, now);
 			game.stage.time = 0;
 			await run(9, 50);
 			await rest(game.stage);
-			game.stage.drawing = true;
-			await still();
-			game.stage.drawing = false;
+			await draw(game.stage);
 		}, pose);
 		const png = await page.screenshot();
 		writeFileSync(join(out, `${i + 1}-${pose.room}-${side}.png`), png);
@@ -154,7 +138,10 @@ try {
 	const before = await Promise.all([open({ root: old }), open({ root: old })]),
 		after = await Promise.all([open(), open()]);
 	try {
-		const all = examples(),
+		const all = [
+				...examples('cell', earlyAndLateMoves(games.cell, layouts.cell[0])),
+				...examples('clot', earlyAndLateMoves(games.clot, layouts.clot[0])),
+			],
 			halves = [all.filter((_, i) => i % 2 === 0), all.filter((_, i) => i % 2)],
 			moves = halves.flat();
 		const [was, is] = (

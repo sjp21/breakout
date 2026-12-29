@@ -217,11 +217,12 @@ export class Door {
 	/** @param {number} seconds @param {number} time */
 	frame(seconds, time) {
 		const swell = breath(time);
+		const sag = this.#sag.x * -0.12;
 		if (!this.#free) {
-			this.object.position.copy(REST).add(vec(0, this.#sag.x * -0.12, this.#push.x + swell * 0.012));
+			this.object.position.copy(REST).add(vec(0, sag, this.#push.x + swell * 0.012));
 			this.object.scale.setScalar(1 + swell * 0.004);
 		}
-		const door = { push: this.#push.x, sag: this.#sag.x * -0.12, torn: this.#torn };
+		const door = { push: this.#push.x, sag, torn: this.#torn };
 		for (const root of Object.values(this.roots)) root.frame(seconds, door, this.#set.flame.burning);
 	}
 }

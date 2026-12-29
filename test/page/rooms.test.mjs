@@ -1,25 +1,13 @@
 // Checks that the room on screen always shows the situation in the rules, for every kind of move.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import { everyMove, games, layouts } from '../play.mjs';
+import { earlyAndLateMoves, games, layouts } from '../play.mjs';
 import { open } from './page.mjs';
-/** @import { Playable } from '../../js/solver.js' */
-/** @import { AnyKind } from '../play.mjs' */
 
-// One early and one late example of each result, item and spot.
-/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
-function examples(game, start) {
-	const first = new Map(),
-		last = new Map();
-	for (const { before, move, result } of everyMove(game, start)) {
-		const kind = `${'ending' in result ? result.ending : result.event}, ${move.use} on ${move.on}`,
-			example = { kind, before, move };
-		if (!first.has(kind)) first.set(kind, example);
-		last.set(kind, example);
-	}
-	return [...first.values(), ...last.values()];
-}
-const cases = { cell: examples(games.cell, layouts.cell[0]), clot: examples(games.clot, layouts.clot[0]) };
+const cases = {
+	cell: earlyAndLateMoves(games.cell, layouts.cell[0]),
+	clot: earlyAndLateMoves(games.clot, layouts.clot[0]),
+};
 
 // What the player can't see until they try something, and what the tray shows instead of the room.
 const UNSEEN = ['holding', 'jobs', 'water', 'lump', 'clay', 'moss'];
@@ -54,6 +42,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 							kind,
 							before,
 							move: { use, on },
+							result,
 						} of cases) {
 							/** @param {string} why @param {Parameters<typeof describe>[0]} things */
 							const fail = (why, things) => wrong.push(`${kind}: ${why}: ${describe(things).slice(0, 4).join('; ')}`);
@@ -63,9 +52,9 @@ describe('the room shows the situation', { concurrency: true }, () => {
 							seen.set(looks(before), start);
 							await finish();
 							await move;
-							if (game.isOver || !game.now) continue;
+							if ('ending' in result) continue;
 							await settle();
-							const after = structuredClone(game.now),
+							const after = result.now,
 								played = await picture(stage),
 								changed = differences(start, played);
 							if (

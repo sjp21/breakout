@@ -15,6 +15,9 @@ function article(className, title, ...content) {
 	return element;
 }
 
+/** @param {string} spent */
+const usedUp = (spent) => `Used up: ${spent}`;
+
 export class Computer {
 	/** @type {Tab} */
 	#tab = 'files';
@@ -40,7 +43,7 @@ export class Computer {
 		$('tried').textContent = tried;
 		$('effect').textContent = effect;
 		$('spent').hidden = !spent;
-		$('spent').textContent = spent ? `Used up: ${spent}` : '';
+		$('spent').textContent = spent ? usedUp(spent) : '';
 	}
 
 	/** @param {Known} known */
@@ -101,7 +104,7 @@ function log({ log }) {
 	if (!log.length) return [el('p', 'mut', 'Everything you try will be listed here.')];
 	return log
 		.map(({ tried, effect, spent }) => {
-			const lost = spent ? [el('p', 'lost', `Used up: ${spent}`)] : [];
+			const lost = spent ? [el('p', 'lost', usedUp(spent))] : [];
 			return article('try', tried, el('p', '', effect), ...lost);
 		})
 		.reverse();

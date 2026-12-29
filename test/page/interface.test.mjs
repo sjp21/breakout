@@ -55,10 +55,9 @@ function told(now, move) {
 // How light the picture is on average, from 0 to 255, without the buttons on top of it.
 async function brightness() {
 	await page.evaluate(async () => {
+		const { draw } = await import('/test/page/picture.js');
 		await run(1);
-		window.game.stage.drawing = true;
-		await still();
-		window.game.stage.drawing = false;
+		await draw(window.game.stage);
 	});
 	const png = (await page.screenshot({ clip: { x: 200, y: 120, width: 500, height: 300 } })).toString('base64');
 	return page.evaluate(async (png) => {

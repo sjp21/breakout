@@ -10,6 +10,7 @@ import { heated, soaked, strained, tied } from './rules.js';
 
 export const HOOK = vec(2.95, 1.75, 1.5);
 export const CLEAT = vec(3.0, -2.2, 1.9);
+const KNOT_ON_CLEAT = CLEAT.clone().add(vec(0, 0.24, 0.06));
 const SACK_LIES = FLOOR_Y + 0.97;
 const THREAD_LIES = FLOOR_Y + 0.02;
 const DRY = new THREE.Color(PEBBLE);
@@ -190,7 +191,7 @@ export class Rig {
 		for (const part of [...this.#thread.children]) discardButMaterials(part);
 		if (this.#gone) return;
 		if (ring) this.#thread.add(knot(knotAt), ...this.#fromDoor(knotAt, tremble));
-		if (cleat) this.#thread.add(knot(CLEAT.clone().add(vec(0, 0.24, 0.06))));
+		if (cleat) this.#thread.add(knot(KNOT_ON_CLEAT));
 		if (hook) this.#thread.add(...this.#fromHook(tremble));
 		if (cleat && !ring && !hook) this.#thread.add(...pile(CLEAT.clone().add(vec(-0.6, -0.08, 0.3))));
 	}
@@ -199,7 +200,7 @@ export class Rig {
 	#fromDoor(knotAt, tremble) {
 		const { hook, cleat } = tied(this.#now);
 		if (hook) return [line(knotAt, HOOK, this.#slack.x, tremble)];
-		if (cleat) return [line(knotAt, CLEAT.clone().add(vec(0, 0.24, 0.06)), this.#slack.x, tremble)];
+		if (cleat) return [line(knotAt, KNOT_ON_CLEAT, this.#slack.x, tremble)];
 		const floor = vec(knotAt.x + 0.15, THREAD_LIES, knotAt.z + 0.5);
 		return [line(knotAt, floor, 0, tremble), ...pile(floor)];
 	}
@@ -209,7 +210,7 @@ export class Rig {
 		const { ring, cleat } = tied(this.#now);
 		const parts = [];
 		if (this.#now.rig.sack.startsWith('hanging')) parts.push(line(HOOK, this.sackAt, 0, tremble));
-		else if (cleat) parts.push(line(HOOK, CLEAT.clone().add(vec(0, 0.24, 0.06)), this.#slack.x * 0.4, tremble));
+		else if (cleat) parts.push(line(HOOK, KNOT_ON_CLEAT, this.#slack.x * 0.4, tremble));
 		else {
 			const end = vec(HOOK.x + this.#swing.x * 0.5, 0.15 + (this.#whipped ? 1.4 : 0), HOOK.z);
 			parts.push(line(HOOK, end, 0, tremble), knot(end));

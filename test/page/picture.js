@@ -133,6 +133,13 @@ const kinds = (things) =>
 /** @param {Thing[]} a @param {Thing[]} b */
 export const same = (a, b) => kinds(a) === kinds(b) && !differences(a, b).length;
 
+/** @param {Stage} stage */
+export async function draw(stage) {
+	stage.drawing = true;
+	await still();
+	stage.drawing = false;
+}
+
 // Lets everything that is still moving come to rest.
 export const settle = async () => {
 	await run(3, 50);

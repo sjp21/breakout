@@ -151,4 +151,16 @@ export function everyMove(game, start) {
 }
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
+export function earlyAndLateMoves(game, start) {
+	const early = /** @type {Map<string, Played<K> & { kind: string }>} */ (new Map());
+	const late = /** @type {typeof early} */ (new Map());
+	for (const played of everyMove(game, start)) {
+		const { move, result } = played;
+		const kind = `${'ending' in result ? result.ending : result.event}, ${move.use} on ${move.on}`;
+		(early.has(kind) ? late : early).set(kind, { ...played, kind });
+	}
+	return [...early.values(), ...late.values()];
+}
+
+/** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start */
 export const everySituation = (game, start) => [...new Set(everyMove(game, start).map((m) => m.before))];

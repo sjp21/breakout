@@ -54,9 +54,12 @@ const noAny = {
 	create: ({ sourceCode, filename, report }) => ({
 		Program(node) {
 			const message = 'Say what it is instead of any.';
-			if (filename.endsWith('.ts') && /\bany\b/.test(sourceCode.text.replace(/\/\*[^]*?\*\/|\/\/.*/g, '')))
-				report({ node, message });
-			for (const c of sourceCode.getAllComments())
+			const comments = sourceCode.getAllComments();
+			const code = [...comments]
+				.reverse()
+				.reduce((text, { range: [from, to] = [0, 0] }) => text.slice(0, from) + text.slice(to), sourceCode.text);
+			if (filename.endsWith('.ts') && /\bany\b/.test(code)) report({ node, message });
+			for (const c of comments)
 				if (c.loc && /@\w/.test(c.value) && /[{<(|&:,=]\s*any\b|\{\s*[*?]\s*\}/.test(c.value))
 					report({ loc: c.loc, message });
 		},
@@ -198,14 +201,17 @@ const RULES = [
 	...ROOM_RULES.map((name) => `js/rooms.SPOILERS/*/${name}`),
 ];
 
+/** @param {string} file */
+const withoutPart = (file) =>
+	`${file} is in no part of the game. Add it to MODULES_FROM_THE_BOTTOM_UP in eslint.config.mjs.`;
+
 /** @param {string} from @param {string} path */
 const target = (from, path) => (path.startsWith('.') ? posix.join(posix.dirname(from), path) : path.replace(/^\//, ''));
 
 /** @param {string} from @param {string} to @param {boolean} asType */
 function crossing(from, to, asType) {
 	const [here, there] = [partOf(from), partOf(to)];
-	if (!here.part || !there.part)
-		return `${here.part ? to : from} is in no part of the game. Add it to MODULES_FROM_THE_BOTTOM_UP in eslint.config.mjs.`;
+	if (!here.part || !there.part) return withoutPart(here.part ? to : from);
 	const { uses, names = [], ownRoom = [], instead } = BORDERS[here.part];
 	const allowed = here.room && here.room === there.room ? ownRoom : asType ? [...uses, ...names] : uses;
 	const typesOnly = !asType && to.endsWith('.ts');
@@ -273,7 +279,7 @@ const borders = {
 				if (!partOf(file).part)
 					report({
 						loc: { line: 1, column: 0 },
-						message: `${file} is in no part of the game. Add it to MODULES_FROM_THE_BOTTOM_UP in eslint.config.mjs.`,
+						message: withoutPart(file),
 					});
 				if (file.endsWith('.ts')) {
 					if (node.loc) inTypes(node.loc, sourceCode.text);

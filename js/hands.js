@@ -196,8 +196,7 @@ export class Hands {
 			this.object.rotation.z = turn + (back ? t * 1.6 : (1 - t) * 1.9 - 0.4);
 			this.object.position.z = this.#goal.z + (back ? t * 0.7 : (1 - t) * 0.8 - 0.16);
 		});
-		sound('thud');
-		this.#set.view.shake(0.06);
+		this.bang(0.06);
 	}
 
 	/** @param {() => void} land */

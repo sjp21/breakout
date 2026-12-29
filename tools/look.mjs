@@ -23,12 +23,11 @@ const { page, errors, close } = await open({ viewport: { width, height }, scale:
 try {
 	await page.evaluate(
 		async ({ pose, last, seconds }) => {
-			const { show } = await import('/test/page/picture.js');
+			const { draw, show } = await import('/test/page/picture.js');
 			await show(pose.room, pose.now);
 			if (last) void game.use(last[0], last[1]);
 			if (last) await run(seconds);
-			game.stage.drawing = true;
-			await still();
+			await draw(game.stage);
 		},
 		{ pose, last: last?.split('>'), seconds: Number(seconds) },
 	);
