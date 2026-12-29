@@ -1,4 +1,4 @@
-/** @import { Kind, Result, Rules, Stock, Take, Use } from './room.ts' */
+/** @import { Kind, Left, Result, Rules, Stock, Take, Use } from './room.ts' */
 
 /**
  * @template {Kind} K
@@ -52,8 +52,9 @@ export const covered = (thing, place) => (thing ? `${thing}, on ${place}` : plac
 /** @param {string} thing */
 export const cleared = (thing) => `You clear ${thing} off first. `;
 
-/** @param {0 | 1 | 2} supply @returns {0 | 1} */
-export const oneLess = (supply) => (supply === 2 ? 1 : 0);
+const ONE_LESS = /** @type {const} */ ({ 0: 0, 1: 0, 2: 1 });
+/** @template {Left} N @param {N} supply @returns {(typeof ONE_LESS)[N]} */
+export const oneLess = (supply) => ONE_LESS[supply];
 
 /** @param {string} text */
 export const capitalized = (text) => text[0].toUpperCase() + text.slice(1);

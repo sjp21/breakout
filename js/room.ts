@@ -16,7 +16,8 @@ export type Frozen<T> = T extends object ? { readonly [K in keyof T]: Frozen<T[K
 
 export type Said = { readonly tried: string; readonly effect: string; readonly spent: string | null };
 
-export type Stock = 'ready' | 'in use' | number;
+export type Left = 0 | 1 | 2;
+export type Stock = 'ready' | 'in use' | Left;
 
 export type Use<K extends Kind> = { readonly use: K['item']; readonly on: K['spot'] };
 export type Take<K extends Kind> = { readonly take: K['item']; readonly from: K['spot'] };

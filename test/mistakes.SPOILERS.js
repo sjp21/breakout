@@ -2,7 +2,7 @@ import { Game } from '../js/game.js';
 import { rules as cellRules, taut } from '../js/rooms.SPOILERS/cell/rules.js';
 import { words as cellWords } from '../js/rooms.SPOILERS/cell/words.js';
 import { rules as clotRules } from '../js/rooms.SPOILERS/clot/rules.js';
-/** @import { Result, Said, Scene, StageSet } from '../js/room.ts' */
+/** @import { Result, Said, Scene, StageSet, Stock } from '../js/room.ts' */
 /** @import { Cell, CellKind, Rig, RootCondition } from '../js/rooms.SPOILERS/cell/cell.ts' */
 /** @import { Clot, ClotKind, Jobs } from '../js/rooms.SPOILERS/clot/clot.ts' */
 /** @import { Hands } from '../js/hands.js' */
@@ -24,6 +24,8 @@ const jobs = (jobs) => jobs;
 const inClot = (now) => now;
 /** @param {Said} said */
 const say = (said) => said;
+/** @param {Stock} stock */
+const stock = (stock) => stock;
 /** @param {Result<CellKind>} result */
 const result = (result) => result;
 
@@ -56,6 +58,10 @@ export const mistakes = () => ({
 	'a soft clot that is cracked': inClot({ ...clot, supply: open, clot: { is: 'soft', cracked: true, on: 'nothing' } }),
 	// @ts-expect-error
 	'fewer than no lumps': inClot({ ...clot, lump: -1 }),
+	// @ts-expect-error
+	'fewer than none left': stock(-1),
+	// @ts-expect-error
+	'what is left worked out by a sum that can go wrong': stock(clot.lump - 1),
 	// @ts-expect-error
 	'a situation changed in place': (clot.lump = 0),
 	// @ts-expect-error
