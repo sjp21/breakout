@@ -1,4 +1,3 @@
-// A throwaway copy of the game to sketch in. Its first commit marks it, and GitHub never lets that commit into the game.
 // Run: npm run scrap -- <name>
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';

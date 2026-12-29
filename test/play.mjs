@@ -1,4 +1,3 @@
-// Helpers for playing the rules without a page. Situations are written the way a player would describe them.
 import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 import { namesIn } from '../js/lists.js';
@@ -42,7 +41,6 @@ function deepFreeze(value) {
 	return Object.freeze(value);
 }
 
-// Every layout the shuffle can deal: five in the cell, six in the clot.
 /** @type {{ readonly [N in RoomName]: readonly Kinds[N]['now'][] }} */
 export const layouts = deepFreeze({
 	cell: ROOTS.map((holding) => ({ ...cellRules.start(seeded(1)), holding })),
@@ -114,9 +112,8 @@ export function after(game, start, moves) {
 	return last.now;
 }
 
-// The four roots that hold nothing behave alike, so mutation testing (QUICK) explores only one of them.
 /** @param {Cell | Clot} now @returns {string[]} */
-const idle = (now) =>
+const likeAnotherRoot = (now) =>
 	process.env.QUICK && 'holding' in now ? ROOTS.filter((root) => root !== now.holding).slice(1) : [];
 
 /** @template {AnyKind} K @param {Playable<K>} game @param {K['now']} start @returns {Generator<Played<K>, void>} */
@@ -125,7 +122,7 @@ export function* playEveryMove(game, start) {
 	const seen = new Set([JSON.stringify(start)]);
 	const queue = [deepFreeze(start)];
 	const atStart = rules.gist(start);
-	const skipped = idle(start);
+	const skipped = likeAnotherRoot(start);
 	for (const before of queue) {
 		const testing = isDeepStrictEqual(rules.gist(before), atStart);
 		for (const move of uses(game, before)) {

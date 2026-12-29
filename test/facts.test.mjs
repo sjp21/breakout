@@ -126,7 +126,6 @@ test('the shuffle deals every layout, and always the same supplies', () => {
 	assert.equal(dealt.clot.size, 6);
 });
 
-// Every word the player can read, written out for review. After changing words on purpose: npm run words
 /** @template {AnyKind} K @param {string} room @param {Playable<K>} game @param {K['now']} start @param {readonly Row[]} rows */
 function transcript(room, game, start, rows) {
 	const { rules } = game;
@@ -158,5 +157,9 @@ test('captions, looks and hints read as reviewed', () => {
 	];
 	const now = lines.join('\n') + '\n';
 	if (process.env.UPDATE_WORDS) writeFileSync(file, now);
-	assert.equal(now, readFileSync(file, 'utf8'), 'the words changed');
+	assert.equal(
+		now,
+		readFileSync(file, 'utf8'),
+		'the words changed: if that was on purpose, run npm run words and review the diff',
+	);
 });

@@ -3,10 +3,10 @@ import { defineConfig, globalIgnores } from 'eslint/config';
 import globals from 'globals';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, posix, relative, sep } from 'node:path';
+import { prose } from './tools/prose.mjs';
 
-// Comments nobody should need: unfinished work, and anything that silences a check.
 /** @param {string[]} more */
-const noComments = (...more) =>
+const noExcuses = (...more) =>
 	/** @type {['error', object]} */ ([
 		'error',
 		{
@@ -29,8 +29,7 @@ const noComments = (...more) =>
 		},
 	]);
 
-// What test/page/page.mjs and the game put into the page.
-const PAGE = /** @type {const} */ ({
+const GLOBALS_OF_THE_PAGE = /** @type {const} */ ({
 	...globals.browser,
 	game: 'readonly',
 	run: 'readonly',
@@ -48,7 +47,6 @@ const SKIPPING = [
 	`ImportSpecifier[imported.name=${SKIPS}]`,
 ].map((selector) => ({ selector, message: 'Every test runs, every time.' }));
 
-// `any` switches the type check off for whatever it touches. In JavaScript it can only hide in a type comment.
 /** @type {import('eslint').Rule.RuleModule} */
 const noAny = {
 	create: ({ sourceCode, filename, report }) => ({
@@ -62,6 +60,38 @@ const noAny = {
 			for (const c of comments)
 				if (c.loc && /@\w/.test(c.value) && /[{<(|&:,=]\s*any\b|\{\s*[*?]\s*\}/.test(c.value))
 					report({ loc: c.loc, message });
+		},
+	}),
+};
+
+const OTHERS =
+	/\b(browsers?|canvas|WebGL|three\.js|GitHub|git|Node|TypeScript|ESLint|Playwright|Claude Code|terminals?)\b/i;
+const MAY_SAY = [/^Run: /, /\bhttps:\/\//, OTHERS];
+
+/** @type {import('eslint').Rule.RuleModule} */
+const noProse = {
+	create: ({ sourceCode, filename, report }) => ({
+		Program() {
+			/** @type {{ loc: import('eslint').AST.SourceLocation, text: string, isDoc: boolean, end: number }[]} */
+			const comments = [];
+			for (const { loc, range, type, value } of sourceCode.getAllComments()) {
+				if (!loc || !range) continue;
+				const last = comments.at(-1);
+				if (type === 'Line' && last && !last.isDoc && !sourceCode.text.slice(last.end, range[0]).trim()) {
+					last.text += ` ${value}`;
+					last.end = range[1];
+				} else comments.push({ loc, text: value, isDoc: type === 'Block' && value.startsWith('*'), end: range[1] });
+			}
+			for (const { loc, text, isDoc, end } of comments) {
+				const said = prose(text),
+					isContract = isDoc && (filename.endsWith('.ts') || /^\s*export\b/.test(sourceCode.text.slice(end)));
+				if (said && !isContract && !MAY_SAY.some((form) => form.test(said)))
+					report({
+						loc,
+						message:
+							"Say it with a name, a type or a check instead of a comment. What may stay: what an export promises (/** */ right before it), how to run a script (Run: …), a link, or what someone else's software forces on us (name it, see OTHERS in eslint.config.mjs).",
+					});
+			}
 		},
 	}),
 };
@@ -297,12 +327,13 @@ export default defineConfig(
 	js.configs.recommended,
 	{
 		linterOptions: { noInlineConfig: true },
-		plugins: { here: { rules: { 'no-any': noAny, borders } } },
+		plugins: { here: { rules: { 'no-any': noAny, 'no-prose': noProse, borders } } },
 		rules: {
-			'no-warning-comments': noComments('@ts-expect-error'),
+			'no-warning-comments': noExcuses('@ts-expect-error'),
 			'no-unused-vars': ['error', { ignoreRestSiblings: true }],
 			'no-empty': ['error', { allowEmptyCatch: true }],
 			'here/no-any': 'error',
+			'here/no-prose': 'error',
 			'here/borders': 'error',
 		},
 	},
@@ -320,9 +351,14 @@ export default defineConfig(
 	},
 	{
 		files: ['test/page/*.js'],
-		languageOptions: { globals: { ...Object.fromEntries(Object.keys(globals.node).map((k) => [k, 'off'])), ...PAGE } },
+		languageOptions: {
+			globals: { ...Object.fromEntries(Object.keys(globals.node).map((k) => [k, 'off'])), ...GLOBALS_OF_THE_PAGE },
+		},
 	},
-	{ files: ['test/page/*.mjs', 'tools/compare.mjs', 'tools/look.mjs'], languageOptions: { globals: PAGE } },
+	{
+		files: ['test/page/*.mjs', 'tools/compare.mjs', 'tools/look.mjs'],
+		languageOptions: { globals: GLOBALS_OF_THE_PAGE },
+	},
 	{ files: ['test/**'], rules: { 'no-restricted-syntax': ['error', ...SKIPPING] } },
-	{ files: ['test/mistakes.SPOILERS.js'], rules: { 'no-warning-comments': noComments() } },
+	{ files: ['test/mistakes.SPOILERS.js'], rules: { 'no-warning-comments': noExcuses() } },
 );

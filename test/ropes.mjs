@@ -1,4 +1,3 @@
-// A small game, and a room called ropes that comes to it.
 import { judge } from '../tools/designs/judge.mjs';
 import { withChange } from './repository.mjs';
 /** @import { Files } from './repository.mjs' */

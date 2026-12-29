@@ -4,7 +4,6 @@ import { readPage } from './page.mjs';
 
 /** @import { Enforced } from './page.mjs' */
 
-// `pending` waits for the owner. `failure` is for what the owner shouldn't have to look at yet.
 /** @typedef {{ state: 'success' | 'pending' | 'failure' | 'error', summary: string, reasons: string[], pages: string[] }} Verdict */
 
 export const SCRAP = 'SCRAP.md';

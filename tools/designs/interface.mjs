@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 
 const ours = (/** @type {string} */ path) => fileURLToPath(new URL(path, import.meta.url));
 
-/** What a declaration file tells others, whatever its order and the value of its constants. @param {string} declarations */
+/** @param {string} declarations */
 const outsideOf = (declarations) =>
 	declarations
 		.replaceAll(/^\s*#private;\n/gm, '')

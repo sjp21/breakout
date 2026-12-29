@@ -1,4 +1,3 @@
-// Asks the reviewer about every sample once, and says what it caught, missed and wrongly flagged.
 // Run: node tools/duplicates/measure.mjs
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
@@ -12,8 +11,7 @@ import { findDuplicates } from './verdict.mjs';
 /** @import { Change } from './change.mjs' */
 /** @import { Place } from './claude.mjs' */
 
-// The samples are changes to this commit, so they still fit after the game has moved on.
-const SAMPLED = '59b4e6398fae87fc2ac08368d6946988b458e0c0';
+const COMMIT_THE_SAMPLES_CHANGE = '59b4e6398fae87fc2ac08368d6946988b458e0c0';
 /** @typedef {{ duplicate: { file: string, text: string }[] | null, difficulty?: string }} Sample */
 
 const repo = fileURLToPath(new URL('../..', import.meta.url)),
@@ -28,9 +26,9 @@ export function sampleChange(name) {
 	const git = (/** @type {string[]} */ ...args) =>
 		execFileSync('git', ['-C', repo, ...args], { env, encoding: 'utf8' }).trim();
 	try {
-		git('read-tree', SAMPLED);
+		git('read-tree', COMMIT_THE_SAMPLES_CHANGE);
 		git('apply', '--cached', join(folder, `${name}.patch`));
-		return readChange(repo, SAMPLED, git('write-tree'));
+		return readChange(repo, COMMIT_THE_SAMPLES_CHANGE, git('write-tree'));
 	} finally {
 		rmSync(scratch, { recursive: true, force: true });
 	}
@@ -53,7 +51,7 @@ export function judge({ duplicate }, { files }, found) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-	gitIn(repo)('cat-file', '-e', SAMPLED);
+	gitIn(repo)('cat-file', '-e', COMMIT_THE_SAMPLES_CHANGE);
 	const results = await Promise.all(
 		Object.entries(SAMPLES).map(async ([name, sample]) => {
 			const change = sampleChange(name),

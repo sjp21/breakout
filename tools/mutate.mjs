@@ -1,4 +1,3 @@
-// Breaks the rules on purpose, one small change at a time, and fails if the tests miss too many of the breaks.
 // Run: node tools/mutate.mjs [--every N] [--show]     --show prints the missed code, which contains spoilers
 import { execFile } from 'node:child_process';
 import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

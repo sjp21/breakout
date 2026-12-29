@@ -1,4 +1,3 @@
-// Checks that the room on screen always shows the situation in the rules, for every kind of move.
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { earlyAndLateMoves, games, layouts } from '../play.mjs';
@@ -9,8 +8,7 @@ const cases = {
 	clot: earlyAndLateMoves(games.clot, layouts.clot[0]),
 };
 
-// What the player can't see until they try something, and what the tray shows instead of the room.
-const UNSEEN = ['holding', 'jobs', 'water', 'lump', 'clay', 'moss'];
+const NOT_ON_SCREEN = ['holding', 'jobs', 'water', 'lump', 'clay', 'moss'];
 
 describe('the room shows the situation', { concurrency: true }, () => {
 	for (const room of /** @type {const} */ (['cell', 'clot']))
@@ -18,7 +16,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 			const { page, errors, close } = await open();
 			try {
 				const wrong = await page.evaluate(
-					async ({ room, cases, UNSEEN }) => {
+					async ({ room, cases, NOT_ON_SCREEN }) => {
 						const { picture, differences, same, describe, settle, show: visit } = await import('/test/page/picture.js'),
 							{ stage } = game,
 							/** @type {string[]} */ wrong = [],
@@ -33,7 +31,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 						const looks = (now, apartFrom = []) =>
 							JSON.stringify(
 								Object.entries(now)
-									.filter(([k]) => !UNSEEN.includes(k))
+									.filter(([k]) => !NOT_ON_SCREEN.includes(k))
 									.sort(),
 								(key, value) => (apartFrom.includes(key) ? undefined : value),
 							);
@@ -79,7 +77,7 @@ describe('the room shows the situation', { concurrency: true }, () => {
 								if (same(all[i][1], all[j][1])) wrong.push(`these look the same: ${all[i][0]} and ${all[j][0]}`);
 						return wrong;
 					},
-					{ room, cases: cases[room], UNSEEN },
+					{ room, cases: cases[room], NOT_ON_SCREEN },
 				);
 				assert(cases[room].length > 100, `only ${cases[room].length} kinds of move`);
 				assert.deepEqual(wrong, []);

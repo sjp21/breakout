@@ -38,9 +38,9 @@ const ANSWER = {
 	},
 };
 
-/** @param {string} text one JSON object per line */
-const parsed = (text) =>
-	text.split('\n').flatMap((line) => {
+/** @param {string} lines */
+const parsed = (lines) =>
+	lines.split('\n').flatMap((line) => {
 		try {
 			return [JSON.parse(line)];
 		} catch {

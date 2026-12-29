@@ -1,4 +1,3 @@
-// Plays the real page the way a player does, through its buttons, and checks what the player sees.
 import assert from 'node:assert/strict';
 import { after, before, beforeEach, describe, test } from 'node:test';
 import { ROOTS } from '../../js/rooms.SPOILERS/cell/rules.js';
@@ -52,7 +51,6 @@ function told(now, move) {
 	assert('now' in result, 'the move ends the room');
 	return result;
 }
-// How light the picture is on average, from 0 to 255, without the buttons on top of it.
 async function brightness() {
 	await page.evaluate(async () => {
 		const { draw } = await import('/test/page/picture.js');

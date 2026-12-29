@@ -16,7 +16,7 @@ import { withChange } from './repository.mjs';
 const START = { 'js/a.js': 'one\ntwo\nthree\n', 'js/b.js': 'four\nfive\n', 'notes.md': 'hello\n' };
 const NEVER = () => assert.fail('asked Claude for nothing');
 
-/** Makes a small repository with a main branch and a change, and reviews the change. @param {Files} change @param {(code: string) => Duplicate[]} answer @param {Files} [meanwhile] what main gets while the change is open */
+/** @param {Files} change @param {(code: string) => Duplicate[]} answer @param {Files} [meanwhile] */
 const reviewed = (change, answer, meanwhile) =>
 	withChange({ start: START, change: [change], meanwhile }, (repo) =>
 		review(repo, 'main', 'change', async (code) => answer(code)),
@@ -94,8 +94,8 @@ test('added code can’t hide from the review', async () => {
 	assert.equal((await reviewed({ 'js/a"b.js': 'x\n' }, NEVER)).state, 'error');
 });
 
-/** Runs a pretend Claude that does this. @param {string} script */
-async function runPretend(script) {
+/** @param {string} script */
+async function askPretendClaude(script) {
 	const folder = mkdtempSync(join(tmpdir(), 'pretend-')),
 		program = join(folder, 'claude');
 	writeFileSync(program, `#!/bin/sh\ncat > /dev/null\n${script}\n`, { mode: 0o755 });
@@ -105,8 +105,8 @@ async function runPretend(script) {
 		rmSync(folder, { recursive: true, force: true });
 	}
 }
-/** Runs a pretend Claude that says this. @param {string} said @param {number} [exit] */
-const askPretend = (said, exit = 0) => runPretend(`cat <<'END'\n${said}\nEND\nexit ${exit}`);
+/** @param {string} said @param {number} [exit] */
+const askClaudeThatSays = (said, exit = 0) => askPretendClaude(`cat <<'END'\n${said}\nEND\nexit ${exit}`);
 
 const answer = { type: 'result', subtype: 'success', is_error: false, structured_output: { duplicates: [] } };
 
@@ -115,7 +115,7 @@ test('only a complete answer from Claude counts, and its words never get out', a
 		`${JSON.stringify({ type: 'assistant', message: { model } })}\n${JSON.stringify(answer)}`;
 	const failed = (/** @type {string} */ error, /** @type {number | null} */ status, result = 'secret') =>
 		`${JSON.stringify({ type: 'assistant', error, message: { model: '<synthetic>' } })}\n${JSON.stringify({ type: 'result', subtype: 'success', is_error: true, api_error_status: status, result })}`;
-	assert.deepEqual(await askPretend(by('claude-opus-5-6')), []);
+	assert.deepEqual(await askClaudeThatSays(by('claude-opus-5-6')), []);
 	/** @type {[string, number, RegExp][]} */ const failures = [
 		[by('claude-haiku-5-5'), 0, /another model/],
 		[JSON.stringify(answer), 1, /no answer/],
@@ -129,7 +129,7 @@ test('only a complete answer from Claude counts, and its words never get out', a
 	];
 	for (const [said, exit, expected] of failures)
 		await assert.rejects(
-			askPretend(said, exit),
+			askClaudeThatSays(said, exit),
 			(error) => error instanceof NotReviewed && expected.test(error.message) && !error.message.includes('secret'),
 			said,
 		);
@@ -144,22 +144,22 @@ test('a change to the reviewer itself needs the owner', async () => {
 /** @typedef {import('../tools/duplicates/report.mjs').Where} Where */
 const LATEST = 'abcdef0123456789';
 
-/** Does something to a pretend GitHub and returns what it holds afterwards. @param {(github: GitHub, where: Where) => Promise<void>} act @param {number} [chatter] how many comments people wrote before @param {object[]} [approvals] of the run */
-async function afterwards(act, chatter = 0, approvals = undefined) {
+/** @param {(github: GitHub, where: Where) => Promise<void>} act @param {number} [commentsOfOthers] @param {object[]} [approvals] */
+async function statusesAndCommentsAfter(act, commentsOfOthers = 0, approvals = undefined) {
 	const mine = { id: 1, user: { login: 'github-actions[bot]' }, body: `${MARK} old` },
 		theirs = { id: 2, user: { login: 'someone' }, body: `${MARK} quoted` },
-		others = Array.from({ length: chatter }, (_, i) => ({ ...theirs, id: 100 + i }));
+		others = Array.from({ length: commentsOfOthers }, (_, i) => ({ ...theirs, id: 100 + i }));
 	const { github, statuses, comments } = pretendGitHub({
 		latest: LATEST,
 		comments: [...others, mine, theirs],
 		approvals,
 	});
 	await act(github, { pull: 7, page: 'https://x/r', ...RUN });
-	return { statuses, comments: comments.map((c) => c.body).slice(chatter) };
+	return { statuses, comments: comments.map((c) => c.body).slice(commentsOfOthers) };
 }
-/** @param {(Verdict & { head: string }) | null} verdict @param {string} [head] @param {number} [chatter] */
-const reported = (verdict, head, chatter) =>
-	afterwards((github, where) => report(github, where, verdict, head), chatter);
+/** @param {(Verdict & { head: string }) | null} verdict @param {string} [head] @param {number} [commentsOfOthers] */
+const reported = (verdict, head, commentsOfOthers) =>
+	statusesAndCommentsAfter((github, where) => report(github, where, verdict, head), commentsOfOthers);
 
 test('the status lands on the commit that was read, and one comment says where to look', async () => {
 	const { statuses, comments } = await reported(
@@ -188,18 +188,19 @@ test('a pass clears the old comment, and a review that broke off blocks', async 
 
 test('the owner accepts the latest commit, and nothing pushed after it', async () => {
 	assert.equal(
-		(await afterwards((github, where) => accept(github, where, LATEST.slice(0, 10)))).statuses[LATEST].state,
+		(await statusesAndCommentsAfter((github, where) => accept(github, where, LATEST.slice(0, 10)))).statuses[LATEST]
+			.state,
 		'success',
 	);
 	for (const commit of ['0123456789', 'abc', ''])
-		await afterwards(async (github, where) => {
+		await statusesAndCommentsAfter(async (github, where) => {
 			await assert.rejects(accept(github, where, commit));
 		}).then(({ statuses }) => assert.deepEqual(statuses, {}));
 });
 
 test('nothing is accepted unless the owner approved this very run', async () => {
 	for (const approvals of NOT_APPROVED) {
-		const { statuses } = await afterwards(
+		const { statuses } = await statusesAndCommentsAfter(
 			(github, where) => assert.rejects(accept(github, where, LATEST), /did not approve/),
 			0,
 			approvals,
@@ -212,7 +213,7 @@ test('a token pasted with the line break of a terminal still works', async () =>
 	process.env.CLAUDE_CODE_OAUTH_TOKEN = 'first\nsecond\n';
 	const script = `[ "$CLAUDE_CODE_OAUTH_TOKEN" = firstsecond ] && echo '${JSON.stringify(answer)}'`;
 	try {
-		assert.deepEqual(await runPretend(script), []);
+		assert.deepEqual(await askPretendClaude(script), []);
 	} finally {
 		delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
 	}

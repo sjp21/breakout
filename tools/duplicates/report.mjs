@@ -1,4 +1,3 @@
-// Puts the verdict on the pull request: a status that a merge needs, and a comment when there is something to fix.
 import { requireOwner, setStatus } from '../github.mjs';
 /** @import { GitHub } from '../github.mjs' */
 /** @import { Verdict } from './verdict.mjs' */

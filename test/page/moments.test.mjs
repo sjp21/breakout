@@ -1,4 +1,3 @@
-// Checks what the player sees at one moment: while a move plays, right after loading, and after a room ends.
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { after as situationAfter, everyMove, games, layouts } from '../play.mjs';
@@ -28,7 +27,7 @@ test('a loaded game looks finished from its first moment', async () => {
 	const busyCell = situationAfter(games.cell, cell, 'thread>ring thread>hook sack>end paste>OTHER');
 	const busyClot = situationAfter(games.clot, clot, 'moss>SUPPLY clay>FLUTTER lump>clot');
 	const moving = await game.page.evaluate(async ([busyCell, busyClot]) => {
-		const { describe, differences, picture, pose, room, settle } = await import('/test/page/picture.js');
+		const { describe, differences, picture, drawAtOneMoment, room, settle } = await import('/test/page/picture.js');
 		const { stage } = window.game;
 		/** @type {Record<string, string[]>} */
 		const moving = {};
@@ -37,7 +36,7 @@ test('a loaded game looks finished from its first moment', async () => {
 			clot: () => window.game.begin('clot', busyClot),
 		})) {
 			begin();
-			await pose(stage);
+			await drawAtOneMoment(stage);
 			const first = room(stage);
 			await settle();
 			moving[name] = describe(differences(first, await picture(stage)));
