@@ -48,6 +48,24 @@ const parsed = (text) =>
 		}
 	});
 
+// A terminal breaks the long token over two lines, and a copy of it keeps the break.
+const joined = (token = '') => token.replace(/\s/g, '');
+
+/** @type {Record<string, string>} */
+const REASONS = {
+	rate_limit: 'the Claude usage limit is reached',
+	authentication_failed: 'the Claude token is missing or refused',
+	model_not_found: 'this Claude account can’t use the model',
+	overloaded: 'Claude is overloaded, so try again later',
+	server_error: 'Claude has trouble, so try again later',
+};
+
+/** @param {{ result?: unknown, api_error_status?: unknown }} answer @param {string} [kind] */
+function reason({ result, api_error_status: status }, kind = '') {
+	if (/^Invalid auth token/.test(String(result))) return 'the Claude token is damaged';
+	return REASONS[kind] ?? `Claude gave no answer${typeof status === 'number' ? ` (error ${status})` : ''}`;
+}
+
 // The names come from the answers themselves, because Claude Code's own totals repeat the name it asked for.
 /** @param {string[]} models @param {{ input_tokens?: number, cache_creation_input_tokens?: number, cache_read_input_tokens?: number, output_tokens?: number }} used */
 const note = (models, used) => {
@@ -91,7 +109,12 @@ export async function askClaude(code, program = here('node_modules/.bin/claude')
 			cwd: empty,
 			timeout: LONGEST,
 			stdio: ['pipe', 'pipe', 'ignore'],
-			env: { ...process.env, HOME: empty, DISABLE_AUTOUPDATER: '1' },
+			env: {
+				...process.env,
+				HOME: empty,
+				DISABLE_AUTOUPDATER: '1',
+				CLAUDE_CODE_OAUTH_TOKEN: joined(process.env.CLAUDE_CODE_OAUTH_TOKEN),
+			},
 		});
 		let said = '';
 		claude.stdout.setEncoding('utf8').on('data', (part) => (said += part));
@@ -110,14 +133,7 @@ export async function askClaude(code, program = here('node_modules/.bin/claude')
 			throw new NotReviewed('another model answered than the one that was measured');
 		if (exit === 0 && !answer.is_error && answer.subtype === 'success' && answer.structured_output)
 			return answer.structured_output.duplicates;
-		const why = answer.is_error ? String(answer.result) : '';
-		throw new NotReviewed(
-			/limit/i.test(why)
-				? 'the Claude usage limit is reached'
-				: /authenticat|log(ged)? ?in|401/i.test(why)
-					? 'the Claude token is missing or refused'
-					: 'Claude gave no answer',
-		);
+		throw new NotReviewed(reason(answer, messages.findLast((m) => m.type === 'assistant')?.error));
 	} finally {
 		rmSync(empty, { recursive: true, force: true });
 	}

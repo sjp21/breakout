@@ -93,22 +93,27 @@ test('added code can’t hide from the review', async () => {
 	assert.equal((await reviewed({ 'js/a"b.js': 'x\n' }, NEVER)).state, 'error');
 });
 
-/** Runs a pretend Claude that says this. @param {string} said @param {number} [exit] */
-async function askPretend(said, exit = 0) {
+/** Runs a pretend Claude that does this. @param {string} script */
+async function runPretend(script) {
 	const folder = mkdtempSync(join(tmpdir(), 'pretend-')),
 		program = join(folder, 'claude');
-	writeFileSync(program, `#!/bin/sh\ncat > /dev/null\ncat <<'END'\n${said}\nEND\nexit ${exit}\n`, { mode: 0o755 });
+	writeFileSync(program, `#!/bin/sh\ncat > /dev/null\n${script}\n`, { mode: 0o755 });
 	try {
 		return await askClaude('code', program);
 	} finally {
 		rmSync(folder, { recursive: true, force: true });
 	}
 }
+/** Runs a pretend Claude that says this. @param {string} said @param {number} [exit] */
+const askPretend = (said, exit = 0) => runPretend(`cat <<'END'\n${said}\nEND\nexit ${exit}`);
+
+const answer = { type: 'result', subtype: 'success', is_error: false, structured_output: { duplicates: [] } };
 
 test('only a complete answer from Claude counts, and its words never get out', async () => {
-	const answer = { type: 'result', subtype: 'success', is_error: false, structured_output: { duplicates: [] } };
 	const by = (/** @type {string} */ model) =>
 		`${JSON.stringify({ type: 'assistant', message: { model } })}\n${JSON.stringify(answer)}`;
+	const failed = (/** @type {string} */ error, /** @type {number | null} */ status, result = 'secret') =>
+		`${JSON.stringify({ type: 'assistant', error, message: { model: '<synthetic>' } })}\n${JSON.stringify({ type: 'result', subtype: 'success', is_error: true, api_error_status: status, result })}`;
 	assert.deepEqual(await askPretend(by('claude-opus-5-6')), []);
 	/** @type {[string, number, RegExp][]} */ const failures = [
 		[by('claude-haiku-5-5'), 0, /another model/],
@@ -116,21 +121,10 @@ test('only a complete answer from Claude counts, and its words never get out', a
 		[JSON.stringify({ ...answer, subtype: 'error_max_turns' }), 0, /no answer/],
 		[JSON.stringify({ ...answer, structured_output: undefined, result: 'secret' }), 0, /no answer/],
 		['secret', 0, /no answer/],
-		[
-			JSON.stringify({
-				type: 'result',
-				subtype: 'success',
-				is_error: true,
-				result: 'secret: You’ve hit your 5-hour limit',
-			}),
-			1,
-			/usage limit/,
-		],
-		[
-			JSON.stringify({ type: 'result', subtype: 'success', is_error: true, result: 'secret: Not logged in' }),
-			1,
-			/token/,
-		],
+		[failed('rate_limit', 429), 1, /usage limit/],
+		[failed('authentication_failed', 401), 1, /token is missing or refused/],
+		[failed('invalid_request', null, 'Invalid auth token · secret'), 1, /token is damaged/],
+		[failed('secret', 400), 1, /no answer \(error 400\)/],
 	];
 	for (const [said, exit, expected] of failures)
 		await assert.rejects(
@@ -229,5 +223,15 @@ test('nothing is accepted unless the owner approved this very run', async () => 
 			approvals,
 		);
 		assert.deepEqual(statuses, {});
+	}
+});
+
+test('a token pasted with the line break of a terminal still works', async () => {
+	process.env.CLAUDE_CODE_OAUTH_TOKEN = 'first\nsecond\n';
+	const script = `[ "$CLAUDE_CODE_OAUTH_TOKEN" = firstsecond ] && echo '${JSON.stringify(answer)}'`;
+	try {
+		assert.deepEqual(await runPretend(script), []);
+	} finally {
+		delete process.env.CLAUDE_CODE_OAUTH_TOKEN;
 	}
 });
